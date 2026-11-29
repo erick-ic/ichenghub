@@ -1,9 +1,13 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Check, X, Trash2, Clock, CheckCircle, XCircle, Search, RefreshCw, ExternalLink, Copy, RotateCcw, User, AlertTriangle } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Check, X, Trash2, Clock, CheckCircle, XCircle, Search, RefreshCw, ExternalLink, Copy, RotateCcw, User, AlertTriangle, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { AdminSelect } from '@/components/admin/AdminSelect';
+import { AdminDeleteDialog } from '@/components/admin/AdminDeleteDialog';
 import {
   Dialog,
   DialogContent,
@@ -56,6 +60,7 @@ interface ToolDemand {
 type SubmissionItem = ToolSubmission | ToolDemand;
 
 export default function AdminSubmissionsPage() {
+  const router = useRouter();
   const [mode, setMode] = useState<'TOOL' | 'DEMAND'>('TOOL');
   const [submissions, setSubmissions] = useState<ToolSubmission[]>([]);
   const [demands, setDemands] = useState<ToolDemand[]>([]);
@@ -63,6 +68,7 @@ export default function AdminSubmissionsPage() {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [isLoading, setIsLoading] = useState(true);
   const [deleteConfirm, setDeleteConfirm] = useState<{ id: string; type: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [selectedItem, setSelectedItem] = useState<SubmissionItem | null>(null);
   const [reviewNote, setReviewNote] = useState('');
   const [operationStatus, setOperationStatus] = useState<{ success: boolean; message: string } | null>(null);
@@ -109,6 +115,7 @@ export default function AdminSubmissionsPage() {
       setSelectedItem((current) => current?.id === id ? { ...current, status } : current);
       setOperationStatus({ success: true, message: '状态更新成功' });
       loadData();
+      router.refresh();
     } catch (error) {
       setOperationStatus({ success: false, message: '操作失败' });
     }
@@ -129,7 +136,8 @@ export default function AdminSubmissionsPage() {
   };
 
   const handleDelete = async () => {
-    if (!deleteConfirm) return;
+    if (!deleteConfirm || deleting) return;
+    setDeleting(true);
     try {
       if (mode === 'TOOL') {
         await deleteSubmission(deleteConfirm.id);
@@ -139,8 +147,11 @@ export default function AdminSubmissionsPage() {
       setOperationStatus({ success: true, message: '删除成功' });
       setDeleteConfirm(null);
       loadData();
+      router.refresh();
     } catch (error) {
       setOperationStatus({ success: false, message: '删除失败' });
+    } finally {
+      setDeleting(false);
     }
     setTimeout(() => setOperationStatus(null), 3000);
   };
@@ -192,6 +203,12 @@ export default function AdminSubmissionsPage() {
     }
     setTimeout(() => setOperationStatus(null), 3000);
   };
+
+  const baseData = mode === 'TOOL' ? (submissions || []) : (demands || []);
+  const totalCount = baseData.length;
+  const pendingCount = baseData.filter((item) => item.status === 'PENDING').length;
+  const approvedCount = baseData.filter((item) => item.status === 'APPROVED').length;
+  const rejectedCount = baseData.filter((item) => item.status === 'REJECTED').length;
 
   const filteredData = mode === 'TOOL'
     ? (submissions || []).filter(item => {
@@ -264,16 +281,16 @@ export default function AdminSubmissionsPage() {
           />
         </div>
         <div className="flex gap-2">
-          <select
+          <AdminSelect
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#e52129]/20 focus:border-[#e52129]"
+            aria-label="按状态筛选"
           >
             <option value="ALL">全部状态</option>
             <option value="PENDING">待审核</option>
             <option value="APPROVED">已通过</option>
             <option value="REJECTED">已拒绝</option>
-          </select>
+          </AdminSelect>
           <Button
             variant="outline"
             onClick={loadData}
@@ -285,30 +302,56 @@ export default function AdminSubmissionsPage() {
         </div>
       </div>
 
-      {/* 数据统计 */}
+      {/* 数据统计（点击卡片可快速切换状态筛选） */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-100 hover:-translate-y-0.5 hover:shadow-xl hover:border-[#e52129]/20 transition-all duration-300 ease-out">
-          <div className="text-2xl font-bold text-gray-900">{filteredData.length}</div>
+        <button
+          type="button"
+          onClick={() => setStatusFilter('ALL')}
+          className={`text-left bg-white rounded-xl p-4 shadow-sm border transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-xl ${
+            statusFilter === 'ALL'
+              ? 'border-slate-900 ring-2 ring-slate-900/10'
+              : 'border-slate-100 hover:border-[#e52129]/20'
+          }`}
+        >
+          <div className="text-2xl font-bold text-gray-900 tabular-nums">{totalCount}</div>
           <div className="text-sm text-gray-500">总记录数</div>
-        </div>
-        <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-100 hover:-translate-y-0.5 hover:shadow-xl hover:border-[#e52129]/20 transition-all duration-300 ease-out">
-          <div className="text-2xl font-bold text-yellow-600">
-            {filteredData.filter(item => item.status === 'PENDING').length}
-          </div>
+        </button>
+        <button
+          type="button"
+          onClick={() => setStatusFilter('PENDING')}
+          className={`text-left bg-white rounded-xl p-4 shadow-sm border transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-xl ${
+            statusFilter === 'PENDING'
+              ? 'border-yellow-500 ring-2 ring-yellow-500/15'
+              : 'border-slate-100 hover:border-[#e52129]/20'
+          }`}
+        >
+          <div className="text-2xl font-bold text-yellow-600 tabular-nums">{pendingCount}</div>
           <div className="text-sm text-gray-500">待审核</div>
-        </div>
-        <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-100 hover:-translate-y-0.5 hover:shadow-xl hover:border-[#e52129]/20 transition-all duration-300 ease-out">
-          <div className="text-2xl font-bold text-green-600">
-            {filteredData.filter(item => item.status === 'APPROVED').length}
-          </div>
+        </button>
+        <button
+          type="button"
+          onClick={() => setStatusFilter('APPROVED')}
+          className={`text-left bg-white rounded-xl p-4 shadow-sm border transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-xl ${
+            statusFilter === 'APPROVED'
+              ? 'border-green-500 ring-2 ring-green-500/15'
+              : 'border-slate-100 hover:border-[#e52129]/20'
+          }`}
+        >
+          <div className="text-2xl font-bold text-green-600 tabular-nums">{approvedCount}</div>
           <div className="text-sm text-gray-500">已通过</div>
-        </div>
-        <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-100 hover:-translate-y-0.5 hover:shadow-xl hover:border-[#e52129]/20 transition-all duration-300 ease-out">
-          <div className="text-2xl font-bold text-red-600">
-            {filteredData.filter(item => item.status === 'REJECTED').length}
-          </div>
+        </button>
+        <button
+          type="button"
+          onClick={() => setStatusFilter('REJECTED')}
+          className={`text-left bg-white rounded-xl p-4 shadow-sm border transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-xl ${
+            statusFilter === 'REJECTED'
+              ? 'border-red-500 ring-2 ring-red-500/15'
+              : 'border-slate-100 hover:border-[#e52129]/20'
+          }`}
+        >
+          <div className="text-2xl font-bold text-red-600 tabular-nums">{rejectedCount}</div>
           <div className="text-sm text-gray-500">已拒绝</div>
-        </div>
+        </button>
       </div>
 
       {/* 数据表格 */}
@@ -562,7 +605,24 @@ export default function AdminSubmissionsPage() {
               </div>
 
               <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
-                {mode === 'TOOL' && <Button variant="outline" asChild><a href={(selectedItem as ToolSubmission).url} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" />访问官网</a></Button>}
+                {mode === 'TOOL' && (
+                  <>
+                    <Button variant="outline" asChild>
+                      <Link
+                        href={`/ibackend/tools?create=1&name=${encodeURIComponent((selectedItem as ToolSubmission).name)}&url=${encodeURIComponent((selectedItem as ToolSubmission).url)}&desc=${encodeURIComponent((selectedItem as ToolSubmission).description.slice(0, 120))}`}
+                      >
+                        <Plus className="mr-2 h-4 w-4" />
+                        一键转为工具
+                      </Link>
+                    </Button>
+                    <Button variant="outline" asChild>
+                      <a href={(selectedItem as ToolSubmission).url} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="mr-2 h-4 w-4" />
+                        访问官网
+                      </a>
+                    </Button>
+                  </>
+                )}
                 {selectedItem.status !== 'PENDING' && <Button variant="outline" onClick={() => handleStatusChange(selectedItem.id, 'PENDING')}><RotateCcw className="mr-2 h-4 w-4" />恢复待审核</Button>}
                 {selectedItem.status !== 'REJECTED' && <Button variant="outline" className="border-red-200 text-red-600 hover:bg-red-50" onClick={() => handleStatusChange(selectedItem.id, 'REJECTED')}><X className="mr-2 h-4 w-4" />拒绝</Button>}
                 {selectedItem.status !== 'APPROVED' && <Button className="bg-green-600 text-white hover:bg-green-700" onClick={() => handleStatusChange(selectedItem.id, 'APPROVED')}><Check className="mr-2 h-4 w-4" />通过</Button>}
@@ -573,34 +633,13 @@ export default function AdminSubmissionsPage() {
       </Dialog>
 
       {/* 删除确认对话框 */}
-      <Dialog open={!!deleteConfirm} onOpenChange={() => setDeleteConfirm(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-semibold">确认删除</DialogTitle>
-            <DialogDescription className="text-slate-500">
-              确定要删除这条{mode === 'TOOL' ? '推荐' : '心愿'}记录吗？此操作不可撤销。
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex gap-4 mt-6">
-            <Button
-              variant="outline"
-              type="button"
-              onClick={() => setDeleteConfirm(null)}
-              className="flex-1 px-6 py-2.5 text-sm font-medium border-slate-300 text-slate-700 hover:bg-slate-50"
-            >
-              取消
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              className="flex-1"
-              onClick={handleDelete}
-            >
-              确认删除
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <AdminDeleteDialog
+        open={!!deleteConfirm}
+        onOpenChange={(open) => { if (!open) setDeleteConfirm(null); }}
+        onConfirm={handleDelete}
+        loading={deleting}
+        description={`确定要删除这条${mode === 'TOOL' ? '推荐' : '心愿'}记录吗？此操作无法撤销。`}
+      />
     </div>
   );
 }

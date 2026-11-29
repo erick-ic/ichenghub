@@ -35,10 +35,10 @@ export default function BackendLogin() {
             </div>
           </div>
           <CardTitle className="text-2xl font-bold text-zinc-100">
-            Admin Access
+            后台管理系统
           </CardTitle>
           <p className="text-zinc-500 text-sm">
-            Restricted Area
+            管理员安全登录
           </p>
         </CardHeader>
         <CardContent>
@@ -49,7 +49,8 @@ export default function BackendLogin() {
                 <Input
                   type="text"
                   name="username"
-                  placeholder="Username"
+                  placeholder="管理员账号"
+                  autoComplete="username"
                   required
                   className="pl-10 bg-zinc-800 border-zinc-700 text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-500 focus:ring-zinc-500"
                   disabled={isPending}
@@ -62,7 +63,8 @@ export default function BackendLogin() {
                 <Input
                   type="password"
                   name="password"
-                  placeholder="Password"
+                  placeholder="管理员密码"
+                  autoComplete="current-password"
                   required
                   className="pl-10 bg-zinc-800 border-zinc-700 text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-500 focus:ring-zinc-500"
                   disabled={isPending}
@@ -80,10 +82,10 @@ export default function BackendLogin() {
               {isPending ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Verifying...
+                  验证中...
                 </>
               ) : (
-                'Login'
+                '登录后台'
               )}
             </Button>
           </form>

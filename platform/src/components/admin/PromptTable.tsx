@@ -1,7 +1,7 @@
 "use client"
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useEffect, useMemo } from 'react'
+import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import Image from 'next/image'
 import { Plus, Pencil, Trash2, ChevronUp, ChevronDown, ArrowUpToLine, Eye, Heart, MessageSquare } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -11,8 +11,11 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
 import { createPrompt, updatePrompt, deletePrompt, togglePromptStatus, movePromptToTop, movePromptUp, movePromptDown } from '@/app/actions/promptActions'
+import { formatBeijingDateTime } from '@/lib/time'
 import { SearchBar } from './SearchBar'
 import { PromptExportButton } from './PromptExportButton'
+import { AdminSelect } from './AdminSelect'
+import { AdminDeleteDialog } from './AdminDeleteDialog'
 
 interface Prompt {
   id: string
@@ -39,14 +42,48 @@ interface PromptTableProps {
 
 export function PromptTable({ prompts }: PromptTableProps) {
   const router = useRouter()
-  const [showToast, setShowToast] = useState(false)
-  const [toastMessage, setToastMessage] = useState('')
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
   const [loadingId, setLoadingId] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [statusFilter, setStatusFilter] = useState<'ALL' | '1' | '0'>('ALL')
+  const [categoryFilter, setCategoryFilter] = useState<string>('ALL')
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingPrompt, setEditingPrompt] = useState<Prompt | null>(null)
   const [previewImage, setPreviewImage] = useState<string | null>(null)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [deletingPrompt, setDeletingPrompt] = useState<Prompt | null>(null)
+
+  const showToastMessage = (message: string, type: 'success' | 'error' = 'success') => {
+    setToast({ message, type })
+    setTimeout(() => setToast(null), 3000)
+  }
+
+  useEffect(() => {
+    if (searchParams.get('create') === '1') {
+      setEditingPrompt(null)
+      setIsFormOpen(true)
+      const params = new URLSearchParams(searchParams)
+      params.delete('create')
+      router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`)
+    }
+  }, [searchParams, pathname, router])
+
+  const categories = useMemo(
+    () => Array.from(new Set(prompts.map((p) => p.category).filter(Boolean))),
+    [prompts]
+  )
+
+  const filteredPrompts = useMemo(
+    () =>
+      prompts.filter((prompt) => {
+        if (statusFilter !== 'ALL' && String(prompt.status) !== statusFilter) return false
+        if (categoryFilter !== 'ALL' && prompt.category !== categoryFilter) return false
+        return true
+      }),
+    [prompts, statusFilter, categoryFilter]
+  )
 
   const openEditDialog = (prompt: Prompt) => {
     setEditingPrompt(prompt)
@@ -59,106 +96,146 @@ export function PromptTable({ prompts }: PromptTableProps) {
   }
 
   const handleDelete = async () => {
-    if (!deletingPrompt) return
+    if (!deletingPrompt || loadingId) return
     setLoadingId(deletingPrompt.id)
-    await deletePrompt(deletingPrompt.id)
-    router.refresh()
-    setIsDeleteDialogOpen(false)
-    setToastMessage('提示词已删除')
-    setShowToast(true)
-    setTimeout(() => setShowToast(false), 3000)
-    setLoadingId(null)
-    setDeletingPrompt(null)
+    try {
+      await deletePrompt(deletingPrompt.id)
+      router.refresh()
+      setIsDeleteDialogOpen(false)
+      setDeletingPrompt(null)
+      showToastMessage('提示词已删除')
+    } catch (error) {
+      showToastMessage(error instanceof Error ? error.message : '删除失败，请重试', 'error')
+    } finally {
+      setLoadingId(null)
+    }
   }
 
   const handleToggleStatus = async (prompt: Prompt) => {
     if (loadingId) return
     setLoadingId(prompt.id)
-    await togglePromptStatus(prompt.id)
-    router.refresh()
-    setToastMessage(prompt.status === 1 ? '提示词已关闭' : '提示词已开启')
-    setShowToast(true)
-    setTimeout(() => setShowToast(false), 3000)
-    setLoadingId(null)
+    try {
+      await togglePromptStatus(prompt.id)
+      router.refresh()
+      showToastMessage(prompt.status === 1 ? '提示词已关闭' : '提示词已开启')
+    } catch (error) {
+      showToastMessage(error instanceof Error ? error.message : '状态切换失败', 'error')
+    } finally {
+      setLoadingId(null)
+    }
   }
 
   const handleMoveToTop = async (prompt: Prompt) => {
     if (loadingId) return
     setLoadingId(prompt.id)
-    await movePromptToTop(prompt.id)
-    router.refresh()
-    setToastMessage('提示词已置顶')
-    setShowToast(true)
-    setTimeout(() => setShowToast(false), 3000)
-    setLoadingId(null)
+    try {
+      await movePromptToTop(prompt.id)
+      router.refresh()
+      showToastMessage('提示词已置顶')
+    } catch (error) {
+      showToastMessage(error instanceof Error ? error.message : '置顶失败', 'error')
+    } finally {
+      setLoadingId(null)
+    }
   }
 
   const handleMoveUp = async (prompt: Prompt) => {
     if (loadingId) return
     setLoadingId(prompt.id)
-    await movePromptUp(prompt.id)
-    router.refresh()
-    setToastMessage('提示词已上移')
-    setShowToast(true)
-    setTimeout(() => setShowToast(false), 3000)
-    setLoadingId(null)
+    try {
+      await movePromptUp(prompt.id)
+      router.refresh()
+      showToastMessage('提示词已上移')
+    } catch (error) {
+      showToastMessage(error instanceof Error ? error.message : '上移失败', 'error')
+    } finally {
+      setLoadingId(null)
+    }
   }
 
   const handleMoveDown = async (prompt: Prompt) => {
     if (loadingId) return
     setLoadingId(prompt.id)
-    await movePromptDown(prompt.id)
-    router.refresh()
-    setToastMessage('提示词已下移')
-    setShowToast(true)
-    setTimeout(() => setShowToast(false), 3000)
-    setLoadingId(null)
+    try {
+      await movePromptDown(prompt.id)
+      router.refresh()
+      showToastMessage('提示词已下移')
+    } catch (error) {
+      showToastMessage(error instanceof Error ? error.message : '下移失败', 'error')
+    } finally {
+      setLoadingId(null)
+    }
   }
 
   const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (submitting) return
+    setSubmitting(true)
     const formData = new FormData(e.currentTarget)
-    if (editingPrompt) {
-      await updatePrompt(editingPrompt.id, formData)
-    } else {
-      await createPrompt(formData)
+    try {
+      if (editingPrompt) {
+        await updatePrompt(editingPrompt.id, formData)
+      } else {
+        await createPrompt(formData)
+      }
+      router.refresh()
+      setIsFormOpen(false)
+      setEditingPrompt(null)
+      showToastMessage(editingPrompt ? '提示词已更新' : '提示词已添加')
+    } catch (error) {
+      showToastMessage(error instanceof Error ? error.message : '保存失败，请重试', 'error')
+    } finally {
+      setSubmitting(false)
     }
-    router.refresh()
-    setIsFormOpen(false)
-    setEditingPrompt(null)
-    setToastMessage(editingPrompt ? '提示词已更新' : '提示词已添加')
-    setShowToast(true)
-    setTimeout(() => setShowToast(false), 3000)
   }
 
-  const formatDate = (date: Date) => {
-    const d = new Date(date)
-    const pad = (n: number) => n.toString().padStart(2, '0')
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
-  }
+  const formatDate = (date: Date) => formatBeijingDateTime(date)
 
   return (
     <div className="space-y-4">
-      {showToast && (
-        <div className="fixed top-4 right-4 z-[200] flex items-center gap-3 px-4 py-3 bg-green-100 border border-green-400 rounded-lg text-green-800 shadow-lg animate-in fade-in slide-in-from-right-4 duration-300">
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-          </svg>
-          <span className="font-medium">{toastMessage}</span>
+      {toast && (
+        <div
+          className={`fixed top-4 right-4 z-[200] flex items-center gap-3 px-4 py-3 border rounded-lg shadow-lg animate-in fade-in slide-in-from-right-4 duration-300 ${
+            toast.type === 'success'
+              ? 'bg-green-100 border-green-400 text-green-800'
+              : 'bg-red-100 border-red-400 text-red-800'
+          }`}
+        >
+          <span className="font-medium">{toast.message}</span>
           <button
-            onClick={() => setShowToast(false)}
-            className="ml-2 text-green-600 hover:text-green-800 transition-colors"
+            onClick={() => setToast(null)}
+            className="ml-2 opacity-70 hover:opacity-100 transition-opacity"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            ✕
           </button>
         </div>
       )}
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex-1"><SearchBar /></div>
-        <PromptExportButton />
+        <div className="flex flex-1 flex-wrap items-center gap-3">
+          <SearchBar />
+          <AdminSelect
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            aria-label="按分类筛选"
+          >
+            <option value="ALL">全部分类</option>
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>{cat}</option>
+            ))}
+          </AdminSelect>
+          <AdminSelect
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'ALL' | '1' | '0')}
+            aria-label="按状态筛选"
+          >
+            <option value="ALL">全部状态</option>
+            <option value="1">已开启</option>
+            <option value="0">已关闭</option>
+          </AdminSelect>
+        </div>
+        <div className="flex items-center gap-2">
+          <PromptExportButton />
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
           <DialogTrigger asChild>
             <Button 
@@ -177,7 +254,7 @@ export function PromptTable({ prompts }: PromptTableProps) {
             </DialogHeader>
             <form onSubmit={handleFormSubmit}>
               <input type="hidden" name="id" value={editingPrompt?.id || ''} />
-              <div className="flex flex-col gap-4 py-4">
+              <div className="flex flex-col gap-4 pb-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="title">标题 (中文)</Label>
@@ -222,38 +299,30 @@ export function PromptTable({ prompts }: PromptTableProps) {
                 </div>
               </div>
               <DialogFooter>
-                <Button type="submit" className="w-full sm:w-auto">保存提示词</Button>
+                <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
+                  {submitting ? '保存中...' : '保存提示词'}
+                </Button>
               </DialogFooter>
             </form>
           </DialogContent>
         </Dialog>
+        </div>
 
-        <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle className="text-red-600">确认删除</DialogTitle>
-            </DialogHeader>
-            <p className="text-slate-500">确定要删除提示词「{deletingPrompt?.title}」吗？此操作无法撤销。</p>
-            <div className="flex justify-end gap-3 pt-4">
-              <Button variant="outline" onClick={() => setIsDeleteDialogOpen(false)}>
-                取消
-              </Button>
-              <Button 
-                variant="destructive" 
-                onClick={handleDelete}
-                disabled={loadingId === deletingPrompt?.id}
-                className="bg-red-600 hover:bg-red-700"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                删除
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+        <AdminDeleteDialog
+          open={isDeleteDialogOpen}
+          onOpenChange={setIsDeleteDialogOpen}
+          onConfirm={handleDelete}
+          loading={loadingId === deletingPrompt?.id}
+          description={
+            <>
+              确定要删除提示词 <span className="font-medium text-slate-700">「{deletingPrompt?.title}」</span> 吗？此操作无法撤销。
+            </>
+          }
+        />
       </div>
 
       <div className="rounded-md border bg-white overflow-x-auto">
-        <Table className="w-full min-w-[1100px] md:min-w-0">
+        <Table className="admin-card-table admin-prompts-table w-full md:min-w-0">
           <TableHeader>
             <TableRow className="hover:bg-slate-50">
               <TableHead className="w-16 whitespace-nowrap">封面</TableHead>
@@ -269,14 +338,14 @@ export function PromptTable({ prompts }: PromptTableProps) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {prompts.length === 0 ? (
+            {filteredPrompts.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={10} className="text-center text-slate-500">
                   暂无提示词数据
                 </TableCell>
               </TableRow>
             ) : (
-              prompts.map((prompt) => (
+              filteredPrompts.map((prompt) => (
                 <TableRow key={prompt.id} className="hover:bg-slate-50">
                   <TableCell className="p-2">
                     <div 

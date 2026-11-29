@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
 import { useDebouncedCallback } from "use-debounce"
 import { Input } from "@/components/ui/input"
@@ -24,6 +24,9 @@ import {
 import { Label } from "@/components/ui/label"
 import { ToolIcon } from "@/components/ui/ToolIcon"
 import { Plus, Search, Pencil, Trash2, ChevronUp, ChevronDown, ArrowUpToLine } from "lucide-react"
+import { AdminSelect } from "./AdminSelect"
+import { AdminDeleteDialog } from "./AdminDeleteDialog"
+import { formatBeijingDateTime } from "@/lib/time"
 import { createLink, updateLink, deleteLink, toggleLinkStatus, moveLinkUp, moveLinkDown, moveLinkToTop } from "@/app/actions/linkActions"
 
 interface Link {
@@ -54,9 +57,31 @@ export function LinkTable({ links }: LinkTableProps) {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [editingLink, setEditingLink] = useState<Link | null>(null)
   const [deletingLink, setDeletingLink] = useState<Link | null>(null)
-  const [showToast, setShowToast] = useState(false)
-  const [toastMessage, setToastMessage] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'ALL' | '1' | '0'>('ALL')
+  const [categoryFilter, setCategoryFilter] = useState<string>('ALL')
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
   const [loadingId, setLoadingId] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  const showToastMessage = (message: string, type: 'success' | 'error' = 'success') => {
+    setToast({ message, type })
+    setTimeout(() => setToast(null), 3000)
+  }
+
+  const categories = useMemo(
+    () => Array.from(new Set(links.map((l) => l.category).filter(Boolean))),
+    [links]
+  )
+
+  const filteredLinks = useMemo(
+    () =>
+      links.filter((link) => {
+        if (statusFilter !== 'ALL' && String(link.status) !== statusFilter) return false
+        if (categoryFilter !== 'ALL' && link.category !== categoryFilter) return false
+        return true
+      }),
+    [links, statusFilter, categoryFilter]
+  )
 
   const handleSearch = useDebouncedCallback((term: string) => {
     const params = new URLSearchParams(searchParams)
@@ -69,23 +94,38 @@ export function LinkTable({ links }: LinkTableProps) {
   }, 300)
 
   const handleCreateLink = async (prevState: any, formData: FormData) => {
-    await createLink(prevState, formData)
-    setIsDialogOpen(false)
-    setToastMessage('链接添加成功！')
-    setShowToast(true)
-    setTimeout(() => setShowToast(false), 3000)
-    return { message: '添加成功', success: true }
+    setSubmitting(true)
+    try {
+      await createLink(prevState, formData)
+      router.refresh()
+      setIsDialogOpen(false)
+      showToastMessage('链接添加成功！')
+      return { message: '添加成功', success: true }
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : '添加失败，请重试'
+      showToastMessage(msg, 'error')
+      return { message: msg, success: false }
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const handleEditLink = async (prevState: any, formData: FormData) => {
-    await updateLink(prevState, formData)
-    router.refresh()
-    setIsEditDialogOpen(false)
-    setEditingLink(null)
-    setToastMessage('链接更新成功！')
-    setShowToast(true)
-    setTimeout(() => setShowToast(false), 3000)
-    return { message: '更新成功', success: true }
+    setSubmitting(true)
+    try {
+      await updateLink(prevState, formData)
+      router.refresh()
+      setIsEditDialogOpen(false)
+      setEditingLink(null)
+      showToastMessage('链接更新成功！')
+      return { message: '更新成功', success: true }
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : '更新失败，请重试'
+      showToastMessage(msg, 'error')
+      return { message: msg, success: false }
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const openEditDialog = (link: Link) => {
@@ -94,14 +134,18 @@ export function LinkTable({ links }: LinkTableProps) {
   }
 
   const handleDeleteLink = async () => {
-    if (deletingLink) {
+    if (!deletingLink || loadingId) return
+    setLoadingId(deletingLink.id)
+    try {
       await deleteLink(deletingLink.id)
       router.refresh()
       setIsDeleteDialogOpen(false)
       setDeletingLink(null)
-      setToastMessage('链接删除成功！')
-      setShowToast(true)
-      setTimeout(() => setShowToast(false), 3000)
+      showToastMessage('链接删除成功！')
+    } catch (error) {
+      showToastMessage(error instanceof Error ? error.message : '删除失败，请重试', 'error')
+    } finally {
+      setLoadingId(null)
     }
   }
 
@@ -113,75 +157,109 @@ export function LinkTable({ links }: LinkTableProps) {
   const handleToggleStatus = async (link: Link) => {
     if (loadingId) return
     setLoadingId(link.id)
-    await toggleLinkStatus(link.id)
-    router.refresh()
-    setToastMessage(link.status === 1 ? '链接已关闭' : '链接已开启')
-    setShowToast(true)
-    setTimeout(() => setShowToast(false), 3000)
-    setLoadingId(null)
+    try {
+      await toggleLinkStatus(link.id)
+      router.refresh()
+      showToastMessage(link.status === 1 ? '链接已关闭' : '链接已开启')
+    } catch (error) {
+      showToastMessage(error instanceof Error ? error.message : '状态切换失败', 'error')
+    } finally {
+      setLoadingId(null)
+    }
   }
 
   const handleMoveToTop = async (link: Link) => {
     if (loadingId) return
     setLoadingId(link.id)
-    await moveLinkToTop(link.id)
-    router.refresh()
-    setToastMessage('链接已置顶')
-    setShowToast(true)
-    setTimeout(() => setShowToast(false), 3000)
-    setLoadingId(null)
+    try {
+      await moveLinkToTop(link.id)
+      router.refresh()
+      showToastMessage('链接已置顶')
+    } catch (error) {
+      showToastMessage(error instanceof Error ? error.message : '置顶失败', 'error')
+    } finally {
+      setLoadingId(null)
+    }
   }
 
   const handleMoveUp = async (link: Link) => {
     if (loadingId) return
     setLoadingId(link.id)
-    await moveLinkUp(link.id)
-    router.refresh()
-    setToastMessage('链接已上移')
-    setShowToast(true)
-    setTimeout(() => setShowToast(false), 3000)
-    setLoadingId(null)
+    try {
+      await moveLinkUp(link.id)
+      router.refresh()
+      showToastMessage('链接已上移')
+    } catch (error) {
+      showToastMessage(error instanceof Error ? error.message : '上移失败', 'error')
+    } finally {
+      setLoadingId(null)
+    }
   }
 
   const handleMoveDown = async (link: Link) => {
     if (loadingId) return
     setLoadingId(link.id)
-    await moveLinkDown(link.id)
-    router.refresh()
-    setToastMessage('链接已下移')
-    setShowToast(true)
-    setTimeout(() => setShowToast(false), 3000)
-    setLoadingId(null)
+    try {
+      await moveLinkDown(link.id)
+      router.refresh()
+      showToastMessage('链接已下移')
+    } catch (error) {
+      showToastMessage(error instanceof Error ? error.message : '下移失败', 'error')
+    } finally {
+      setLoadingId(null)
+    }
   }
 
   return (
     <div className="space-y-4">
-      {showToast && (
-        <div className="fixed top-4 right-4 z-[200] flex items-center gap-3 px-4 py-3 bg-green-100 border border-green-400 rounded-lg text-green-800 shadow-lg animate-in fade-in slide-in-from-right-4 duration-300">
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-          </svg>
-          <span className="font-medium">{toastMessage}</span>
+      {toast && (
+        <div
+          className={`fixed top-4 right-4 z-[200] flex items-center gap-3 px-4 py-3 border rounded-lg shadow-lg animate-in fade-in slide-in-from-right-4 duration-300 ${
+            toast.type === 'success'
+              ? 'bg-green-100 border-green-400 text-green-800'
+              : 'bg-red-100 border-red-400 text-red-800'
+          }`}
+        >
+          <span className="font-medium">{toast.message}</span>
           <button
-            onClick={() => setShowToast(false)}
-            className="ml-2 text-green-600 hover:text-green-800 transition-colors"
+            onClick={() => setToast(null)}
+            className="ml-2 opacity-70 hover:opacity-100 transition-opacity"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            ✕
           </button>
         </div>
       )}
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="relative w-full sm:w-80">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <Input
-            placeholder="搜索链接..."
-            defaultValue={searchParams.get('q') || ''}
-            onChange={(e) => handleSearch(e.target.value)}
-            className="pl-10"
-          />
+        <div className="flex flex-1 flex-wrap items-center gap-3">
+          <div className="relative w-full sm:w-72">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Input
+              placeholder="搜索链接..."
+              defaultValue={searchParams.get('q') || ''}
+              onChange={(e) => handleSearch(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <AdminSelect
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            aria-label="按分类筛选"
+          >
+            <option value="ALL">全部分类</option>
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>{cat}</option>
+            ))}
+          </AdminSelect>
+          <AdminSelect
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'ALL' | '1' | '0')}
+            aria-label="按状态筛选"
+          >
+            <option value="ALL">全部状态</option>
+            <option value="1">已开启</option>
+            <option value="0">已关闭</option>
+          </AdminSelect>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
@@ -202,7 +280,7 @@ export function LinkTable({ links }: LinkTableProps) {
               const formData = new FormData(e.currentTarget)
               await handleCreateLink(null, formData)
               router.refresh()
-            }} className="space-y-4 py-4">
+            }} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="name">名称 (中文)</Label>
@@ -241,7 +319,9 @@ export function LinkTable({ links }: LinkTableProps) {
                   <Input id="categoryEn" name="categoryEn" placeholder="e.g.: AI Chat" />
                 </div>
               </div>
-              <Button type="submit" className="w-full">保存链接</Button>
+              <Button type="submit" disabled={submitting} className="w-full">
+                {submitting ? '保存中...' : '保存链接'}
+              </Button>
             </form>
           </DialogContent>
         </Dialog>
@@ -259,7 +339,7 @@ export function LinkTable({ links }: LinkTableProps) {
                 e.preventDefault()
                 const formData = new FormData(e.currentTarget)
                 await handleEditLink(null, formData)
-              }} className="space-y-4 py-4">
+              }} className="space-y-4">
                 <input type="hidden" name="id" value={editingLink.id} />
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -299,40 +379,30 @@ export function LinkTable({ links }: LinkTableProps) {
                     <Input id="edit-categoryEn" name="categoryEn" defaultValue={editingLink.categoryEn || ''} />
                   </div>
                 </div>
-                <Button type="submit" className="w-full">更新链接</Button>
+                <Button type="submit" disabled={submitting} className="w-full">
+                  {submitting ? '更新中...' : '更新链接'}
+                </Button>
               </form>
             )}
           </DialogContent>
         </Dialog>
 
-        <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle className="text-red-600">确认删除</DialogTitle>
-              <DialogDescription>
-                确定要删除链接「{deletingLink?.name}」吗？此操作无法撤销。
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex justify-end gap-3 pt-4">
-              <Button variant="outline" onClick={() => setIsDeleteDialogOpen(false)}>
-                取消
-              </Button>
-              <Button 
-                variant="destructive" 
-                onClick={handleDeleteLink}
-                className="bg-red-600 hover:bg-red-700"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                删除
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+        <AdminDeleteDialog
+          open={isDeleteDialogOpen}
+          onOpenChange={setIsDeleteDialogOpen}
+          onConfirm={handleDeleteLink}
+          loading={loadingId === deletingLink?.id}
+          description={
+            <>
+              确定要删除链接 <span className="font-medium text-slate-700">「{deletingLink?.name}」</span> 吗？此操作无法撤销。
+            </>
+          }
+        />
 
       </div>
 
       <div className="rounded-md border bg-white overflow-x-auto">
-        <Table className="w-full min-w-[900px] md:min-w-0">
+        <Table className="admin-card-table admin-links-table w-full md:min-w-0">
           <TableHeader>
             <TableRow className="hover:bg-slate-50">
               <TableHead className="w-16 whitespace-nowrap">Logo</TableHead>
@@ -346,14 +416,14 @@ export function LinkTable({ links }: LinkTableProps) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {links.length === 0 ? (
+            {filteredLinks.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={8} className="text-center text-slate-500">
                   暂无链接数据
                 </TableCell>
               </TableRow>
             ) : (
-              links.map((link) => (
+              filteredLinks.map((link) => (
                 <TableRow key={link.id} className="hover:bg-slate-50">
                   <TableCell>
                     <div className="flex items-center">
@@ -385,11 +455,7 @@ export function LinkTable({ links }: LinkTableProps) {
                     </button>
                   </TableCell>
                   <TableCell className="text-slate-500 font-mono text-sm whitespace-nowrap">
-                    {(() => {
-                      const d = new Date(link.createdAt)
-                      const pad = (n: number) => n.toString().padStart(2, '0')
-                      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
-                    })()}
+                    {formatBeijingDateTime(link.createdAt)}
                   </TableCell>
                   <TableCell className="flex flex-col gap-1">
                     <Button

@@ -1,11 +1,11 @@
-import { PrismaClient } from '@prisma/client'
+import prisma from '@/lib/prisma'
 import { PromptTable } from '@/components/admin/PromptTable'
 
-const prisma = new PrismaClient()
+export const dynamic = 'force-dynamic'
 
 export default async function PromptsPage({ searchParams }: { searchParams: { q?: string } }) {
   const query = searchParams?.q || ''
-  
+
   const prompts = await prisma.prompt.findMany({
     where: query
       ? {
@@ -18,7 +18,7 @@ export default async function PromptsPage({ searchParams }: { searchParams: { q?
           ],
         }
       : {},
-    orderBy: { sortOrder: 'asc' },
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
   })
 
   return (

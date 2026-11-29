@@ -569,12 +569,12 @@ export default function AiQuotaTracker() {
               onChange={(e) => setPlatformFilter(e.target.value as 'all' | 'pending' | 'available')}
               aria-label={t('filterPlatforms')}
               aria-describedby={platformFilter === 'available' ? 'daily-quota-hint' : undefined}
-              className="h-10 w-full appearance-none truncate rounded-lg border border-zinc-200 bg-white pl-3 pr-7 text-sm text-zinc-600 outline-none hover:border-zinc-300 focus:ring-2 focus:ring-zinc-300 lg:w-auto lg:border-transparent lg:bg-transparent lg:pl-2 lg:hover:bg-zinc-200/50">
+              className="h-10 w-full appearance-none truncate rounded-lg border border-zinc-200 bg-white pl-3.5 pr-9 text-sm text-zinc-700 outline-none transition-colors hover:border-zinc-300 focus:border-zinc-400 focus:ring-2 focus:ring-zinc-200 lg:w-auto">
               <option value="all">{t('filterAll')}</option>
               <option value="pending">{t('filterPending')}</option>
               <option value="available">{t('filterAvailable')}</option>
             </select>
-            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" aria-hidden="true" />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" aria-hidden="true" />
           </div>
         </>}
         <div className="ml-auto flex shrink-0 items-center justify-end gap-2">

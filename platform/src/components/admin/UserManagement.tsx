@@ -4,12 +4,14 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useDebouncedCallback } from 'use-debounce'
-import { Activity, Bookmark, CalendarDays, ChevronLeft, ChevronRight, Clock3, FileText, Github, LogIn, Search, Send, Users, X } from 'lucide-react'
+import { Activity, Bookmark, CalendarDays, ChevronLeft, ChevronRight, Clock3, FileText, Github, LogIn, LogOut, Search, Send, Users, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { getAnalyticsActionLabel } from '@/lib/analytics-labels'
+import { revokeUserSessions } from '@/app/actions/userActions'
+import { AdminSelect } from '@/components/admin/AdminSelect'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 
@@ -149,13 +151,22 @@ export default function UserManagement({ users, stats, providers, pagination, fi
         </div>
       </div>
 
-      {selectedUser && <UserDrawer user={selectedUser} onClose={() => setSelectedUser(null)} />}
+      {selectedUser && (
+        <UserDrawer
+          user={selectedUser}
+          onClose={() => setSelectedUser(null)}
+          onSessionsRevoked={() => {
+            setSelectedUser((prev) => prev ? { ...prev, activeSessionCount: 0, sessionExpiresAt: null } : null)
+            router.refresh()
+          }}
+        />
+      )}
     </div>
   )
 }
 
 function FilterSelect({ value, onChange, children }: { value: string; onChange: (value: string) => void; children: React.ReactNode }) {
-  return <select value={value} onChange={(event) => onChange(event.target.value)} className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:border-[#e52129] focus:outline-none focus:ring-2 focus:ring-red-100">{children}</select>
+  return <AdminSelect value={value} onChange={(event) => onChange(event.target.value)}>{children}</AdminSelect>
 }
 
 function UserIdentity({ user, large = false }: { user: AdminUserRow; large?: boolean }) {
@@ -170,7 +181,30 @@ function UserIdentity({ user, large = false }: { user: AdminUserRow; large?: boo
   </div>
 }
 
-function UserDrawer({ user, onClose }: { user: AdminUserRow; onClose: () => void }) {
+function UserDrawer({ user, onClose, onSessionsRevoked }: { user: AdminUserRow; onClose: () => void; onSessionsRevoked: () => void }) {
+  const [confirmRevoke, setConfirmRevoke] = useState(false)
+  const [revoking, setRevoking] = useState(false)
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+
+  const handleRevoke = async () => {
+    setRevoking(true)
+    setFeedback(null)
+    try {
+      const res = await revokeUserSessions(user.id)
+      if (res.success) {
+        setFeedback({ type: 'success', text: `已注销 ${res.revokedCount ?? 0} 个活跃会话` })
+        setConfirmRevoke(false)
+        onSessionsRevoked()
+      } else {
+        setFeedback({ type: 'error', text: res.error || '操作失败' })
+      }
+    } catch (error) {
+      setFeedback({ type: 'error', text: error instanceof Error ? error.message : '操作失败' })
+    } finally {
+      setRevoking(false)
+    }
+  }
+
   return createPortal(<div className="fixed inset-0 z-[200]" role="dialog" aria-modal="true" aria-labelledby="user-detail-title">
     <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-[1px]" onClick={onClose} aria-label="关闭详情" />
     <aside className="absolute inset-y-0 right-0 flex h-dvh w-full max-w-xl flex-col overflow-hidden bg-white shadow-2xl animate-in slide-in-from-right duration-300">
@@ -184,7 +218,39 @@ function UserDrawer({ user, onClose }: { user: AdminUserRow; onClose: () => void
           <Metric label="提示词收藏" value={user.promptFavoriteCount} icon={Bookmark} /><Metric label="博客收藏" value={user.blogFavoriteCount} icon={Bookmark} />
           <Metric label="工具推荐" value={user.toolSubmissionCount} icon={Send} /><Metric label="需求许愿" value={user.toolDemandCount} icon={FileText} />
         </section>
-        <Section title="账号与会话"><div className="divide-y rounded-xl border text-sm"><Info label="注册时间" value={formatDate(user.createdAt)} /><Info label="最近活跃" value={formatDate(user.lastActiveAt)} /><Info label="有效会话" value={`${user.activeSessionCount} 个`} /><Info label="会话最晚过期" value={formatDate(user.sessionExpiresAt)} /></div></Section>
+        <Section title="账号与会话">
+          <div className="divide-y rounded-xl border text-sm">
+            <Info label="注册时间" value={formatDate(user.createdAt)} />
+            <Info label="最近活跃" value={formatDate(user.lastActiveAt)} />
+            <Info label="有效会话" value={`${user.activeSessionCount} 个`} />
+            <Info label="会话最晚过期" value={formatDate(user.sessionExpiresAt)} />
+          </div>
+          {user.activeSessionCount > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-100 bg-red-50/50 px-4 py-3 text-sm">
+              <span className="text-slate-600">需要让该用户立即重新登录？</span>
+              {confirmRevoke ? (
+                <div className="flex items-center gap-2">
+                  <Button size="sm" variant="destructive" onClick={handleRevoke} disabled={revoking}>
+                    {revoking ? '处理中...' : '确认强制下线'}
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => setConfirmRevoke(false)} disabled={revoking}>
+                    取消
+                  </Button>
+                </div>
+              ) : (
+                <Button size="sm" variant="outline" className="border-red-200 text-red-600 hover:bg-red-50" onClick={() => setConfirmRevoke(true)}>
+                  <LogOut className="mr-1.5 h-3.5 w-3.5" />
+                  强制下线
+                </Button>
+              )}
+            </div>
+          )}
+          {feedback && (
+            <p className={`text-xs font-medium ${feedback.type === 'success' ? 'text-emerald-600' : 'text-red-600'}`}>
+              {feedback.text}
+            </p>
+          )}
+        </Section>
         <Section title="最近行为">
           <div className="min-w-0 space-y-2">
             {user.recentActivities.length ? user.recentActivities.map((item) => (

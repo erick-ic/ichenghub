@@ -1,7 +1,7 @@
 import Link from "next/link"
 import prisma from "@/lib/prisma"
 import { getSystemMetrics } from "@/app/actions/metricsActions"
-import { getBeijingMonthStart } from "@/lib/time"
+import { getBeijingDayKey, getBeijingMonthStart } from "@/lib/time"
 
 type RecentPromptRow = {
   id: string
@@ -40,7 +40,9 @@ import {
   ArrowUpRight,
   Star,
   MessageSquare,
-  FileText
+  FileText,
+  Users,
+  Clock
 } from "lucide-react"
 
 import { SystemStatusCard } from "@/components/SystemStatusCard"
@@ -60,9 +62,10 @@ export default async function AdminDashboard() {
     submissionCount,
     demandCount,
     blogCount,
-    totalViews,
-    totalLikes,
-    totalFavorites,
+    userCount,
+    pendingSubmissionCount,
+    pendingDemandCount,
+    promptInteractions,
     recentPrompts,
     toolCountLastMonth,
     promptCountLastMonth,
@@ -70,6 +73,7 @@ export default async function AdminDashboard() {
     submissionCountLastMonth,
     demandCountLastMonth,
     blogCountLastMonth,
+    userCountLastMonth,
     viewsThisMonth,
     viewsLastMonth,
     likesThisMonth,
@@ -85,9 +89,10 @@ export default async function AdminDashboard() {
     prisma.toolSubmission.count(),
     prisma.toolDemand.count(),
     prisma.blog.count(),
-    prisma.prompt.aggregate({ _sum: { views: true } }),
-    prisma.prompt.aggregate({ _sum: { likes: true } }),
-    prisma.prompt.aggregate({ _sum: { favorites: true } }),
+    prisma.user.count(),
+    prisma.toolSubmission.count({ where: { status: 'PENDING' } }),
+    prisma.toolDemand.count({ where: { status: 'PENDING' } }),
+    prisma.prompt.aggregate({ _sum: { views: true, likes: true, favorites: true } }),
     prisma.prompt.findMany({
       orderBy: { createdAt: 'desc' as const },
       take: 4,
@@ -142,6 +147,13 @@ export default async function AdminDashboard() {
         },
       },
     }),
+    prisma.user.count({
+      where: {
+        createdAt: {
+          lt: currentMonthStart,
+        },
+      },
+    }),
     // 浏览与收藏包含提示词和博客；点赞仅统计提示词，按行为日志比较月度事件量
     prisma.analyticsLog.count({
       where: { actionType: 'VIEW', resourceType: { in: ['PROMPT', 'BLOG'] }, timestamp: { gte: currentMonthStart } },
@@ -166,13 +178,14 @@ export default async function AdminDashboard() {
   ])
 
   // 头部大数字：全时累计总量
-  const promptViews = totalViews._sum.views || 0
+  const promptViews = promptInteractions._sum.views || 0
   const blogViews = blogInteractions._sum.views || 0
-  const promptFavorites = totalFavorites._sum.favorites || 0
+  const promptFavorites = promptInteractions._sum.favorites || 0
   const blogFavorites = blogInteractions._sum.favorites || 0
   const views = promptViews + blogViews
-  const likes = totalLikes._sum.likes || 0
+  const likes = promptInteractions._sum.likes || 0
   const favorites = promptFavorites + blogFavorites
+  const pendingTotal = pendingSubmissionCount + pendingDemandCount
 
   // 互动数据环比：直接展示本月与上月互动量的绝对差值（基于行为日志计数，无事件即为 0）
   // 增加显示 +N（绿色），减少显示 -N（红色），持平显示 0（灰色）
@@ -194,6 +207,7 @@ export default async function AdminDashboard() {
   const promptTrend = getMonthTrend(promptCount, promptCountLastMonth)
   const submissionTrend = getMonthTrend(submissionCount, submissionCountLastMonth)
   const demandTrend = getMonthTrend(demandCount, demandCountLastMonth)
+  const userTrend = getMonthTrend(userCount, userCountLastMonth)
 
   // 环比文案配色：上升绿色、下降红色、持平灰色
   const trendClass = (tone: TrendTone) =>
@@ -215,19 +229,29 @@ export default async function AdminDashboard() {
   const mobileCardSpan = (value: string | number) =>
     String(value).length > 8 ? 'col-span-2 md:col-span-1' : ''
 
-  // 格式化日期（UTC+8）
-  const formatDate = (date: Date): string => {
-    const d = new Date(date)
-    const pad = (n: number) => n.toString().padStart(2, '0')
-    return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`
-  }
+  // 格式化日期（北京时间 UTC+8）
+  const formatDate = (date: Date): string => getBeijingDayKey(new Date(date))
 
   return (
     <div className="space-y-8">
       {/* 页面标题 */}
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">控制面板</h1>
-        <p className="text-slate-500 mt-1">欢迎回来，查看最新的项目统计和操作</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">控制面板</h1>
+          <p className="text-slate-500 mt-1">欢迎回来，查看最新的项目统计和操作</p>
+        </div>
+        {pendingTotal > 0 && (
+          <Link
+            href="/ibackend/submissions"
+            className="inline-flex items-center gap-2 self-start rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-medium text-amber-800 shadow-sm transition-colors hover:bg-amber-100"
+          >
+            <Clock className="h-4 w-4 text-amber-600" />
+            <span>
+              有 <strong>{pendingTotal}</strong> 条提交待审核（推荐 {pendingSubmissionCount} · 心愿 {pendingDemandCount}）
+            </span>
+            <ArrowUpRight className="h-4 w-4" />
+          </Link>
+        )}
       </div>
 
       {/* 统计卡片 */}
@@ -319,16 +343,32 @@ export default async function AdminDashboard() {
           </div>
         </div>
 
-        {/* 互动数据 */}
+        {/* 互动与用户数据 */}
         <div>
           <h3 className="text-sm font-semibold text-slate-600 mb-3 flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: '#e52129' }}></span>
-            互动数据
+            互动与用户数据
           </h3>
           <p className="mb-3 text-xs leading-relaxed text-slate-500">
             月度变化按行为记录统计，博客收藏从启用记录后计入，历史收藏事件未补录。
           </p>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+            <Link href="/ibackend/users" className="block min-w-0">
+              <Card className={`${mobileCardSpan(userCount)} h-full min-w-0 bg-white border border-slate-100 shadow-sm hover:-translate-y-0.5 hover:shadow-xl hover:border-[#e52129]/20 transition-all duration-300 ease-out`}>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2 sm:p-6 sm:pb-2">
+                  <CardTitle className="text-sm font-medium">注册用户数</CardTitle>
+                  <Users className="h-4 w-4" style={{ color: '#e52129' }} />
+                </CardHeader>
+                <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+                  <div className="break-all text-2xl font-bold sm:text-3xl">{userCount.toLocaleString('zh-CN')}</div>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-500">点击查看用户详情与会话</p>
+                  <p className={`text-[10px] mt-1 ${trendClass(userTrend.tone)}`}>
+                    {userTrend.text}
+                  </p>
+                </CardContent>
+              </Card>
+            </Link>
+
             <Card className={`${mobileCardSpan(formatNumber(views))} min-w-0 bg-white border border-slate-100 shadow-sm hover:-translate-y-0.5 hover:shadow-xl hover:border-[#e52129]/20 transition-all duration-300 ease-out`}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2 sm:p-6 sm:pb-2">
                 <CardTitle className="text-sm font-medium">总浏览量</CardTitle>
@@ -363,7 +403,7 @@ export default async function AdminDashboard() {
               </CardContent>
             </Card>
 
-            <Card className="col-span-2 min-w-0 bg-white border border-slate-100 shadow-sm hover:-translate-y-0.5 hover:shadow-xl hover:border-[#e52129]/20 transition-all duration-300 ease-out md:col-span-1">
+            <Card className={`${mobileCardSpan(formatNumber(favorites))} min-w-0 bg-white border border-slate-100 shadow-sm hover:-translate-y-0.5 hover:shadow-xl hover:border-[#e52129]/20 transition-all duration-300 ease-out`}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2 sm:p-6 sm:pb-2">
                 <CardTitle className="text-sm font-medium">总收藏量</CardTitle>
                 <Star className="h-4 w-4" style={{ color: '#e52129' }} />
@@ -398,7 +438,7 @@ export default async function AdminDashboard() {
                   </Link>
                 </Button>
               </div>
-              <CardDescription>最近 7 天新增的提示词</CardDescription>
+              <CardDescription>按创建时间倒序展示最新 4 条提示词</CardDescription>
             </CardHeader>
             <CardContent>
               {/* 桌面端保留完整数据表；移动端采用主次信息明确的列表卡，避免横向滚动。 */}
@@ -422,10 +462,16 @@ export default async function AdminDashboard() {
                     </TableRow>
                   ) : (
                     recentPrompts.map((prompt) => (
-                      <TableRow key={prompt.id}>
+                      <TableRow key={prompt.id} className="hover:bg-slate-50">
                         <TableCell className="font-medium max-w-[240px]">
-                        <span className="block truncate" title={prompt.title}>{prompt.title}</span>
-                      </TableCell>
+                          <Link
+                            href={`/ibackend/prompts?q=${encodeURIComponent(prompt.title)}`}
+                            className="block truncate hover:text-[#e52129] hover:underline"
+                            title={prompt.title}
+                          >
+                            {prompt.title}
+                          </Link>
+                        </TableCell>
                         <TableCell>
                           <Badge variant="secondary">{prompt.category}</Badge>
                         </TableCell>
@@ -486,19 +532,19 @@ export default async function AdminDashboard() {
             </CardHeader>
             <CardContent className="space-y-4">
               <Button className="w-full justify-start" asChild>
-                <Link href="/ibackend/tools">
+                <Link href="/ibackend/tools?create=1">
                   <Plus className="mr-2 h-4 w-4" />
                   添加新工具
                 </Link>
               </Button>
               <Button className="w-full justify-start" asChild variant="outline">
-                <Link href="/ibackend/prompts">
+                <Link href="/ibackend/prompts?create=1">
                   <Plus className="mr-2 h-4 w-4" />
                   发布提示词
                 </Link>
               </Button>
               <Button className="w-full justify-start" asChild variant="outline">
-                <Link href="/ibackend/blogs">
+                <Link href="/ibackend/blogs?create=1">
                   <Plus className="mr-2 h-4 w-4" />
                   创作新文章
                 </Link>

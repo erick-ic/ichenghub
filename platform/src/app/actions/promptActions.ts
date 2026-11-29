@@ -2,24 +2,38 @@
 
 import prisma from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
+import { requireAdmin } from "@/lib/admin-auth"
+
+function revalidatePromptPaths() {
+  revalidatePath('/ibackend')
+  revalidatePath('/ibackend/prompts')
+  revalidatePath('/')
+  revalidatePath('/zh/prompts')
+  revalidatePath('/en/prompts')
+}
 
 export async function createPrompt(formData: FormData) {
-  const title = formData.get('title') as string
-  const titleEn = formData.get('titleEn') as string | null
-  const category = formData.get('category') as string
-  const categoryEn = formData.get('categoryEn') as string | null
-  const platform = formData.get('toolId') as string
-  const platformEn = formData.get('platformEn') as string | null
-  const platformUrl = formData.get('platformUrl') as string | null
-  const imageUrl = formData.get('imageUrl') as string
-  const promptText = formData.get('promptText') as string
+  await requireAdmin()
+  const title = (formData.get('title') as string)?.trim()
+  const titleEn = (formData.get('titleEn') as string | null)?.trim()
+  const category = (formData.get('category') as string)?.trim()
+  const categoryEn = (formData.get('categoryEn') as string | null)?.trim()
+  const platform = (formData.get('toolId') as string)?.trim()
+  const platformEn = (formData.get('platformEn') as string | null)?.trim()
+  const platformUrl = (formData.get('platformUrl') as string | null)?.trim()
+  const imageUrl = (formData.get('imageUrl') as string)?.trim()
+  const promptText = (formData.get('promptText') as string)?.trim()
+
+  if (!title || !category || !platform || !imageUrl || !promptText) {
+    throw new Error('请填写完整的必填项')
+  }
 
   const maxSortOrder = await prisma.prompt.aggregate({
     _max: { sortOrder: true },
   })
 
-  const newSortOrder = maxSortOrder._max?.sortOrder !== null 
-    ? maxSortOrder._max.sortOrder + 1 
+  const newSortOrder = maxSortOrder._max?.sortOrder !== null
+    ? maxSortOrder._max.sortOrder + 1
     : 1
 
   await prisma.prompt.create({
@@ -41,20 +55,24 @@ export async function createPrompt(formData: FormData) {
     },
   })
 
-  revalidatePath('/admin/prompts')
-  revalidatePath('/')
+  revalidatePromptPaths()
 }
 
 export async function updatePrompt(id: string, formData: FormData) {
-  const title = formData.get('title') as string
-  const titleEn = formData.get('titleEn') as string | null
-  const category = formData.get('category') as string
-  const categoryEn = formData.get('categoryEn') as string | null
-  const platform = formData.get('toolId') as string
-  const platformEn = formData.get('platformEn') as string | null
-  const platformUrl = formData.get('platformUrl') as string | null
-  const imageUrl = formData.get('imageUrl') as string
-  const promptText = formData.get('promptText') as string
+  await requireAdmin()
+  const title = (formData.get('title') as string)?.trim()
+  const titleEn = (formData.get('titleEn') as string | null)?.trim()
+  const category = (formData.get('category') as string)?.trim()
+  const categoryEn = (formData.get('categoryEn') as string | null)?.trim()
+  const platform = (formData.get('toolId') as string)?.trim()
+  const platformEn = (formData.get('platformEn') as string | null)?.trim()
+  const platformUrl = (formData.get('platformUrl') as string | null)?.trim()
+  const imageUrl = (formData.get('imageUrl') as string)?.trim()
+  const promptText = (formData.get('promptText') as string)?.trim()
+
+  if (!id || !title || !category || !platform || !imageUrl || !promptText) {
+    throw new Error('请填写完整的必填项')
+  }
 
   await prisma.prompt.update({
     where: { id },
@@ -71,20 +89,20 @@ export async function updatePrompt(id: string, formData: FormData) {
     },
   })
 
-  revalidatePath('/admin/prompts')
-  revalidatePath('/')
+  revalidatePromptPaths()
 }
 
 export async function deletePrompt(id: string) {
+  await requireAdmin()
   await prisma.prompt.delete({
     where: { id },
   })
 
-  revalidatePath('/admin/prompts')
-  revalidatePath('/')
+  revalidatePromptPaths()
 }
 
 export async function togglePromptStatus(id: string) {
+  await requireAdmin()
   const prompt = await prisma.prompt.findUnique({
     where: { id },
     select: { status: true },
@@ -96,38 +114,37 @@ export async function togglePromptStatus(id: string) {
       data: { status: prompt.status === 1 ? 0 : 1 },
     })
 
-    revalidatePath('/admin/prompts')
-    revalidatePath('/')
+    revalidatePromptPaths()
   }
 }
 
 export async function movePromptToTop(id: string) {
+  await requireAdmin()
   const allPrompts = await prisma.prompt.findMany({
     orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
     select: { id: true },
   })
 
   const currentIndex = allPrompts.findIndex(prompt => prompt.id === id)
-  
-  if (currentIndex === -1) {
-    return
-  }
+  if (currentIndex <= 0) return
 
   allPrompts.splice(currentIndex, 1)
   allPrompts.unshift({ id })
 
-  for (let i = 0; i < allPrompts.length; i++) {
-    await prisma.prompt.update({
-      where: { id: allPrompts[i].id },
-      data: { sortOrder: i + 1 },
-    })
-  }
+  await prisma.$transaction(
+    allPrompts.map((prompt, index) =>
+      prisma.prompt.update({
+        where: { id: prompt.id },
+        data: { sortOrder: index + 1 },
+      })
+    )
+  )
 
-  revalidatePath('/admin/prompts')
-  revalidatePath('/')
+  revalidatePromptPaths()
 }
 
 export async function movePromptUp(id: string) {
+  await requireAdmin()
   const currentPrompt = await prisma.prompt.findUnique({
     where: { id },
     select: { sortOrder: true },
@@ -153,12 +170,12 @@ export async function movePromptUp(id: string) {
       }),
     ])
 
-    revalidatePath('/admin/prompts')
-    revalidatePath('/')
+    revalidatePromptPaths()
   }
 }
 
 export async function movePromptDown(id: string) {
+  await requireAdmin()
   const currentPrompt = await prisma.prompt.findUnique({
     where: { id },
     select: { sortOrder: true },
@@ -184,7 +201,6 @@ export async function movePromptDown(id: string) {
       }),
     ])
 
-    revalidatePath('/admin/prompts')
-    revalidatePath('/')
+    revalidatePromptPaths()
   }
 }

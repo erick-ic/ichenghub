@@ -2,26 +2,33 @@
 
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
+import { requireAdmin } from '@/lib/admin-auth';
+
+function revalidateBlogPaths(id?: string) {
+  revalidatePath('/ibackend');
+  revalidatePath('/ibackend/blogs');
+  revalidatePath('/zh/blog');
+  revalidatePath('/en/blog');
+  if (id) {
+    revalidatePath(`/zh/blog/${id}`);
+    revalidatePath(`/en/blog/${id}`);
+  }
+}
 
 export async function createBlog(formData: FormData) {
   try {
-    const titleZh = formData.get('titleZh') as string;
-    const titleEn = formData.get('titleEn') as string;
-    const excerptZh = formData.get('excerptZh') as string;
-    const excerptEn = formData.get('excerptEn') as string;
-    const categoryZh = formData.get('categoryZh') as string;
-    const categoryEn = formData.get('categoryEn') as string;
+    await requireAdmin();
+
+    const titleZh = (formData.get('titleZh') as string)?.trim();
+    const titleEn = (formData.get('titleEn') as string)?.trim();
+    const excerptZh = (formData.get('excerptZh') as string)?.trim() || '';
+    const excerptEn = (formData.get('excerptEn') as string)?.trim() || '';
+    const categoryZh = (formData.get('categoryZh') as string)?.trim() || '';
+    const categoryEn = (formData.get('categoryEn') as string)?.trim() || '';
     const contentZh = formData.get('contentZh') as string;
     const contentEn = formData.get('contentEn') as string;
-    const status = parseInt(formData.get('status') as string || '0');
-
-    console.log('createBlog received:', {
-      hasTitleZh: !!titleZh,
-      hasTitleEn: !!titleEn,
-      hasContentZh: !!contentZh,
-      hasContentEn: !!contentEn,
-      status,
-    });
+    const parsedStatus = parseInt((formData.get('status') as string) || '0', 10);
+    const status = parsedStatus === 1 ? 1 : 0;
 
     if (!titleZh || !titleEn || !contentZh || !contentEn) {
       const missing = [];
@@ -29,153 +36,187 @@ export async function createBlog(formData: FormData) {
       if (!titleEn) missing.push('titleEn');
       if (!contentZh) missing.push('contentZh');
       if (!contentEn) missing.push('contentEn');
-      console.error('Missing required fields:', missing);
-      return { success: false, error: `Missing required fields: ${missing.join(', ')}` };
+      return { success: false, error: `缺少必填字段: ${missing.join(', ')}` };
     }
 
-    await prisma.$executeRawUnsafe(
-      `UPDATE "Blog" SET "sortOrder" = "sortOrder" + 1 WHERE "sortOrder" > 0`
-    );
+    const blog = await prisma.$transaction(async (tx) => {
+      await tx.blog.updateMany({
+        where: { sortOrder: { gt: 0 } },
+        data: { sortOrder: { increment: 1 } },
+      });
 
-    const blog = await prisma.blog.create({
-      data: {
-        titleZh,
-        titleEn,
-        excerptZh: excerptZh || '',
-        excerptEn: excerptEn || '',
-        categoryZh: categoryZh || '',
-        categoryEn: categoryEn || '',
-        contentZh,
-        contentEn,
-        status,
-        sortOrder: 1,
-      },
+      return tx.blog.create({
+        data: {
+          titleZh,
+          titleEn,
+          excerptZh,
+          excerptEn,
+          categoryZh,
+          categoryEn,
+          contentZh,
+          contentEn,
+          status,
+          sortOrder: 1,
+        },
+      });
     });
 
-    revalidatePath('/blog');
-    revalidatePath('/ibackend/blogs');
+    revalidateBlogPaths(blog.id);
 
     return { success: true, blog };
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : JSON.stringify(error);
+    const errorMessage = error instanceof Error ? error.message : '创建文章失败';
     console.error('Failed to create blog:', errorMessage);
-    return { success: false, error: `Failed to create blog: ${errorMessage}` };
+    return { success: false, error: errorMessage };
   }
 }
 
 export async function updateBlog(formData: FormData) {
   try {
-    const id = formData.get('id') as string;
-    const titleZh = formData.get('titleZh') as string;
-    const titleEn = formData.get('titleEn') as string;
-    const excerptZh = formData.get('excerptZh') as string;
-    const excerptEn = formData.get('excerptEn') as string;
-    const categoryZh = formData.get('categoryZh') as string;
-    const categoryEn = formData.get('categoryEn') as string;
+    await requireAdmin();
+
+    const id = (formData.get('id') as string)?.trim();
+    const titleZh = (formData.get('titleZh') as string)?.trim();
+    const titleEn = (formData.get('titleEn') as string)?.trim();
+    const excerptZh = (formData.get('excerptZh') as string)?.trim() || '';
+    const excerptEn = (formData.get('excerptEn') as string)?.trim() || '';
+    const categoryZh = (formData.get('categoryZh') as string)?.trim() || '';
+    const categoryEn = (formData.get('categoryEn') as string)?.trim() || '';
     const contentZh = formData.get('contentZh') as string;
     const contentEn = formData.get('contentEn') as string;
-    const status = parseInt(formData.get('status') as string || '0');
-    const sortOrder = parseInt(formData.get('sortOrder') as string || '0');
+    const parsedStatus = parseInt((formData.get('status') as string) || '0', 10);
+    const status = parsedStatus === 1 ? 1 : 0;
+    const parsedSortOrder = parseInt((formData.get('sortOrder') as string) || '0', 10);
+    const sortOrder = Number.isFinite(parsedSortOrder) && parsedSortOrder > 0 ? parsedSortOrder : 1;
 
     if (!id || !titleZh || !titleEn || !contentZh || !contentEn) {
-      return { success: false, error: 'Missing required fields' };
+      return { success: false, error: '缺少必填字段' };
     }
 
-    if (sortOrder > 0) {
-      const existing = await prisma.blog.findFirst({ where: { id } });
-      if (existing && existing.sortOrder !== sortOrder) {
+    const blog = await prisma.$transaction(async (tx) => {
+      const existing = await tx.blog.findUnique({ where: { id }, select: { sortOrder: true } });
+      if (!existing) {
+        throw new Error('文章不存在');
+      }
+
+      if (existing.sortOrder !== sortOrder) {
         if (existing.sortOrder === 0) {
-          const target = await prisma.blog.findFirst({
+          const target = await tx.blog.findFirst({
             where: { sortOrder },
             select: { id: true },
           });
           if (target) {
-            await prisma.$executeRawUnsafe(
-              `UPDATE "Blog" SET "sortOrder" = "sortOrder" + 1 WHERE "sortOrder" >= ${sortOrder} AND "id" != '${id}'`
-            );
+            await tx.blog.updateMany({
+              where: { sortOrder: { gte: sortOrder }, id: { not: id } },
+              data: { sortOrder: { increment: 1 } },
+            });
           }
+        } else if (sortOrder < existing.sortOrder) {
+          await tx.blog.updateMany({
+            where: {
+              sortOrder: { gte: sortOrder, lt: existing.sortOrder },
+              id: { not: id },
+            },
+            data: { sortOrder: { increment: 1 } },
+          });
         } else {
-          const direction = sortOrder < existing.sortOrder ? 1 : -1;
-          await prisma.$executeRawUnsafe(
-            `UPDATE "Blog" SET "sortOrder" = "sortOrder" + ${direction} WHERE "sortOrder" ${sortOrder < existing.sortOrder ? '>=' : '>'} ${Math.min(sortOrder, existing.sortOrder)} AND "sortOrder" ${sortOrder < existing.sortOrder ? '<' : '<='} ${Math.max(sortOrder, existing.sortOrder)} AND "id" != '${id}'`
-          );
+          await tx.blog.updateMany({
+            where: {
+              sortOrder: { gt: existing.sortOrder, lte: sortOrder },
+              id: { not: id },
+            },
+            data: { sortOrder: { decrement: 1 } },
+          });
         }
       }
-    }
 
-    const blog = await prisma.blog.update({
-      where: { id },
-      data: {
-        titleZh,
-        titleEn,
-        excerptZh: excerptZh || '',
-        excerptEn: excerptEn || '',
-        categoryZh: categoryZh || '',
-        categoryEn: categoryEn || '',
-        contentZh,
-        contentEn,
-        status,
-        sortOrder: sortOrder > 0 ? sortOrder : 1,
-      },
+      return tx.blog.update({
+        where: { id },
+        data: {
+          titleZh,
+          titleEn,
+          excerptZh,
+          excerptEn,
+          categoryZh,
+          categoryEn,
+          contentZh,
+          contentEn,
+          status,
+          sortOrder,
+        },
+      });
     });
 
-    revalidatePath('/blog');
-    revalidatePath(`/blog/${id}`);
-    revalidatePath('/ibackend/blogs');
+    revalidateBlogPaths(id);
 
     return { success: true, blog };
   } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : '更新文章失败';
     console.error('Failed to update blog:', error);
-    return { success: false, error: 'Failed to update blog' };
+    return { success: false, error: errorMessage };
   }
 }
 
 export async function updateBlogsSortOrder(updates: { id: string; sortOrder: number }[]) {
   try {
-    if (updates.length === 0) {
+    await requireAdmin();
+
+    if (!Array.isArray(updates) || updates.length === 0) {
       return { success: true };
     }
 
-    const caseClauses = updates
-      .map(({ id, sortOrder }) => `WHEN "id" = '${id}' THEN ${sortOrder}`)
-      .join(' ');
+    const validUpdates = updates.filter(
+      (u) => typeof u.id === 'string' && u.id.length > 0 && Number.isInteger(u.sortOrder) && u.sortOrder > 0
+    );
 
-    const ids = updates.map(({ id }) => `'${id}'`).join(',');
+    if (validUpdates.length === 0) {
+      return { success: true };
+    }
 
-    await prisma.$executeRawUnsafe(`
-      UPDATE "Blog"
-      SET "sortOrder" = CASE ${caseClauses} END
-      WHERE "id" IN (${ids})
-    `);
+    await prisma.$transaction(
+      validUpdates.map(({ id, sortOrder }) =>
+        prisma.blog.update({
+          where: { id },
+          data: { sortOrder },
+        })
+      )
+    );
 
-    revalidatePath('/blog');
-    revalidatePath('/ibackend/blogs');
+    revalidateBlogPaths();
 
     return { success: true };
   } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : '更新排序失败';
     console.error('Failed to update blogs sort order:', error);
-    return { success: false, error: 'Failed to update sort order' };
+    return { success: false, error: errorMessage };
   }
 }
 
 export async function deleteBlog(id: string) {
   try {
+    await requireAdmin();
+
     await prisma.blog.delete({
       where: { id },
     });
 
-    revalidatePath('/blog');
-    revalidatePath('/ibackend/blogs');
+    revalidateBlogPaths(id);
 
     return { success: true };
   } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : '删除文章失败';
     console.error('Failed to delete blog:', error);
-    return { success: false, error: 'Failed to delete blog' };
+    return { success: false, error: errorMessage };
   }
 }
 
 export async function getBlogs(query?: string, page: number = 1, pageSize: number = 20) {
   try {
+    await requireAdmin();
+
+    const safePage = Math.max(1, Number.isFinite(page) ? Math.floor(page) : 1);
+    const safePageSize = Math.min(100, Math.max(1, Number.isFinite(pageSize) ? Math.floor(pageSize) : 20));
+
     const where = query
       ? {
           OR: [
@@ -196,17 +237,18 @@ export async function getBlogs(query?: string, page: number = 1, pageSize: numbe
           { sortOrder: 'asc' },
           { createdAt: 'desc' },
         ],
-        skip: (page - 1) * pageSize,
-        take: pageSize,
+        skip: (safePage - 1) * safePageSize,
+        take: safePageSize,
       }),
       prisma.blog.count({ where }),
     ]);
 
-    const totalPages = Math.ceil(total / pageSize);
+    const totalPages = Math.max(1, Math.ceil(total / safePageSize));
 
-    return { success: true, blogs, total, totalPages, currentPage: page, pageSize };
+    return { success: true, blogs, total, totalPages, currentPage: safePage, pageSize: safePageSize };
   } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : '获取文章列表失败';
     console.error('Failed to get blogs:', error);
-    return { success: false, error: 'Failed to get blogs', blogs: [] };
+    return { success: false, error: errorMessage, blogs: [] };
   }
 }

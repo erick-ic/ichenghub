@@ -1,14 +1,12 @@
 'use server';
 
 import prisma from '@/lib/prisma';
-import { cookies } from 'next/headers';
+import { revalidatePath } from 'next/cache';
 import { normalizePublicUrl } from '@/lib/url-normalization';
-import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from '@/lib/admin-session';
+import { requireAdmin } from '@/lib/admin-auth';
 
-async function requireAdmin() {
-  if (!await verifyAdminSessionToken(cookies().get(ADMIN_SESSION_COOKIE)?.value)) {
-    throw new Error('未授权的后台操作');
-  }
+function revalidateSubmissionLayout() {
+  revalidatePath('/ibackend', 'layout');
 }
 
 export async function getToolSubmissions() {
@@ -63,7 +61,7 @@ export async function updateSubmissionStatus(id: string, status: string, reviewN
   const submission = await prisma.toolSubmission.findUnique({ where: { id }, select: { name: true, userId: true } });
   if (!submission) throw new Error('提交记录不存在');
   const note = reviewNote?.trim() || null;
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const updated = await tx.toolSubmission.update({
       where: { id },
       data: { status, reviewNote: note, reviewedAt: status === 'PENDING' ? null : new Date() },
@@ -84,6 +82,8 @@ export async function updateSubmissionStatus(id: string, status: string, reviewN
     }
     return updated;
   });
+  revalidateSubmissionLayout();
+  return result;
 }
 
 export async function updateDemandStatus(id: string, status: string, reviewNote?: string) {
@@ -92,7 +92,7 @@ export async function updateDemandStatus(id: string, status: string, reviewNote?
   const demand = await prisma.toolDemand.findUnique({ where: { id }, select: { title: true, userId: true } });
   if (!demand) throw new Error('提交记录不存在');
   const note = reviewNote?.trim() || null;
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const updated = await tx.toolDemand.update({
       where: { id },
       data: { status, reviewNote: note, reviewedAt: status === 'PENDING' ? null : new Date() },
@@ -113,6 +113,8 @@ export async function updateDemandStatus(id: string, status: string, reviewNote?
     }
     return updated;
   });
+  revalidateSubmissionLayout();
+  return result;
 }
 
 export async function updateSubmissionReviewNote(id: string, type: 'TOOL' | 'DEMAND', reviewNote: string) {
@@ -125,14 +127,18 @@ export async function updateSubmissionReviewNote(id: string, type: 'TOOL' | 'DEM
 
 export async function deleteSubmission(id: string) {
   await requireAdmin();
-  return await prisma.toolSubmission.delete({
+  const deleted = await prisma.toolSubmission.delete({
     where: { id },
   });
+  revalidateSubmissionLayout();
+  return deleted;
 }
 
 export async function deleteDemand(id: string) {
   await requireAdmin();
-  return await prisma.toolDemand.delete({
+  const deleted = await prisma.toolDemand.delete({
     where: { id },
   });
+  revalidateSubmissionLayout();
+  return deleted;
 }

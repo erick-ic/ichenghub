@@ -25,17 +25,65 @@ const DialogOverlay = React.forwardRef<
 ))
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
+const DialogHeader = ({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    data-dialog-header=""
+    className={cn(
+      "shrink-0 flex flex-col space-y-1.5 border-b border-slate-100 bg-white px-4 py-4 pr-12 text-center sm:px-6 sm:py-5 sm:pr-14 sm:text-left",
+      className
+    )}
+    {...props}
+  />
+)
+DialogHeader.displayName = "DialogHeader"
+
+function splitDialogChildren(children: React.ReactNode): {
+  headerNodes: React.ReactNode[]
+  bodyNodes: React.ReactNode[]
+} {
+  const headerNodes: React.ReactNode[] = []
+  const bodyNodes: React.ReactNode[] = []
+
+  const visit = (node: React.ReactNode) => {
+    React.Children.forEach(node, (child) => {
+      if (!React.isValidElement(child)) {
+        if (child !== null && child !== undefined && child !== false) {
+          bodyNodes.push(child)
+        }
+        return
+      }
+      if (child.type === React.Fragment) {
+        visit((child.props as { children?: React.ReactNode }).children)
+        return
+      }
+      if (child.type === DialogHeader) {
+        headerNodes.push(child)
+      } else {
+        bodyNodes.push(child)
+      }
+    })
+  }
+
+  visit(children)
+  return { headerNodes, bodyNodes }
+}
+
 const DialogContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 >(({ className, children, ...props }, ref) => {
   const [container, setContainer] = React.useState<HTMLElement | null>(null)
-  
+
   React.useEffect(() => {
     setContainer(document.body)
   }, [])
 
   if (!container) return null
+
+  const { headerNodes, bodyNodes } = splitDialogChildren(children)
 
   return (
     <DialogPortal container={container}>
@@ -43,15 +91,16 @@ const DialogContent = React.forwardRef<
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          "fixed left-[50%] top-[50%] z-[101] flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-[50%] -translate-y-[50%] transform flex-col overflow-hidden rounded-lg border border-slate-200 bg-white p-0 shadow-xl",
+          "fixed left-[50%] top-[50%] z-[101] flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-[50%] -translate-y-[50%] transform flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-0 shadow-xl",
           className
         )}
         {...props}
       >
+        {headerNodes}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
-          {children}
+          {bodyNodes}
         </div>
-        <DialogPrimitive.Close className="absolute right-3.5 top-3.5 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-slate-500 opacity-85 shadow-sm backdrop-blur-sm ring-offset-background transition-all hover:bg-slate-100 hover:text-slate-900 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
+        <DialogPrimitive.Close className="absolute right-3.5 top-3.5 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-slate-500 opacity-85 shadow-sm backdrop-blur-sm ring-offset-background transition-all hover:bg-slate-100 hover:text-slate-900 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-slate-200 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
           <X className="h-4 w-4" />
           <span className="sr-only">Close</span>
         </DialogPrimitive.Close>
@@ -60,20 +109,6 @@ const DialogContent = React.forwardRef<
   )
 })
 DialogContent.displayName = DialogPrimitive.Content.displayName
-
-const DialogHeader = ({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) => (
-  <div
-    className={cn(
-      "sticky top-0 z-10 -mx-4 -mt-4 mb-4 flex flex-col space-y-1.5 border-b border-slate-100 bg-white/95 px-4 pb-3 pt-4 pr-12 text-center backdrop-blur-sm sm:-mx-6 sm:-mt-6 sm:px-6 sm:pb-3.5 sm:pt-5 sm:pr-14 sm:text-left",
-      className
-    )}
-    {...props}
-  />
-)
-DialogHeader.displayName = "DialogHeader"
 
 const DialogFooter = ({
   className,

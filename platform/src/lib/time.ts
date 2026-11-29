@@ -15,6 +15,13 @@ export function getBeijingDayKey(d: Date): string {
   return toBeijing(d).toISOString().split('T')[0];
 }
 
+/** 统一格式化为北京时间 YYYY-MM-DD HH:mm:ss */
+export function formatBeijingDateTime(value: Date | string): string {
+  const d = toBeijing(new Date(value));
+  const pad = (n: number) => n.toString().padStart(2, '0');
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+}
+
 /** 返回北京时间的小时（0-23） */
 export function getBeijingHour(d: Date): number {
   return toBeijing(d).getUTCHours();

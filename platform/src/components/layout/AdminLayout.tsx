@@ -15,7 +15,8 @@ import {
   BarChart3,
   BookOpen,
   Menu,
-  X
+  X,
+  ExternalLink
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
@@ -31,8 +32,10 @@ import { useEscapeKey } from '@/hooks/useEscapeKey'
 
 export default function AdminLayout({
   children,
+  pendingSubmissionCount = 0,
 }: {
   children: React.ReactNode
+  pendingSubmissionCount?: number
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -68,7 +71,7 @@ export default function AdminLayout({
     { title: "导航管理", href: "/ibackend/links", icon: Link2 },
     { title: "提示词管理", href: "/ibackend/prompts", icon: Lightbulb },
     { title: "博客管理", href: "/ibackend/blogs", icon: BookOpen },
-    { title: "提交管理", href: "/ibackend/submissions", icon: FileText },
+    { title: "提交管理", href: "/ibackend/submissions", icon: FileText, badge: pendingSubmissionCount },
     { title: "用户管理", href: "/ibackend/users", icon: Users },
   ]
 
@@ -116,21 +119,38 @@ export default function AdminLayout({
                 }`}
               >
                 <item.icon className="h-4 w-4 shrink-0" />
-                {item.title}
+                <span className="flex-1 truncate">{item.title}</span>
+                {typeof item.badge === 'number' && item.badge > 0 && (
+                  <span
+                    className="inline-flex min-w-5 items-center justify-center rounded-full bg-[#e52129] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white tabular-nums"
+                    title={`${item.badge} 条待审核`}
+                  >
+                    {item.badge > 99 ? '99+' : item.badge}
+                  </span>
+                )}
               </Link>
             )
           })}
         </div>
       </nav>
 
-      <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <Separator className="mb-4 bg-slate-700" />
+      <div className="space-y-1 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <Separator className="mb-3 bg-slate-700" />
+        <a
+          href="/zh"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-200"
+        >
+          <ExternalLink className="h-4 w-4 shrink-0" />
+          访问前台站点
+        </a>
         <Button
           variant="ghost"
-          className="min-h-11 w-full justify-start text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+          className="min-h-11 w-full justify-start gap-3 px-3 py-2 text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200"
           onClick={() => setIsConfirmOpen(true)}
         >
-          <LogOut className="mr-2 h-4 w-4" />
+          <LogOut className="h-4 w-4 shrink-0" />
           退出
         </Button>
       </div>

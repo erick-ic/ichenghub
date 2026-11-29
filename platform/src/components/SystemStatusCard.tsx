@@ -32,6 +32,7 @@ export function SystemStatusCard({
   const [errors, setErrors] = useState<ErrorLog[]>([]);
   const [errorCount, setErrorCount] = useState(rawErrorCount);
   const [loading, setLoading] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [expanded, setExpanded] = useState<Record<number, boolean>>({});
   const [copied, setCopied] = useState(false);
   useBodyScrollLock(modalOpen);
@@ -69,13 +70,13 @@ export function SystemStatusCard({
   }
 
   async function handleClear() {
-    if (!confirm('确定要清空所有错误日志吗？')) return;
     setLoading(true);
     try {
       const res = await fetch('/api/system/errors', { method: 'DELETE' });
       if (!res.ok) throw new Error(`Failed to clear error logs: ${res.status}`);
       setErrors([]);
       setErrorCount(0);
+      setConfirmClear(false);
     } finally {
       setLoading(false);
     }
@@ -144,13 +145,34 @@ export function SystemStatusCard({
             >
               <Download className="w-4 h-4" />
             </button>
-            <button
-              onClick={handleClear}
-              className="p-2 rounded-lg hover:bg-zinc-100 text-zinc-600 transition-colors"
-              title="清空"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
+            {confirmClear ? (
+              <div className="flex items-center gap-1.5 rounded-lg bg-red-50 px-2.5 py-1 text-xs">
+                <span className="text-red-700 font-medium">确认清空？</span>
+                <button
+                  onClick={handleClear}
+                  disabled={loading}
+                  className="rounded bg-red-600 px-2 py-0.5 font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                >
+                  确定
+                </button>
+                <button
+                  onClick={() => setConfirmClear(false)}
+                  disabled={loading}
+                  className="rounded px-1.5 py-0.5 text-zinc-600 hover:bg-zinc-200"
+                >
+                  取消
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setConfirmClear(true)}
+                disabled={errors.length === 0 || loading}
+                className="p-2 rounded-lg hover:bg-zinc-100 text-zinc-600 transition-colors disabled:opacity-40"
+                title="清空"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            )}
             <button
               onClick={() => setModalOpen(false)}
               className="p-2 rounded-lg hover:bg-zinc-100 text-zinc-600 transition-colors"

@@ -17,6 +17,7 @@ import BlogContent from '@/components/blog/BlogContent';
 import CodeCopyHandler from '@/components/blog/CodeCopyHandler';
 import { extractHeadings } from '@/lib/headingUtils';
 import { exportBlogAsJson, parseBlogJsonFile } from '@/lib/blog-io';
+import { AdminDeleteDialog } from '@/components/admin/AdminDeleteDialog';
 
 interface BlogPost {
   id: string;
@@ -37,6 +38,7 @@ interface BlogPost {
 interface BlogPostCardProps {
   blog: BlogPost;
   index: number;
+  canDrag: boolean;
   isDragOver: boolean;
   onDragStart: () => void;
   onDragOver: (e: React.DragEvent) => void;
@@ -46,20 +48,20 @@ interface BlogPostCardProps {
   onExport: () => void;
 }
 
-const BlogPostCard = memo(({ blog, index, isDragOver, onDragStart, onDragOver, onDragEnd, onEdit, onDelete, onExport }: BlogPostCardProps) => {
+const BlogPostCard = memo(({ blog, index, canDrag, isDragOver, onDragStart, onDragOver, onDragEnd, onEdit, onDelete, onExport }: BlogPostCardProps) => {
   return (
     <Card
       key={blog.id}
-      className={`cursor-move transition-all ${isDragOver ? 'ring-2 ring-primary' : ''}`}
-      draggable
-      onDragStart={onDragStart}
-      onDragOver={onDragOver}
-      onDragEnd={onDragEnd}
+      className={`${canDrag ? 'cursor-move' : ''} transition-all ${isDragOver ? 'ring-2 ring-primary' : ''}`}
+      draggable={canDrag}
+      onDragStart={canDrag ? onDragStart : undefined}
+      onDragOver={canDrag ? onDragOver : undefined}
+      onDragEnd={canDrag ? onDragEnd : undefined}
     >
       <CardHeader>
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <GripVertical className="h-5 w-5 text-gray-400 cursor-grab" />
+            {canDrag && <GripVertical className="h-5 w-5 text-gray-400 cursor-grab" />}
             <div className="min-w-0">
               <Badge variant="outline" className="mr-2 font-mono">
                 #{blog.sortOrder > 0 ? blog.sortOrder : index + 1}
@@ -135,6 +137,8 @@ function BlogsPageContent() {
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingBlog, setEditingBlog] = useState<BlogPost | null>(null);
+  const [deletingBlog, setDeletingBlog] = useState<BlogPost | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
   const [formData, setFormData] = useState({
     titleZh: '',
@@ -185,6 +189,15 @@ function BlogsPageContent() {
     loadBlogs(searchParams.get('q') || undefined, currentPage);
   }, [searchParams, currentPage]);
 
+  useEffect(() => {
+    if (searchParams.get('create') === '1') {
+      handleCreate();
+      const params = new URLSearchParams(searchParams);
+      params.delete('create');
+      router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`);
+    }
+  }, [searchParams, pathname, router]);
+
   const loadBlogs = async (query?: string, page: number = 1) => {
     setLoading(true);
     const result = await getBlogs(query || searchQuery, page);
@@ -234,19 +247,24 @@ function BlogsPageContent() {
     setIsDialogOpen(true);
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('确定要删除这篇文章吗？')) return;
-
-    const result = await deleteBlog(id);
-    if (result.success) {
-      setToastMessage('删除成功');
-      setShowToast(true);
-      loadBlogs();
-    } else {
-      setToastMessage('删除失败');
-      setShowToast(true);
+  const handleDelete = async () => {
+    if (!deletingBlog || deleting) return;
+    setDeleting(true);
+    try {
+      const result = await deleteBlog(deletingBlog.id);
+      if (result.success) {
+        setToastMessage('删除成功');
+        setShowToast(true);
+        setDeletingBlog(null);
+        loadBlogs(searchParams.get('q') || undefined, currentPage);
+      } else {
+        setToastMessage(result.error || '删除失败');
+        setShowToast(true);
+      }
+      setTimeout(() => setShowToast(false), 3000);
+    } finally {
+      setDeleting(false);
     }
-    setTimeout(() => setShowToast(false), 3000);
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -355,11 +373,15 @@ function BlogsPageContent() {
         </Card>
       ) : (
         <div className="space-y-4">
-          {blogs.map((blog, index) => (
+          {blogs.map((blog, index) => {
+            const canDrag = !searchQuery.trim() && !(searchParams.get('q') || '').trim();
+            const pageOffset = (pagination.currentPage - 1) * pagination.pageSize;
+            return (
             <BlogPostCard
               key={blog.id}
               blog={blog}
-              index={index}
+              index={pageOffset + index}
+              canDrag={canDrag}
               isDragOver={dragOverIndex === index}
               onDragStart={() => setDraggedIndex(index)}
               onDragOver={(e: React.DragEvent) => {
@@ -367,27 +389,28 @@ function BlogsPageContent() {
                 setDragOverIndex(index);
               }}
               onDragEnd={async () => {
-                if (draggedIndex !== null && dragOverIndex !== null && draggedIndex !== dragOverIndex) {
+                if (canDrag && draggedIndex !== null && dragOverIndex !== null && draggedIndex !== dragOverIndex) {
                   const newBlogs = [...blogs];
                   const [movedItem] = newBlogs.splice(draggedIndex, 1);
                   newBlogs.splice(dragOverIndex, 0, movedItem);
                   setBlogs(newBlogs);
-                  setToastMessage('拖拽成功，排序已更新');
-                  setShowToast(true);
 
-                  const updates = newBlogs.map((b, i) => ({ id: b.id, sortOrder: i + 1 }));
-                  await updateBlogsSortOrder(updates);
-                  loadBlogs();
+                  const updates = newBlogs.map((b, i) => ({ id: b.id, sortOrder: pageOffset + i + 1 }));
+                  const res = await updateBlogsSortOrder(updates);
+                  setToastMessage(res.success ? '拖拽成功，排序已更新' : (res.error || '排序更新失败'));
+                  setShowToast(true);
+                  loadBlogs(searchParams.get('q') || undefined, currentPage);
                   setTimeout(() => setShowToast(false), 2000);
                 }
                 setDraggedIndex(null);
                 setDragOverIndex(null);
               }}
               onEdit={() => handleEdit(blog)}
-              onDelete={() => handleDelete(blog.id)}
+              onDelete={() => setDeletingBlog(blog)}
               onExport={() => exportBlogAsJson(blog)}
             />
-          ))}
+            );
+          })}
 
           {pagination.totalPages > 1 && (
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -709,6 +732,19 @@ function BlogsPageContent() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <AdminDeleteDialog
+        open={!!deletingBlog}
+        onOpenChange={(open) => { if (!open) setDeletingBlog(null); }}
+        onConfirm={handleDelete}
+        loading={deleting}
+        title="确认删除文章"
+        description={
+          <>
+            确定要删除文章 <span className="font-medium text-slate-700">「{deletingBlog?.titleZh}」</span> 吗？此操作无法撤销。
+          </>
+        }
+      />
     </div>
   );
 }

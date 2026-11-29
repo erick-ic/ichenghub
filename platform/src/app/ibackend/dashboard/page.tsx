@@ -10,8 +10,17 @@ import { RecentActivity } from './RecentActivity'
 import { TopPaths } from './TopPaths'
 import { DeviceDistribution } from './DeviceDistribution'
 import { HourlyChart } from './HourlyChart'
+import { RangeSelector, DashboardRange } from './RangeSelector'
 
 export const dynamic = 'force-dynamic'
+
+const LANGUAGE_COLORS = ['#e52129', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6']
+
+const RANGE_META: Record<DashboardRange, { label: string; days: number; chartTitle: string; chartTooltip: string }> = {
+  '1d': { label: '最近 24 小时', days: 1, chartTitle: '24 小时访问趋势', chartTooltip: '最近 24 小时按北京小时（UTC+8）聚合的趋势变化' },
+  '7d': { label: '最近 7 天', days: 7, chartTitle: '7日访问趋势', chartTooltip: '最近 7 个北京日历日（UTC+8）按天聚合的趋势变化' },
+  '30d': { label: '最近 30 天', days: 30, chartTitle: '30日访问趋势', chartTooltip: '最近 30 个北京日历日（UTC+8）按天聚合的趋势变化' },
+}
 
 interface AnalyticsData {
   totalPV: number
@@ -42,7 +51,7 @@ interface AnalyticsData {
 
 function maskIP(ipHash: string | null): string {
   if (!ipHash) return '匿名用户'
-  return ipHash
+  return `访客 #${ipHash.slice(0, 8)}`
 }
 
 function getTimeAgo(timestamp: Date): string {
@@ -89,13 +98,23 @@ function resolveStaticToolName(path: string | null): string {
   return '自研工具'
 }
 
-async function getAnalyticsData(): Promise<AnalyticsData> {
-  const sevenDaysAgo = new Date()
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
+async function getAnalyticsData(range: DashboardRange): Promise<AnalyticsData> {
+  const { days } = RANGE_META[range]
+  const since = new Date(Date.now() - days * 24 * 3600 * 1000)
 
   const logs = await prisma.analyticsLog.findMany({
-    where: { timestamp: { gte: sevenDaysAgo } },
-    orderBy: { timestamp: 'desc' }
+    where: { timestamp: { gte: since } },
+    orderBy: { timestamp: 'desc' },
+    select: {
+      id: true,
+      actionType: true,
+      resourceType: true,
+      resourceId: true,
+      path: true,
+      ipHash: true,
+      userAgent: true,
+      timestamp: true,
+    },
   })
 
   const totalPV = logs.length
@@ -105,43 +124,75 @@ async function getAnalyticsData(): Promise<AnalyticsData> {
   const blogViews = logs.filter(l => l.actionType === 'VIEW' && l.resourceType === 'BLOG').length
   const blogCopies = logs.filter(l => l.actionType === 'COPY' && l.resourceType === 'BLOG').length
 
-  // 按北京时间（UTC+8）聚合日历日：服务器可能运行在 UTC，直接 toISOString() 截断
-  // 会把北京凌晨的访问归到前一天，统一走 src/lib/time 的北京日 key。
-  const getDayKey = getBeijingDayKey
+  // 按北京时间（UTC+8）聚合：1d 按最近 24 个小时分桶，7d / 30d 按最近 N 个北京日历日分桶
+  let chartData: { date: string; pv: number; uv: number; clicks: number; copies: number }[]
 
-  // 趋势固定展示最近 7 个北京日历日（含今天），无访问的日期补 0，避免 X 轴缺天
-  const dayKeys: string[] = []
-  for (let i = 6; i >= 0; i--) {
-    dayKeys.push(getDayKey(new Date(Date.now() - i * 24 * 3600 * 1000)))
-  }
-
-  const dailyStats = new Map<string, { pv: number; uv: Set<string>; clicks: number; copies: number; blogViews: number; blogCopies: number }>()
-  for (const key of dayKeys) {
-    dailyStats.set(key, { pv: 0, uv: new Set(), clicks: 0, copies: 0, blogViews: 0, blogCopies: 0 })
-  }
-  logs.forEach(log => {
-    const date = getDayKey(log.timestamp)
-    const stat = dailyStats.get(date)
-    // 仅累计最近 7 个日历日内的日志，更早的数据不进趋势图
-    if (!stat) return
-    stat.pv++
-    if (log.ipHash) stat.uv.add(log.ipHash)
-    if (log.actionType === 'CLICK' && log.resourceType === 'TOOL') stat.clicks++
-    if (log.actionType === 'COPY' && log.resourceType === 'PROMPT') stat.copies++
-    if (log.actionType === 'VIEW' && log.resourceType === 'BLOG') stat.blogViews++
-    if (log.actionType === 'COPY' && log.resourceType === 'BLOG') stat.blogCopies++
-  })
-
-  const chartData = dayKeys.map((date) => {
-    const stat = dailyStats.get(date)!
-    return {
-      date: date.substring(5),
-      pv: stat.pv,
-      uv: stat.uv.size,
-      clicks: stat.clicks,
-      copies: stat.copies
+  if (range === '1d') {
+    const nowMs = Date.now()
+    const bucketKeys: { key: string; label: string }[] = []
+    for (let i = 23; i >= 0; i--) {
+      const t = new Date(nowMs - i * 3600 * 1000)
+      const dayKey = getBeijingDayKey(t)
+      const hour = getBeijingHour(t).toString().padStart(2, '0')
+      bucketKeys.push({ key: `${dayKey}-${hour}`, label: `${hour}:00` })
     }
-  })
+    const hourlyStats = new Map<string, { pv: number; uv: Set<string>; clicks: number; copies: number }>()
+    for (const b of bucketKeys) {
+      hourlyStats.set(b.key, { pv: 0, uv: new Set(), clicks: 0, copies: 0 })
+    }
+    logs.forEach(log => {
+      const key = `${getBeijingDayKey(log.timestamp)}-${getBeijingHour(log.timestamp).toString().padStart(2, '0')}`
+      const stat = hourlyStats.get(key)
+      if (!stat) return
+      stat.pv++
+      if (log.ipHash) stat.uv.add(log.ipHash)
+      if (log.actionType === 'CLICK' && log.resourceType === 'TOOL') stat.clicks++
+      if (log.actionType === 'COPY' && log.resourceType === 'PROMPT') stat.copies++
+    })
+    chartData = bucketKeys.map(({ key, label }) => {
+      const stat = hourlyStats.get(key)!
+      return {
+        date: label,
+        pv: stat.pv,
+        uv: stat.uv.size,
+        clicks: stat.clicks,
+        copies: stat.copies,
+      }
+    })
+  } else {
+    const getDayKey = getBeijingDayKey
+    const dayKeys: string[] = []
+    for (let i = days - 1; i >= 0; i--) {
+      dayKeys.push(getDayKey(new Date(Date.now() - i * 24 * 3600 * 1000)))
+    }
+
+    const dailyStats = new Map<string, { pv: number; uv: Set<string>; clicks: number; copies: number; blogViews: number; blogCopies: number }>()
+    for (const key of dayKeys) {
+      dailyStats.set(key, { pv: 0, uv: new Set(), clicks: 0, copies: 0, blogViews: 0, blogCopies: 0 })
+    }
+    logs.forEach(log => {
+      const date = getDayKey(log.timestamp)
+      const stat = dailyStats.get(date)
+      if (!stat) return
+      stat.pv++
+      if (log.ipHash) stat.uv.add(log.ipHash)
+      if (log.actionType === 'CLICK' && log.resourceType === 'TOOL') stat.clicks++
+      if (log.actionType === 'COPY' && log.resourceType === 'PROMPT') stat.copies++
+      if (log.actionType === 'VIEW' && log.resourceType === 'BLOG') stat.blogViews++
+      if (log.actionType === 'COPY' && log.resourceType === 'BLOG') stat.blogCopies++
+    })
+
+    chartData = dayKeys.map((date) => {
+      const stat = dailyStats.get(date)!
+      return {
+        date: date.substring(5),
+        pv: stat.pv,
+        uv: stat.uv.size,
+        clicks: stat.clicks,
+        copies: stat.copies
+      }
+    })
+  }
 
   const toolClickMap = new Map<string, number>()
   const toolViewMap = new Map<string, number>()
@@ -268,9 +319,9 @@ async function getAnalyticsData(): Promise<AnalyticsData> {
   logs.forEach(log => {
     const path = log.path || ''
     let lang = '其他'
-    if (path.includes('/zh') || path.includes('/cn') || path === '/' || path === '') {
+    if (path === '/' || path === '' || path === '/zh' || path.startsWith('/zh/') || path === '/cn' || path.startsWith('/cn/')) {
       lang = '中文 (zh)'
-    } else if (path.includes('/en')) {
+    } else if (path === '/en' || path.startsWith('/en/')) {
       lang = 'English (en)'
     }
     languageMap.set(lang, (languageMap.get(lang) || 0) + 1)
@@ -403,17 +454,27 @@ function EmptyState({ message }: { message: string }) {
   )
 }
 
-export default async function DashboardPage() {
-  const data = await getAnalyticsData()
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams?: { range?: string }
+}) {
+  const range: DashboardRange =
+    searchParams?.range === '1d' || searchParams?.range === '30d' ? searchParams.range : '7d'
+  const meta = RANGE_META[range]
+  const data = await getAnalyticsData(range)
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">数据看板</h1>
           <p className="text-slate-500 mt-1">分析用户行为和内容互动数据</p>
         </div>
-        <RefreshButton />
+        <div className="flex flex-wrap items-center gap-2">
+          <RangeSelector current={range} />
+          <RefreshButton />
+        </div>
       </div>
 
       <div className="grid gap-3 sm:gap-4 grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
@@ -461,7 +522,7 @@ export default async function DashboardPage() {
         />
       </div>
 
-      <p className="-mt-4 mb-4 text-xs text-slate-400">以上统计均基于最近 7 天的用户行为日志（本地时区）</p>
+      <p className="-mt-4 mb-4 text-xs text-slate-400">以上统计均基于{meta.label}的用户行为日志（北京时间 UTC+8）</p>
 
       {data.chartData.length === 0 ? (
         <Card className="bg-white border border-slate-100 shadow-sm hover:-translate-y-0.5 hover:shadow-xl hover:border-[#e52129]/20 transition-all duration-300 ease-out">
@@ -470,7 +531,7 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
       ) : (
-        <TrendChart data={data.chartData} />
+        <TrendChart data={data.chartData} title={meta.chartTitle} tooltipTitle={meta.chartTooltip} />
       )}
 
       {/* 最近动态 - 单独一行 */}
@@ -492,7 +553,7 @@ export default async function DashboardPage() {
           <CardHeader className="pb-2">
             <CardTitle className="text-lg flex items-center gap-2">
               <Globe className="w-5 h-5" style={{ color: '#e52129' }} />
-              <span title="统计访问请求中 Accept-Language 对应的语言偏好">语种分布</span>
+              <span title="按访问路径前缀（/zh 或 /en）统计语种分布">语种分布</span>
             </CardTitle>
             <p className="text-xs text-slate-400 mt-1">规则：路径含 /zh 或根路径为中文，/en 为英文</p>
           </CardHeader>
@@ -509,17 +570,20 @@ export default async function DashboardPage() {
                   </div>
                 </div>
                 <div className="flex-1 space-y-1.5">
-                  {data.languageDistribution.map((item, index) => (
-                    <div key={item.name} className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: index === 0 ? '#e52129' : '#3b82f6' }} />
-                        <span className="text-xs text-slate-600">{item.name}</span>
+                  {data.languageDistribution.map((item, index) => {
+                    const color = LANGUAGE_COLORS[index % LANGUAGE_COLORS.length]
+                    return (
+                      <div key={item.name} className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                          <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: color }} />
+                          <span className="text-xs text-slate-600">{item.name}</span>
+                        </div>
+                        <span className="text-xs font-medium" style={{ color }}>
+                          {item.percent}%
+                        </span>
                       </div>
-                      <span className="text-xs font-medium" style={{ color: index === 0 ? '#e52129' : '#3b82f6' }}>
-                        {item.percent}%
-                      </span>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               </div>
             )}
@@ -601,7 +665,7 @@ export default async function DashboardPage() {
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-3">
         <Card className="ranked-list-card min-w-0 overflow-hidden bg-white border border-slate-100 shadow-sm hover:-translate-y-0.5 hover:shadow-xl hover:border-[#e52129]/20 transition-all duration-300 ease-out">
           <CardHeader className="pb-2">
             <CardTitle className="text-lg flex items-center gap-2">
@@ -667,9 +731,7 @@ export default async function DashboardPage() {
             )}
           </CardContent>
         </Card>
-      </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
         <Card className="ranked-list-card min-w-0 overflow-hidden bg-white border border-slate-100 shadow-sm hover:-translate-y-0.5 hover:shadow-xl hover:border-[#e52129]/20 transition-all duration-300 ease-out">
           <CardHeader className="pb-2">
             <CardTitle className="text-lg flex items-center gap-2">
