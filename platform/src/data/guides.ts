@@ -284,6 +284,74 @@ const GUIDES_DATA: Record<'zh' | 'en', GuideArticle[]> = {
         '纯本地存储工具兼顾了零授权隐私安全，配合定期 JSON 导出即可实现稳定的跨设备迁移。',
       ],
     },
+    {
+      slug: 'image-format-conversion-matrix-guide',
+      category: '图片与媒体优化',
+      title: 'HEIC、WebP、SVG、ICO 与 AVIF 怎么互转？浏览器本地图片格式转换实战指南',
+      summary:
+        '详解苹果 HEIC 色彩还原（Display P3 ICC）、网页 WebP/AVIF 兼容互转、SVG 高清光栅化与位图矢量化，以及多尺寸 favicon.ico 制作与批量 ZIP 导出实战。',
+      audience: '需要跨平台处理图片、优化网站 SEO 速度或制作图标的创作者与开发者',
+      readingTime: '6 分钟阅读',
+      publishedAt: '2026-11-29',
+      updatedAt: '2026-11-29',
+      relatedToolHref: '/convert',
+      relatedToolLabel: '打开图片格式互转矩阵',
+      sections: [
+        {
+          id: 'heic-color-accuracy',
+          heading: '一、iPhone HEIC 转 JPG 为什么有时会“变灰”？Display P3 色彩还原原理',
+          paragraphs: [
+            'iPhone 默认以 HEIC 格式拍摄并采用 Apple Display P3 广色域。许多传统在线转换器在浏览器 Canvas 中重编码 JPG 时，会丢失原图文件头里的 ICC 色彩配置文件，导致系统按普通 sRGB 渲染广色域像素，画面看起来发灰、饱和度明显下降。',
+            '本站的图片格式互转矩阵在本地使用新版 libheif（兼容 iOS 18+）解码 HEIC 时，会自动提取原图 `colr` 区块中的 Display P3 ICC 配置文件，并按标准 JPEG APP2 规范回写至导出的 JPG 中，最大程度还原 iPhone 原片鲜艳色彩。',
+          ],
+        },
+        {
+          id: 'raster-format-choices',
+          heading: '二、JPG、PNG、WebP 与 AVIF 互转时的避坑清单',
+          paragraphs: [
+            '不同格式的压缩机制差异巨大，选错目标格式不仅达不到优化目的，还可能让体积暴涨数倍：',
+          ],
+          table: {
+            headers: ['常见互转场景', '推荐目标格式', '关键注意事项'],
+            rows: [
+              ['iPhone 相册跨平台分享/报名', 'HEIC → JPG', '全平台 100% 兼容，88% 画质兼顾清晰度与体积'],
+              ['网站下载的 WebP/AVIF 无法导入办公软件', 'WebP/AVIF → PNG 或 JPG', '有透明背景选 PNG；纯照片选 JPG 体积更小'],
+              ['网站配图 SEO 首屏提速', 'JPG/PNG → WebP / AVIF', '同等观感比 JPG 小 25%–50%，且 WebP 支持透明通道'],
+              ['高像素实拍 JPG 强转无损 PNG', '慎用（建议改转 WebP）', 'PNG 为完全无损格式，2000 万像素实拍图转 PNG 体积可能增大 8–10 倍'],
+            ],
+          },
+        },
+        {
+          id: 'svg-and-ico-workflows',
+          heading: '三、SVG 双向转换与多尺寸 Favicon（ICO）制作',
+          paragraphs: [
+            '矢量图与网站图标是开发者和设计师最高频的两类格式转换需求，掌握参数选择可以显著提升成片质量：',
+          ],
+          bullets: [
+            'SVG 转 PNG / WebP / JPG：小尺寸图标（如 24×24）建议选择 3x 或 4x 矢量倍率导出，充分利用矢量路径渲染出视网膜级锐利边缘；转 JPG 时可按需切换透明底色（白底/黑底/自定义色）。',
+            'PNG / JPG / WebP 转 SVG：扁平 Logo、图标与简笔画优先使用「真实矢量化」模式（单色选 2 色、扁平图标选 8 色、丰富插画选 16 色），生成可无限缩放的 `<path>` 矢量路径；复杂实拍照片若平台硬性要求 `.svg` 后缀，可切换为「内嵌封装」模式。',
+            '制作网站 favicon.ico：直接把透明 PNG 或 SVG 转为「多尺寸合集（16–256px）」ICO，单文件内嵌 6 档分辨率帧，适配浏览器标签页与 Windows 高分屏。',
+          ],
+        },
+        {
+          id: 'batch-and-compress-handoff',
+          heading: '四、批量转换、ZIP 打包与「去压缩」无缝联动',
+          paragraphs: [
+            '当一次拖入多张图片（最多支持 30 张、单张上限 30 MB）时，所有文件会先进入待转换列表并自动生成原图缩略图，方便你先核对图片、调好目标格式与参数，再一键「开始转换」或对单张图片单独转换。',
+            '如果批量队列中混入了原本就是目标格式的图片（例如在转 JPG 的批次中混入了一张 `.jpg`），工具会直接无损原图直出，并在该行提供「去压缩」按钮——点击即可通过浏览器本地 IndexedDB 零上传携带该图片直达本站的本地图片压缩器。',
+          ],
+        },
+      ],
+      limitations: [
+        '浏览器本地 AVIF 编码依赖内核支持（Chrome / Edge / 新版 Firefox 支持良好）；若当前浏览器暂不支持，页面会提示一键改转 WebP。',
+        'iPhone HDR 照片包含独立的 Apple HDR 增益层，转为标准 SDR JPG 后可完整保留 Display P3 广色域色彩，但极亮高光会回归标准 SDR 亮度。',
+      ],
+      keyTakeaways: [
+        '优先按用途选目标格式：通用分享选 JPG、保留透明编辑选 PNG、网页提速选 WebP、图标与矢量缩放选 ICO / SVG。',
+        '批量转换 2 张以上图片完成后，直接点击「打包下载 ZIP」可避免浏览器拦截连续多文件下载。',
+        '格式已匹配但体积偏大时，直接点击记录旁的「去压缩」即可带图联动本地压缩器。',
+      ],
+    },
   ],
   en: [
     {
@@ -543,11 +611,84 @@ const GUIDES_DATA: Record<'zh' | 'en', GuideArticle[]> = {
         'Pair localStorage privacy with periodic JSON exports for safe cross-device migration.',
       ],
     },
+    {
+      slug: 'image-format-conversion-matrix-guide',
+      category: 'Image & Media',
+      title: 'HEIC, WebP, SVG, ICO & AVIF: Practical Guide to Browser-Local Image Conversion',
+      summary:
+        'A hands-on guide to preserving Display P3 colors in HEIC-to-JPG, avoiding size blow-ups between JPG/PNG/WebP, vectorizing logos to SVG, and packing multi-size favicon.ico files locally.',
+      audience: 'Creators, developers, and everyday users handling cross-platform image workflows',
+      readingTime: '6 min read',
+      publishedAt: '2026-11-29',
+      updatedAt: '2026-11-29',
+      relatedToolHref: '/convert',
+      relatedToolLabel: 'Open Image Format Converter',
+      sections: [
+        {
+          id: 'heic-color-accuracy',
+          heading: '1. Why HEIC to JPG Can Look Washed Out — and How Display P3 ICC Fixes It',
+          paragraphs: [
+            'Modern iPhones capture HEIC photos in the Apple Display P3 wide color gamut. Many browser converters decode HEIC pixels onto an sRGB canvas and export JPEG without the original ICC color profile, causing viewers to misinterpret Display P3 numbers as sRGB and render noticeably duller, grayer colors.',
+            'Our local converter decodes iOS 18+ HEIC photos with a modern libheif WebAssembly engine, extracts the original Display P3 ICC profile from the HEIF `colr` box, and injects it into the output JPEG APP2 segment so colors stay vibrant across macOS, iOS, and modern browsers.',
+          ],
+        },
+        {
+          id: 'raster-format-choices',
+          heading: '2. Choosing the Right Target Format (JPG, PNG, WebP, AVIF)',
+          paragraphs: [
+            'Matching the target format to your actual destination avoids both compatibility errors and unexpected file-size blow-ups:',
+          ],
+          table: {
+            headers: ['Common Scenario', 'Recommended Pair', 'Key Tip'],
+            rows: [
+              ['Sharing iPhone photos on Windows or upload forms', 'HEIC → JPG', 'Universal compatibility; 88% quality balances detail and size'],
+              ['Opening web-saved WebP or AVIF in desktop apps', 'WebP/AVIF → PNG or JPG', 'Use PNG if transparency is needed; JPG for smaller photos'],
+              ['Improving website Core Web Vitals (LCP)', 'JPG/PNG → WebP / AVIF', '25–50% smaller than JPG while WebP also keeps alpha transparency'],
+              ['Converting a 20MP JPG photo to lossless PNG', 'Use WebP instead unless required', 'Lossless PNG on noisy high-res photos can expand file size 8–10×'],
+            ],
+          },
+        },
+        {
+          id: 'svg-and-ico-workflows',
+          heading: '3. Vector SVG Conversions & Multi-Size Favicon (ICO) Packing',
+          paragraphs: [
+            'Vector graphics and app/site icons need different handling than photographs:',
+          ],
+          bullets: [
+            'SVG to PNG / WebP / JPG: Pick 3x or 4x scale for small icons so rasterization stays razor-sharp on Retina displays; set a custom background fill color when exporting transparent white logos to JPG.',
+            'PNG / JPG / WebP to SVG: Use Vector Trace (2 colors for monochrome marks, 8 for flat logos, 16 for richer illustrations) to produce scalable <path> vectors; switch to Embedded mode for complex photos when an .svg file is strictly required.',
+            'Multi-size favicon.ico: Export PNG or SVG with the default Multi-Size bundle (16–256px) to build a standards-compliant binary .ico container for all browsers and Windows.',
+          ],
+        },
+        {
+          id: 'batch-and-compress-handoff',
+          heading: '4. Batch Queue, ZIP Export & One-Click Handoff to Image Compressor',
+          paragraphs: [
+            'Upload up to 30 images at once (30 MB each) to inspect thumbnails, verify detected source → target badges, tweak settings, and convert the whole batch or individual files locally. Multi-file outputs can be saved in one click as a single UTF-8 ZIP archive so browsers never block parallel downloads.',
+            'When a batch contains a file that already matches the target format (such as a .jpg inside a JPG batch), the converter passes the original file through losslessly and offers a one-click Compress button that hands the image directly to our Local Image Compressor via local IndexedDB—with zero server uploads.',
+          ],
+        },
+      ],
+      limitations: [
+        'Client-side AVIF encoding depends on browser support (supported in Chrome, Edge, and modern Firefox). On browsers without AVIF encoding, switch to WebP with one click.',
+        'Standard SDR JPEG preserves Display P3 wide-gamut colors from iPhone HEIC photos, while Apple HDR Gain Map highlights normalize to SDR brightness.',
+      ],
+      keyTakeaways: [
+        'Pick target formats by goal: JPG for universal photos, PNG for lossless transparency, WebP for web speed, and ICO/SVG for crisp icons.',
+        'Use Download ZIP for batches of 2+ images to avoid browser multi-download prompts.',
+        'Use the one-click Compress handoff whenever an image is already in the right format and just needs smaller weight.',
+      ],
+    },
   ],
 };
 
 export function getAllGuides(locale: string): GuideArticle[] {
-  return GUIDES_DATA[locale === 'en' ? 'en' : 'zh'];
+  const list = GUIDES_DATA[locale === 'en' ? 'en' : 'zh'];
+  return [...list].sort((a, b) => {
+    const byPublished = b.publishedAt.localeCompare(a.publishedAt);
+    if (byPublished !== 0) return byPublished;
+    return b.updatedAt.localeCompare(a.updatedAt);
+  });
 }
 
 export function getGuideBySlug(locale: string, slug: string): GuideArticle | undefined {

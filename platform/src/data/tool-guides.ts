@@ -158,6 +158,11 @@ const TOOL_GUIDES: Record<'zh' | 'en', Record<ToolGuideContent['slug'], ToolGuid
       ],
       relatedTools: [
         {
+          name: '图片格式互转矩阵',
+          desc: '纯浏览器本地批量互转 HEIC、WebP、SVG、PNG、JPG、ICO 与 AVIF 等 27 种高频格式。',
+          href: '/convert',
+        },
+        {
           name: '本地形状裁剪器',
           desc: '在浏览器本地裁剪正圆、多边形或自定义形状，并支持透明 PNG/WebP 导出。',
           href: '/imgcrop',
@@ -643,6 +648,11 @@ const TOOL_GUIDES: Record<'zh' | 'en', Record<ToolGuideContent['slug'], ToolGuid
         },
       ],
       relatedTools: [
+        {
+          name: 'Image Format Converter Matrix',
+          desc: 'Batch convert HEIC, WebP, SVG, PNG, JPG, ICO & AVIF locally across 27 dedicated tools.',
+          href: '/convert',
+        },
         {
           name: 'Local Shape Cropper',
           desc: 'Crop images into circles, polygons, or custom shapes with transparent PNG/WebP export.',

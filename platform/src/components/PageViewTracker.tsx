@@ -27,13 +27,23 @@ export default function PageViewTracker({ path = '', resourceId = null, resource
   const locale = useLocale();
 
   useEffect(() => {
-    // PAGE 级浏览无需资源 ID；TOOL/BLOG/PROMPT 等资源事件必须携带稳定资源 ID，
-    // 缺失时直接跳过，避免写入无法关联的脏数据。
-    if (resourceType !== 'PAGE' && !resourceId) {
+    // 非 PAGE/TOOL 资源（如 BLOG/PROMPT）必须携带稳定 resourceId，避免写入无法关联的脏数据；
+    // 内置自研工具（TOOL）支持按 path 识别，允许 resourceId 为空。
+    if (resourceType !== 'PAGE' && resourceType !== 'TOOL' && !resourceId) {
+      return;
+    }
+    if (!resourceId && !path) {
       return;
     }
 
-    const cookieName = `view_lock_${resourceType}_${resourceId || 'home'}`;
+    let fullPath = path;
+    if (fullPath && !fullPath.startsWith('/' + locale)) {
+      fullPath = '/' + locale + (fullPath.startsWith('/') ? fullPath : '/' + fullPath);
+    }
+
+    // 使用稳定资源 ID 或规范化路径生成去重锁，避免不同页面共用同一个 view_lock_PAGE_home 锁
+    const pathKey = fullPath.replace(/^\/(zh|en)(?=\/|$)/, '').replace(/[^a-zA-Z0-9_-]/g, '_') || 'home';
+    const cookieName = `view_lock_${resourceType}_${resourceId || pathKey}`;
 
     if (getCookie(cookieName)) {
       return;
@@ -44,11 +54,6 @@ export default function PageViewTracker({ path = '', resourceId = null, resource
     const maxAge = Math.floor((midnight.getTime() - now.getTime()) / 1000);
 
     setCookie(cookieName, maxAge);
-
-    let fullPath = path;
-    if (fullPath && !fullPath.startsWith('/' + locale)) {
-      fullPath = '/' + locale + fullPath;
-    }
 
     trackResourceAction(resourceId, resourceType, 'VIEW', fullPath).catch(() => {});
   }, [resourceId, resourceType, locale, path]);

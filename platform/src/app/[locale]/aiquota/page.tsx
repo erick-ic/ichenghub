@@ -52,8 +52,8 @@ export default async function AiQuotaPage({ params }: Props) {
     <>
       <PageViewTracker path="/aiquota" resourceType="TOOL" />
       <div>
-        <div className="container mx-auto px-4 pt-8">
-          <nav className="flex items-center gap-2 text-xs sm:text-sm text-zinc-500">
+        <div className="container mx-auto px-4 pt-6 md:pt-8">
+          <nav className="flex items-center gap-2 mb-4 text-xs sm:text-sm text-zinc-500">
             <Link href="/" className="hover:text-zinc-900 transition-colors">
               {isEn ? 'Home' : '首页'}
             </Link>

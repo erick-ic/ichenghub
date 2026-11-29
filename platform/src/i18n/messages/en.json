@@ -297,7 +297,7 @@
     "dropZoneDragging": "Drop to load image",
     "orClick": "or click to select file",
     "orPaste": "Supports clipboard paste",
-    "supportedFormats": "Supports JPG, PNG, WebP, BMP, and HEIC",
+    "supportedFormats": "Supports JPG, PNG, WebP, HEIC, AVIF, SVG, BMP & GIF (up to 30 MB)",
     "compressing": "Compressing...",
     "compressingHint": "Processing locally in your browser...",
     "originalImage": "Original Image",
@@ -309,10 +309,10 @@
     "clickToPreview": "Click to preview full size",
     "downloadButton": "Download Compressed Image",
     "resetButton": "Select Another Image",
-    "errorInvalidImage": "Unsupported format. Please select a JPG, PNG, WebP, BMP, or HEIC image.",
+    "errorInvalidImage": "Unsupported format. Please select a JPG, PNG, WebP, HEIC, AVIF, SVG, BMP, or GIF image.",
     "errorCompression": "Compression failed. Please try again.",
     "errorHeicConversionFailed": "Could not decode this image (it may be corrupted or unsupported). On iPhone, try Settings > Camera > Formats > Most Compatible.",
-    "errorFileTooLarge": "Image exceeds the 20 MB limit.",
+    "errorFileTooLarge": "Image exceeds the 30 MB limit.",
     "privacyNotice": "Privacy Notice: All image compression runs locally in your browser—your images are never uploaded to any server."
   },
   "QrCode": {

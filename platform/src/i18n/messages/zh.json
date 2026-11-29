@@ -297,7 +297,7 @@
     "dropZoneDragging": "释放以上传图片",
     "orClick": "或点击选择文件",
     "orPaste": "支持粘贴板粘贴",
-    "supportedFormats": "支持 JPG、PNG、WebP 等格式",
+    "supportedFormats": "支持 JPG、PNG、WebP、HEIC、AVIF、SVG、BMP、GIF（上限 30 MB）",
     "compressing": "正在压缩中...",
     "compressingHint": "请稍候，图片处理需要一些时间",
     "originalImage": "原始图片",
@@ -309,10 +309,10 @@
     "clickToPreview": "点击预览大图",
     "downloadButton": "下载压缩图片",
     "resetButton": "重新选择图片",
-    "errorInvalidImage": "不支持的图片格式，请上传 JPG、PNG、WebP 或 BMP 格式",
+    "errorInvalidImage": "不支持的图片格式，请上传 JPG、PNG、WebP、HEIC、AVIF、SVG、BMP 或 GIF 格式",
     "errorCompression": "压缩失败，请重试",
     "errorHeicConversionFailed": "图片解析失败（可能是图片已损坏或格式特殊）。建议在 iPhone 设置中开启「相机-格式-兼容性最强」。",
-    "errorFileTooLarge": "图片大小超过 20MB 限制",
+    "errorFileTooLarge": "图片大小超过 30MB 限制",
     "privacyNotice": "隐私声明：本工具所有图片压缩操作均在浏览器本地完成，不会上传至任何服务器，您的图片数据绝对安全。"
   },
   "QrCode": {

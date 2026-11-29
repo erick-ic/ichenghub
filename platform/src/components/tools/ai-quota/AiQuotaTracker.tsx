@@ -523,7 +523,7 @@ export default function AiQuotaTracker() {
   // ===== 挂载前骨架：避免 Hydration 不匹配 =====
   if (!mounted) {
     return (
-      <div className={`${focusStyles.scope} container mx-auto min-h-screen pt-8 md:pt-10 px-4 pb-4 sm:pb-12`}>
+      <div className={`${focusStyles.scope} container mx-auto min-h-screen pt-0 px-4 pb-4 sm:pb-12`}>
         <div className="h-8 w-48 bg-zinc-200 rounded animate-pulse" />
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6 mt-6 sm:mt-8">
           {[0, 1].map((i) => (
@@ -541,13 +541,13 @@ export default function AiQuotaTracker() {
   }
 
   return (
-    <div className={`${focusStyles.scope} container mx-auto min-h-screen pt-8 md:pt-10 px-4 pb-4 sm:pb-12`}>
+    <div className={`${focusStyles.scope} container mx-auto min-h-screen pt-0 px-4 pb-4 sm:pb-12`}>
       {/* ===== 顶部标题区 ===== */}
-      <header className="text-center mb-10">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900">
+      <header className="text-center mb-6">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 mb-2">
           {t('title')}
         </h1>
-        <p className="text-base md:text-lg text-zinc-500 mx-auto mt-3 xl:whitespace-nowrap">
+        <p className="text-sm sm:text-base text-zinc-500 mx-auto xl:whitespace-nowrap">
           {t('description')}
         </p>
       </header>

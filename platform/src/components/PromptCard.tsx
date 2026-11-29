@@ -51,7 +51,7 @@ export default function PromptCard({ data }: PromptCardProps) {
       className="flex flex-col rounded-2xl apple-glass-card overflow-hidden cursor-pointer"
       onClick={handleCardClick}
     >
-      <div className="relative w-full aspect-[4/3] overflow-hidden bg-gray-50">
+      <div className="relative w-full aspect-[16/10] overflow-hidden bg-gray-50">
         <Image
           src={data.imageUrl}
           alt={data.title}
@@ -66,11 +66,11 @@ export default function PromptCard({ data }: PromptCardProps) {
         />
       </div>
 
-      <div className="p-5 flex flex-col flex-grow gap-4">
+      <div className="p-4 flex flex-col flex-grow gap-3">
         <div className="flex justify-between items-start">
           <div className="flex-1 min-w-0">
-            <h3 className="text-lg font-bold text-gray-900 line-clamp-2 leading-snug">{data.title}</h3>
-            <span className="text-xs text-gray-500 mt-1 block">{data.category}</span>
+            <h3 className="text-base font-bold text-gray-900 line-clamp-1 leading-snug">{data.title}</h3>
+            <span className="text-xs text-gray-500 mt-0.5 block">{data.category}</span>
           </div>
           <button
             onClick={handleCopy}
@@ -79,15 +79,15 @@ export default function PromptCard({ data }: PromptCardProps) {
             }`}
             title="一键复制提示词"
           >
-            {copied ? <Check size={18} /> : <Copy size={18} />}
+            {copied ? <Check size={16} /> : <Copy size={16} />}
           </button>
         </div>
 
-        <div className="relative bg-gray-50 rounded-xl p-3 h-28 overflow-y-auto text-sm text-gray-700 leading-relaxed border border-gray-100">
+        <div className="relative bg-gray-50 rounded-xl p-3 h-24 overflow-y-auto text-sm text-gray-700 leading-relaxed border border-gray-100">
           {data.promptText}
         </div>
 
-        <div className="flex items-center justify-between mt-2 pt-4 border-t border-gray-50 text-gray-400 text-sm">
+        <div className="flex items-center justify-between mt-auto pt-3 border-t border-gray-100 text-gray-400 text-xs">
           <div className="flex gap-4">
             <div className="flex items-center gap-1.5 hover:text-gray-900 transition-colors cursor-pointer">
               <Eye size={16} />

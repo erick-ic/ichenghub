@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useCallback, useRef, memo, startTransition } from 'react';
+import { useState, useCallback, useRef, memo, startTransition, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Upload, Download, Loader2, ZoomIn, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Image from 'next/image';
@@ -8,6 +9,8 @@ import imageCompression from 'browser-image-compression';
 import { trackResourceAction } from '@/app/actions/statsActions';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
+import { extractIccFromHeic, injectIccIntoJpeg } from '@/lib/heic-icc';
+import { consumeHandoffFile } from '@/lib/tool-file-handoff';
 
 interface ImageInfo {
   file: File;
@@ -55,6 +58,57 @@ const runInIdle = (callback: () => void) => {
   }
 };
 
+/**
+ * Pure client-side SVG minifier: removes comments, metadata, redundant whitespace,
+ * and rounds long decimal coordinates according to the quality slider (10-100).
+ */
+function minifySvgText(rawSvg: string, qualityValue: number): string {
+  const decimals = qualityValue >= 90 ? 3 : qualityValue >= 70 ? 2 : qualityValue >= 40 ? 1 : 0;
+  let out = rawSvg
+    // Remove XML prolog & DOCTYPE
+    .replace(/<\?xml[\s\S]*?\?>/gi, '')
+    .replace(/<!DOCTYPE[\s\S]*?>/gi, '')
+    // Remove HTML/XML comments
+    .replace(/<!--[\s\S]*?-->/g, '')
+    // Remove editor metadata blocks
+    .replace(/<metadata[\s\S]*?<\/metadata>/gi, '')
+    // Remove Inkscape / Illustrator / Sketch namespaced attributes
+    .replace(/\s+(?:inkscape|sodipodi|sketch|xmlns:(?:inkscape|sodipodi|sketch|dc|cc|rdf))="[^"]*"/gi, '')
+    // Collapse whitespace between tags
+    .replace(/>\s+</g, '><')
+    // Collapse consecutive spaces/newlines inside tags
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+
+  // Round overly precise floating point numbers in path data & numeric attributes
+  out = out.replace(/(\d+\.\d{2,})/g, (match) => {
+    const num = Number(match);
+    if (Number.isNaN(num)) return match;
+    return Number(num.toFixed(decimals)).toString();
+  });
+
+  return out;
+}
+
+function getExtensionFromMime(mime: string, fallbackName: string): string {
+  switch (mime) {
+    case 'image/jpeg':
+      return 'jpg';
+    case 'image/png':
+      return 'png';
+    case 'image/webp':
+      return 'webp';
+    case 'image/avif':
+      return 'avif';
+    case 'image/svg+xml':
+      return 'svg';
+    case 'image/bmp':
+      return 'bmp';
+    default:
+      return fallbackName.split('.').pop()?.toLowerCase() || 'png';
+  }
+}
+
 interface ImageCompressorProps {
   // 对应 ToolCard 的稳定 ID，由服务端页面按 /imgcompress 解析注入
   toolId?: string | null;
@@ -86,16 +140,33 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
 
   const compressImage = useCallback(async (file: File, qualityValue: number, signal: AbortSignal) => {
     try {
-      const options = {
-        maxSizeMB: 20,
-        maxWidthOrHeight: 1024,
-        useWebWorker: true,
-        initialQuality: qualityValue / 100,
-        signal,
-      };
+      const fileExt = file.name.toLowerCase().split('.').pop() || '';
+      const isSvg = file.type === 'image/svg+xml' || fileExt === 'svg';
+      let compressedFile: File;
 
-      const compressedFile = await imageCompression(file, options);
-      
+      if (isSvg) {
+        const rawText = await file.text();
+        if (signal.aborted) return;
+        const minified = minifySvgText(rawText, qualityValue);
+        compressedFile = new File([minified], file.name, { type: 'image/svg+xml' });
+      } else {
+        const isAvifOrGif =
+          file.type === 'image/avif' ||
+          file.type === 'image/gif' ||
+          fileExt === 'avif' ||
+          fileExt === 'gif';
+        const options = {
+          maxSizeMB: 30,
+          maxWidthOrHeight: 1024,
+          useWebWorker: true,
+          initialQuality: qualityValue / 100,
+          ...(isAvifOrGif ? { fileType: 'image/webp' } : {}),
+          signal,
+        };
+
+        compressedFile = await imageCompression(file, options);
+      }
+
       if (signal.aborted) {
         return;
       }
@@ -160,18 +231,19 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
     
     const supportedTypes = [
       'image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/bmp',
-      'image/heic', 'image/heif'
+      'image/heic', 'image/heif', 'image/avif', 'image/gif', 'image/svg+xml'
     ];
+    const supportedExts = ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'heic', 'heif', 'avif', 'gif', 'svg'];
     
-    const fileExt = file.name.toLowerCase().split('.').pop();
-    const isTypeSupported = supportedTypes.includes(file.type) || ['heic', 'heif'].includes(fileExt || '');
+    const fileExt = file.name.toLowerCase().split('.').pop() || '';
+    const isTypeSupported = supportedTypes.includes(file.type) || supportedExts.includes(fileExt);
     
     if (!isTypeSupported) {
       setError(t('errorInvalidImage'));
       return;
     }
 
-    const MAX_FILE_SIZE = 20 * 1024 * 1024;
+    const MAX_FILE_SIZE = 30 * 1024 * 1024;
     if (file.size > MAX_FILE_SIZE) {
       setError(t('errorFileTooLarge'));
       return;
@@ -198,15 +270,33 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
     if (isHeic) {
       setIsCompressing(true);
       try {
-        const heic2any = (await import('heic2any')).default;
-        const convertedBlob = await heic2any({
-          blob: file,
-          toType: 'image/jpeg',
-          quality: 0.8,
-        });
-        
-        const blob = Array.isArray(convertedBlob) ? convertedBlob[0] : convertedBlob;
-        
+        let blob: Blob;
+        try {
+          const { heicTo } = await import('heic-to/next');
+          blob = await heicTo({
+            blob: file,
+            type: 'image/jpeg',
+            quality: 0.9,
+          });
+        } catch {
+          const heic2any = (await import('heic2any')).default;
+          const convertedBlob = await heic2any({
+            blob: file,
+            toType: 'image/jpeg',
+            quality: 0.8,
+          });
+          blob = Array.isArray(convertedBlob) ? convertedBlob[0] : convertedBlob;
+        }
+
+        try {
+          const iccProfile = await extractIccFromHeic(file);
+          if (iccProfile) {
+            blob = await injectIccIntoJpeg(blob, iccProfile);
+          }
+        } catch {
+          // Non-fatal fallback
+        }
+
         fileToProcess = new File([blob], file.name.replace(/\.[^/.]+$/, '.jpg'), {
           type: 'image/jpeg',
         });
@@ -235,6 +325,32 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
 
     isProcessing.current = false;
   }, [t, quality, startCompression]);
+
+  const handleFileSelectRef = useRef(handleFileSelect);
+  handleFileSelectRef.current = handleFileSelect;
+
+  // Receive one-time handed-off image from /convert via local IndexedDB (?handoff=...)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const handoffId = params.get('handoff');
+    if (!handoffId) return;
+
+    params.delete('handoff');
+    const cleanSearch = params.toString();
+    const cleanUrl = `${window.location.pathname}${cleanSearch ? `?${cleanSearch}` : ''}${window.location.hash}`;
+    window.history.replaceState({}, '', cleanUrl);
+
+    void consumeHandoffFile(handoffId)
+      .then((file) => {
+        if (file) {
+          void handleFileSelectRef.current(file);
+        }
+      })
+      .catch(() => {
+        // Ignore if handoff expired or already consumed
+      });
+  }, []);
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -285,7 +401,7 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
     const link = document.createElement('a');
     link.href = url;
     const originalName = originalImage?.file.name || 'compressed-image';
-    const ext = originalName.split('.').pop() || 'png';
+    const ext = getExtensionFromMime(compressedImage.file.type, originalName);
     const baseName = originalName.replace(/\.[^/.]+$/, '');
     link.download = `${baseName}_compressed.${ext}`;
     document.body.appendChild(link);
@@ -364,7 +480,7 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept="image/*,.heic,.heif,.avif,.svg,.bmp,.gif"
             onChange={handleFileChange}
             className="hidden"
           />
@@ -510,7 +626,7 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
         </div>
       )}
 
-      {previewMode && (
+      {typeof document !== 'undefined' && previewMode && createPortal(
         <div 
           className="fixed inset-0 bg-black/90 backdrop-blur-sm z-[120] flex items-center justify-center p-4 touch-manipulation animate-fade-in"
           onClick={() => setPreviewMode(null)}
@@ -604,7 +720,8 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
               {t('compressedImage')}
             </button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       </div>

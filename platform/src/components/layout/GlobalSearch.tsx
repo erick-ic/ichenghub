@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Search, X, ExternalLink } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Search, X, ExternalLink, ArrowRight } from 'lucide-react';
 import { useDebouncedCallback } from 'use-debounce';
 import { ToolIcon } from '../ui/ToolIcon';
 
@@ -15,11 +16,14 @@ export interface SearchItem {
   iconUrl?: string;
   category: string;
   categoryEn?: string | null;
-  type: 'tool' | 'link' | 'prompt' | 'blog';
+  type: 'tool' | 'convert' | 'guide' | 'link' | 'prompt' | 'blog';
+  keywords?: string[];
 }
 
 const TYPE_META: Record<SearchItem['type'], { color: string; colorDark: string; cn: string; en: string; initial: string; }> = {
   tool: { color: 'text-blue-600', colorDark: 'bg-blue-50', cn: '工具', en: 'Tools', initial: '🛠' },
+  convert: { color: 'text-orange-600', colorDark: 'bg-orange-50', cn: '格式转换', en: 'Converters', initial: '🔄' },
+  guide: { color: 'text-emerald-600', colorDark: 'bg-emerald-50', cn: '实用指南', en: 'Guides', initial: '📖' },
   link: { color: 'text-green-600', colorDark: 'bg-green-50', cn: '链接', en: 'Links', initial: '🔗' },
   prompt: { color: 'text-purple-600', colorDark: 'bg-purple-50', cn: '提示词', en: 'Prompts', initial: '💡' },
   blog: { color: 'text-[#e52129]', colorDark: 'bg-red-50', cn: '技术博客', en: 'Blogs', initial: '📝' },
@@ -31,6 +35,7 @@ interface GlobalSearchProps {
 }
 
 export function GlobalSearch({ items, isEnglish }: GlobalSearchProps) {
+  const router = useRouter();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -40,45 +45,69 @@ export function GlobalSearch({ items, isEnglish }: GlobalSearchProps) {
   const locale = isEnglish ? 'en' : 'zh';
 
   const debouncedSearch = useDebouncedCallback((searchQuery: string) => {
-    if (!searchQuery.trim()) {
+    const trimmed = searchQuery.trim().toLowerCase();
+    if (!trimmed) {
       setResults([]);
       return;
     }
 
-    const q = searchQuery.toLowerCase();
-    const filteredResults = items
-      .filter((item) => {
-        const title = isEnglish ? (item.titleEn || item.title) : item.title;
-        const desc = isEnglish ? (item.descriptionEn || item.description) : item.description;
-        const cat = isEnglish ? (item.categoryEn || item.category) : item.category;
-        return (
-          title.toLowerCase().includes(q) ||
-          (desc || '').toLowerCase().includes(q) ||
-          cat.toLowerCase().includes(q)
-        );
-      })
-      .slice(0, 10);
+    const tokens = trimmed.split(/\s+/).filter(Boolean);
 
-    setResults(filteredResults);
-  }, 300);
+    const scored = items
+      .map((item) => {
+        const titleZh = (item.title || '').toLowerCase();
+        const titleEn = (item.titleEn || '').toLowerCase();
+        const descZh = (item.description || '').toLowerCase();
+        const descEn = (item.descriptionEn || '').toLowerCase();
+        const catZh = (item.category || '').toLowerCase();
+        const catEn = (item.categoryEn || '').toLowerCase();
+        const kw = (item.keywords || []).join(' ').toLowerCase();
+        const haystack = `${titleZh} ${titleEn} ${descZh} ${descEn} ${catZh} ${catEn} ${kw}`;
+
+        if (!tokens.every((token) => haystack.includes(token))) {
+          return null;
+        }
+
+        let score = 0;
+        const primaryTitle = isEnglish ? (titleEn || titleZh) : titleZh;
+        if (primaryTitle === trimmed) score += 100;
+        else if (primaryTitle.startsWith(trimmed)) score += 60;
+        else if (titleZh.includes(trimmed) || titleEn.includes(trimmed)) score += 40;
+        else if (kw.includes(trimmed)) score += 25;
+        else score += 10;
+
+        if (item.type === 'tool') score += 8;
+        if (item.type === 'convert') score += 6;
+
+        return { item, score };
+      })
+      .filter((entry): entry is { item: SearchItem; score: number } => entry !== null)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 12)
+      .map((entry) => entry.item);
+
+    setResults(scored);
+  }, 200);
+
+  const isExternalUrl = (url: string) =>
+    url.startsWith('http://') || url.startsWith('https://');
 
   const resolveUrl = (item: SearchItem) => {
-    const isExternal = item.url.startsWith('http://') || item.url.startsWith('https://');
-    if (isExternal) return item.url;
-    if (item.type === 'blog' || item.type === 'prompt') {
-      return `/${locale}${item.url.startsWith('/') ? item.url : '/' + item.url}`;
+    if (isExternalUrl(item.url)) return item.url;
+    const normalized = item.url.startsWith('/') ? item.url : `/${item.url}`;
+    if (normalized.startsWith('/zh/') || normalized.startsWith('/en/') || normalized === '/zh' || normalized === '/en') {
+      return normalized;
     }
-    return item.url;
+    return `/${locale}${normalized}`;
   };
 
   const handleResultClick = (item: SearchItem) => {
     const url = resolveUrl(item);
-    const isExternal = url.startsWith('http://') || url.startsWith('https://');
 
-    if (isExternal) {
-      window.open(url, '_blank');
+    if (isExternalUrl(url)) {
+      window.open(url, '_blank', 'noopener,noreferrer');
     } else {
-      window.location.href = url;
+      router.push(url);
     }
 
     setIsOpen(false);
@@ -177,7 +206,13 @@ export function GlobalSearch({ items, isEnglish }: GlobalSearchProps) {
                         onClick={() => handleResultClick(item)}
                         className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors text-left"
                       >
-                        <ToolIcon url={item.url} title={title} iconUrl={item.iconUrl} />
+                        {item.iconUrl ? (
+                          <ToolIcon url={item.url} title={title} iconUrl={item.iconUrl} />
+                        ) : (
+                          <span className={`w-8 h-8 flex items-center justify-center rounded-lg text-sm font-semibold shrink-0 ${TYPE_META[item.type].colorDark}`}>
+                            {TYPE_META[item.type].initial}
+                          </span>
+                        )}
                         <div className="flex-1 min-w-0">
                           <span className="font-medium text-gray-900 truncate block">
                             {title}
@@ -186,7 +221,11 @@ export function GlobalSearch({ items, isEnglish }: GlobalSearchProps) {
                             {description}
                           </p>
                         </div>
-                        <ExternalLink className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                        {isExternalUrl(item.url) ? (
+                          <ExternalLink className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                        ) : (
+                          <ArrowRight className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                        )}
                       </button>
                     );
                   })}
@@ -271,12 +310,12 @@ export function GlobalSearch({ items, isEnglish }: GlobalSearchProps) {
                           onClick={() => handleResultClick(item)}
                           className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors text-left"
                         >
-                          {(item.type === 'blog' || item.type === 'prompt') ? (
-                            <span className={`w-8 h-8 flex items-center justify-center rounded-lg text-sm font-semibold ${TYPE_META[item.type].colorDark}`}>
+                          {item.iconUrl ? (
+                            <ToolIcon url={item.url} title={title} iconUrl={item.iconUrl} />
+                          ) : (
+                            <span className={`w-8 h-8 flex items-center justify-center rounded-lg text-sm font-semibold shrink-0 ${TYPE_META[item.type].colorDark}`}>
                               {TYPE_META[item.type].initial}
                             </span>
-                          ) : (
-                            <ToolIcon url={item.url} title={title} iconUrl={item.iconUrl} />
                           )}
                           
                           {/* 文字内容 */}
@@ -289,8 +328,12 @@ export function GlobalSearch({ items, isEnglish }: GlobalSearchProps) {
                             </p>
                           </div>
                           
-                          {/* 外部链接图标 */}
-                          <ExternalLink className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                          {/* 站内箭头 / 外链图标 */}
+                          {isExternalUrl(item.url) ? (
+                            <ExternalLink className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                          ) : (
+                            <ArrowRight className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                          )}
                         </button>
                       );
                     })}
@@ -312,7 +355,7 @@ export function GlobalSearch({ items, isEnglish }: GlobalSearchProps) {
                 ) : (
                   <div className="text-center">
                     <p className="text-sm text-gray-500">
-                      {isEnglish ? 'Search tools and links' : '搜索工具和链接'}
+                      {isEnglish ? 'Search tools, converters, guides & blogs' : '搜索工具、格式转换、指南与博客'}
                     </p>
                   </div>
                 )}

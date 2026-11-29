@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/navigation';
+import PageViewTracker from '@/components/PageViewTracker';
 import ImageCompressor from '@/components/tools/ImageCompressor';
 import ToolGuideSection from '@/components/tools/ToolGuideSection';
 import { getToolGuide } from '@/data/tool-guides';
@@ -51,8 +52,9 @@ export default async function ImageCompressorPage({ params }: { params: Promise<
 
   return (
     <div className="min-h-screen">
-      <section className="container mx-auto px-4 py-10 md:py-14">
-        <nav className="flex items-center gap-2 mb-8 text-xs sm:text-sm text-zinc-500">
+      <PageViewTracker path="/imgcompress" resourceType="TOOL" />
+      <section className="container mx-auto px-4 py-6 md:py-8">
+        <nav className="flex items-center gap-2 mb-4 text-xs sm:text-sm text-zinc-500">
           <Link href="/" className="hover:text-zinc-900 transition-colors">
             {isEn ? 'Home' : '首页'}
           </Link>
@@ -64,16 +66,16 @@ export default async function ImageCompressorPage({ params }: { params: Promise<
           <span className="text-zinc-900 font-medium">{guide.name}</span>
         </nav>
 
-        <header className="mb-10 text-center">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 mb-3">
+        <header className="mb-6 text-center">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 mb-2">
             {t('title')}
           </h1>
-          <p className="text-base md:text-lg text-zinc-500 mx-auto xl:whitespace-nowrap">
+          <p className="text-sm sm:text-base text-zinc-500 mx-auto xl:whitespace-nowrap">
             {t('description')}
           </p>
         </header>
 
-        <div className="apple-glass rounded-2xl p-6 md:p-8">
+        <div className="apple-glass rounded-2xl p-5 md:p-6">
           <ImageCompressor />
         </div>
 

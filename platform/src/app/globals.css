@@ -226,8 +226,7 @@ html {
 /* 防止 iOS Safari 在表单控件字号小于 16px 时聚焦自动放大页面，同时保持 viewport 可缩放无障碍标准 */
 @media (max-width: 767px) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-  textarea,
-  select {
+  textarea {
     font-size: 16px !important;
   }
 }

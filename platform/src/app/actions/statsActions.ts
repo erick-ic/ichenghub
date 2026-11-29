@@ -110,7 +110,8 @@ async function checkDuplicateLog(
   ipHash: string,
   resourceId: string | null,
   actionType: string,
-  resourceType: string
+  resourceType: string,
+  logPath: string
 ): Promise<boolean> {
   // 去重窗口以北京自然日 00:00 为界（服务器为 UTC 时本地构造会偏到北京 08:00）
   const todayStart = getBeijingTodayStart();
@@ -126,6 +127,10 @@ async function checkDuplicateLog(
     query.resourceId = resourceId;
   } else {
     query.resourceId = null;
+    // 无 resourceId 时按 path 细分去重，避免不同页面或不同自研工具路由互相吞掉当天统计
+    if (logPath) {
+      query.path = logPath;
+    }
   }
 
   const lastRecord = await prisma.analyticsLog.findFirst({
@@ -169,7 +174,7 @@ async function logAnalytics(
       }
     }
 
-    const isDuplicate = await checkDuplicateLog(ipHash, resourceId, actionType, resourceType);
+    const isDuplicate = await checkDuplicateLog(ipHash, resourceId, actionType, resourceType, logPath);
     if (isDuplicate) {
       console.log(`Skipped duplicated log: ${actionType} - ${resourceType} - ${resourceId || 'null'}`);
       return { success: true, skipped: true };

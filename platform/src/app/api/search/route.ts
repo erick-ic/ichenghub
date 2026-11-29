@@ -1,10 +1,132 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { withMetrics } from '@/app/actions/withMetrics';
+import { CONVERSION_PAIRS } from '@/data/image-conversions';
+import { getAllGuides } from '@/data/guides';
 
 export const dynamic = 'force-dynamic';
 
+interface BuiltInSearchEntry {
+  id: string;
+  title: string;
+  titleEn: string;
+  description: string;
+  descriptionEn: string;
+  url: string;
+  iconUrl?: string;
+  category: string;
+  categoryEn: string;
+  type: 'tool' | 'convert' | 'guide';
+  keywords?: string[];
+}
+
+const BUILTIN_TOOLS: BuiltInSearchEntry[] = [
+  {
+    id: 'builtin-convert',
+    title: '图片格式互转矩阵',
+    titleEn: 'Image Format Converter Matrix',
+    description: '纯浏览器本地批量互转 HEIC、WebP、SVG、PNG、JPG、ICO 与 AVIF 等 27 种格式组合。',
+    descriptionEn: 'Batch convert 27 image format pairs including HEIC, WebP, SVG, PNG, JPG, ICO & AVIF locally.',
+    url: '/convert',
+    category: '自研工具',
+    categoryEn: 'Built-in Tools',
+    type: 'tool',
+    keywords: ['图片转换', '格式转换', 'image converter', 'heic', 'webp', 'svg', 'ico', 'avif', 'png', 'jpg'],
+  },
+  {
+    id: 'builtin-imgcompress',
+    title: '本地图片压缩器',
+    titleEn: 'Local Image Compressor',
+    description: '浏览器本地压缩 JPG、PNG、WebP 与 HEIC，支持质量滑块调节与前后画质对比，零上传。',
+    descriptionEn: 'Compress JPG, PNG, WebP & HEIC locally in your browser with quality preview and zero uploads.',
+    url: '/imgcompress',
+    category: '自研工具',
+    categoryEn: 'Built-in Tools',
+    type: 'tool',
+    keywords: ['图片压缩', '在线压缩', 'compress', 'jpg', 'png', 'webp', 'heic'],
+  },
+  {
+    id: 'builtin-imgcrop',
+    title: '形状图片裁剪器',
+    titleEn: 'Shape Image Cropper',
+    description: '支持圆形、星形、圆角与自定义多边形裁剪，导出透明背景 PNG / WebP。',
+    descriptionEn: 'Crop circles, stars, rounded cards, or custom polygons with transparent PNG / WebP export.',
+    url: '/imgcrop',
+    category: '自研工具',
+    categoryEn: 'Built-in Tools',
+    type: 'tool',
+    keywords: ['图片裁剪', '圆形裁剪', '头像裁剪', 'shape cropper', 'crop'],
+  },
+  {
+    id: 'builtin-qrcode',
+    title: '静态二维码生成器',
+    titleEn: 'Offline QR Code Generator',
+    description: '离线生成永不过期的静态二维码，支持高清 PNG 与矢量 SVG 导出，无短链追踪。',
+    descriptionEn: 'Generate permanent offline static QR codes in high-res PNG and vector SVG with zero tracking.',
+    url: '/qrcode',
+    category: '自研工具',
+    categoryEn: 'Built-in Tools',
+    type: 'tool',
+    keywords: ['二维码', '二维码生成', 'qr code', 'qrcode', 'svg'],
+  },
+  {
+    id: 'builtin-aiquota',
+    title: 'AI 额度追踪器',
+    titleEn: 'AI Quota Tracker',
+    description: '本地隐私记录多平台 AI 配额、订阅周期与每日签到，支持 JSON 备份。',
+    descriptionEn: 'Track multi-platform AI limits, renewal cycles, and daily check-ins privately in LocalStorage.',
+    url: '/aiquota',
+    category: '自研工具',
+    categoryEn: 'Built-in Tools',
+    type: 'tool',
+    keywords: ['AI额度', '额度追踪', '配额管理', 'ai quota', 'tracker'],
+  },
+];
+
+function normalizeInternalPath(url: string | null | undefined): string {
+  if (!url) return '';
+  return url.trim().replace(/^\/(zh|en)(?=\/|$)/, '').replace(/\/+$/, '') || '/';
+}
+
+function buildStaticSearchItems(): BuiltInSearchEntry[] {
+  const convertItems: BuiltInSearchEntry[] = CONVERSION_PAIRS.map((pair) => ({
+    id: `convert-${pair.slug}`,
+    title: pair.zh.name,
+    titleEn: pair.en.name,
+    description: pair.zh.subtitle,
+    descriptionEn: pair.en.subtitle,
+    url: `/convert/${pair.slug}`,
+    category: '图片格式转换',
+    categoryEn: 'Format Converter',
+    type: 'convert',
+    keywords: [...pair.zh.keywords, ...pair.en.keywords, pair.slug, pair.from, pair.to],
+  }));
+
+  const zhGuides = getAllGuides('zh');
+  const enGuideMap = new Map(getAllGuides('en').map((g) => [g.slug, g]));
+
+  const guideItems: BuiltInSearchEntry[] = zhGuides.map((zhGuide) => {
+    const enGuide = enGuideMap.get(zhGuide.slug);
+    return {
+      id: `guide-${zhGuide.slug}`,
+      title: zhGuide.title,
+      titleEn: enGuide?.title ?? zhGuide.title,
+      description: zhGuide.summary,
+      descriptionEn: enGuide?.summary ?? zhGuide.summary,
+      url: `/guides/${zhGuide.slug}`,
+      category: zhGuide.category,
+      categoryEn: enGuide?.category ?? zhGuide.category,
+      type: 'guide',
+      keywords: [zhGuide.slug, zhGuide.category, enGuide?.category ?? ''].filter(Boolean),
+    };
+  });
+
+  return [...BUILTIN_TOOLS, ...convertItems, ...guideItems];
+}
+
 const handler = async function GET() {
+  const staticItems = buildStaticSearchItems();
+
   try {
     const [tools, links, blogs, prompts] = await Promise.all([
       prisma.toolCard.findMany({
@@ -51,6 +173,16 @@ const handler = async function GET() {
         take: 80,
       }),
     ]);
+
+    const dbToolPaths = new Set(
+      tools.map((t) => normalizeInternalPath(t.url)).filter(Boolean),
+    );
+
+    // Deduplicate built-in tools if the DB ToolCard table already contains the same internal path
+    const dedupedStaticItems = staticItems.filter((item) => {
+      if (item.type !== 'tool') return true;
+      return !dbToolPaths.has(normalizeInternalPath(item.url));
+    });
 
     const toolItems = tools.map((tool) => ({
       id: `tool-${tool.id}`,
@@ -108,7 +240,13 @@ const handler = async function GET() {
       };
     });
 
-    const allItems = [...toolItems, ...linkItems, ...blogItems, ...promptItems];
+    const allItems = [
+      ...dedupedStaticItems,
+      ...toolItems,
+      ...linkItems,
+      ...blogItems,
+      ...promptItems,
+    ];
 
     return NextResponse.json(allItems, {
       headers: {
@@ -119,8 +257,13 @@ const handler = async function GET() {
       },
     });
   } catch (error) {
-    console.error('Search API error:', error);
-    return NextResponse.json([], { status: 500 });
+    console.error('Search API error (falling back to static items):', error);
+    return NextResponse.json(staticItems, {
+      headers: {
+        'Cache-Control': 'public, max-age=30',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
   }
 };
 

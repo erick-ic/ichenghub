@@ -128,6 +128,7 @@ const STATIC_TOOL_NAME_MAP: Record<string, string> = {
   '/imgcompress': '图片压缩器',
   '/imgcrop': '图片裁剪工坊',
   '/aiquota': 'AI 额度追踪器',
+  '/convert': '图片格式转换矩阵',
 };
 
 // 静态工具名对应的实际站内路由
@@ -136,6 +137,7 @@ const STATIC_TOOL_CANONICAL_URL: Record<string, string> = {
   图片压缩器: '/imgcompress',
   图片裁剪工坊: '/imgcrop',
   'AI 额度追踪器': '/aiquota',
+  图片格式转换矩阵: '/convert',
 };
 
 // 复刻后台 resolveStaticToolName 的匹配规则：精确 → endsWith/includes（兼容 /zh 前缀）

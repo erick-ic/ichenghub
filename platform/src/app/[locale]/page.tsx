@@ -6,6 +6,7 @@ import HomeAmbientGlow from '@/components/HomeAmbientGlow';
 import prisma from '@/lib/prisma';
 import { getAllGuides } from '@/data/guides';
 import { getAllBlogs, type BlogPost } from '@/data/blogs';
+import { CONVERSION_PAIRS, FORMAT_SPECS } from '@/data/image-conversions';
 import {
   ArrowRight,
   ImageDown,
@@ -272,6 +273,55 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
               })}
             </div>
           )}
+        </section>
+
+        {/* Image Format Conversion Matrix (pSEO Entry Strip) */}
+        <section className="container mx-auto px-4 pb-10 md:pb-12">
+          <ScrollReveal>
+            <div className="apple-glass-card rounded-2xl p-5 sm:p-6 md:p-7 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div>
+                  <h2 className="text-lg md:text-xl font-bold text-zinc-900 tracking-tight">
+                    {isEnglish ? 'Local Image Format Converter' : '本地图片格式互转矩阵'}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-zinc-500 mt-1">
+                    {isEnglish
+                      ? `${CONVERSION_PAIRS.length} zero-upload browser converters for HEIC, WebP, SVG, PNG, JPG, ICO & AVIF.`
+                      : `纯浏览器零上传批量互转：覆盖 HEIC、WebP、SVG、PNG、JPG、ICO 与 AVIF 共 ${CONVERSION_PAIRS.length} 种高频组合。`}
+                  </p>
+                </div>
+                <Link
+                  href="/convert"
+                  className="inline-flex items-center gap-1 text-sm font-medium text-[#e52129] hover:underline shrink-0"
+                >
+                  {isEnglish ? `All ${CONVERSION_PAIRS.length} converters` : `全部 ${CONVERSION_PAIRS.length} 种转换`}
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                {CONVERSION_PAIRS.filter((p) => p.popular).map((pair) => {
+                  const copy = isEnglish ? pair.en : pair.zh;
+                  return (
+                    <Link
+                      key={pair.slug}
+                      href={`/convert/${pair.slug}`}
+                      className="group flex items-center justify-between gap-2 rounded-xl border border-zinc-200/70 bg-white/75 px-3.5 py-2.5 hover:border-[#e52129]/40 hover:bg-white transition-all"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-zinc-900 group-hover:text-[#e52129] transition-colors truncate">
+                          {copy.name}
+                        </div>
+                        <div className="text-[11px] text-zinc-400">
+                          {FORMAT_SPECS[pair.from].label} → {FORMAT_SPECS[pair.to].label}
+                        </div>
+                      </div>
+                      <ArrowRight className="w-3.5 h-3.5 text-zinc-400 group-hover:text-[#e52129] group-hover:translate-x-0.5 transition-all shrink-0" />
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          </ScrollReveal>
         </section>
 
         {/* Practical Guides (3 concise cards) */}

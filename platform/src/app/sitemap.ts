@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next';
 import prisma from '@/lib/prisma';
 import { getAllGuideSlugs } from '@/data/guides';
+import { getAllConversionSlugs } from '@/data/image-conversions';
 
 // 1. 强制动态渲染：确保搜索引擎每次访问都能获取最新的工具和提示词链接
 export const dynamic = 'force-dynamic';
@@ -20,6 +21,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/links', priority: 0.7, changeFrequency: 'weekly' as const },
     { path: '/imgcompress', priority: 0.9, changeFrequency: 'monthly' as const },
     { path: '/imgcrop', priority: 0.9, changeFrequency: 'monthly' as const },
+    { path: '/convert', priority: 0.9, changeFrequency: 'weekly' as const },
+    ...getAllConversionSlugs().map((slug) => ({
+      path: `/convert/${slug}`,
+      priority: 0.85,
+      changeFrequency: 'monthly' as const,
+    })),
     { path: '/qrcode', priority: 0.8, changeFrequency: 'monthly' as const },
     { path: '/aiquota', priority: 0.8, changeFrequency: 'weekly' as const },
     { path: '/about', priority: 0.7, changeFrequency: 'monthly' as const },

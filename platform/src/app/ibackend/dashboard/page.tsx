@@ -94,6 +94,7 @@ const STATIC_TOOL_NAME_MAP: Record<string, string> = {
   '/imgcompress': '图片压缩器',
   '/imgcrop': '图片裁剪工坊',
   '/aiquota': 'AI 额度追踪器',
+  '/convert': '图片格式转换矩阵',
 }
 
 function resolveStaticToolName(path: string | null): string {

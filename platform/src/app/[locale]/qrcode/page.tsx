@@ -53,8 +53,8 @@ export default async function QRCodePage({ params }: { params: Promise<{ locale:
     <>
       <PageViewTracker path="/qrcode" resourceType="TOOL" />
       <div className="min-h-screen">
-        <section className="container mx-auto px-4 py-10 md:py-14">
-          <nav className="flex items-center gap-2 mb-8 text-xs sm:text-sm text-zinc-500">
+        <section className="container mx-auto px-4 py-6 md:py-8">
+          <nav className="flex items-center gap-2 mb-4 text-xs sm:text-sm text-zinc-500">
             <Link href="/" className="hover:text-zinc-900 transition-colors">
               {isEn ? 'Home' : '首页'}
             </Link>
@@ -67,11 +67,11 @@ export default async function QRCodePage({ params }: { params: Promise<{ locale:
           </nav>
 
           {/* Title / Description */}
-          <header className="mb-10 text-center">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 mb-3">
+          <header className="mb-6 text-center">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 mb-2">
               {t('title')}
             </h1>
-            <p className="text-base md:text-lg text-zinc-500 mx-auto xl:whitespace-nowrap">
+            <p className="text-sm sm:text-base text-zinc-500 mx-auto xl:whitespace-nowrap">
               {t('description')}
             </p>
           </header>
