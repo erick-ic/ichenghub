@@ -70,8 +70,8 @@ const BlogPostCard = memo(({ blog, index, canDrag, isDragOver, onDragStart, onDr
               <CardTitle className="inline break-words text-lg sm:text-xl">{blog.titleZh}</CardTitle>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Badge variant={blog.status === 1 ? 'default' : 'secondary'}>
+          <div className="flex shrink-0 items-center gap-2">
+            <Badge variant={blog.status === 1 ? 'default' : 'secondary'} className="whitespace-nowrap">
               {blog.status === 1 ? '已发布' : '草稿'}
             </Badge>
           </div>

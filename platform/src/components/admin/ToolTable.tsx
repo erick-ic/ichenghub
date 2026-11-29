@@ -245,6 +245,7 @@ export function ToolTable({ tools }: ToolTableProps) {
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             aria-label="按分类筛选"
+            wrapperClassName="flex-1 sm:flex-none"
           >
             <option value="ALL">全部分类</option>
             {categories.map((cat) => (
@@ -255,6 +256,7 @@ export function ToolTable({ tools }: ToolTableProps) {
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'ALL' | '1' | '0')}
             aria-label="按状态筛选"
+            wrapperClassName="flex-1 sm:flex-none"
           >
             <option value="ALL">全部状态</option>
             <option value="1">已开启</option>

@@ -166,7 +166,7 @@ export default function UserManagement({ users, stats, providers, pagination, fi
 }
 
 function FilterSelect({ value, onChange, children }: { value: string; onChange: (value: string) => void; children: React.ReactNode }) {
-  return <AdminSelect value={value} onChange={(event) => onChange(event.target.value)}>{children}</AdminSelect>
+  return <AdminSelect value={value} onChange={(event) => onChange(event.target.value)} wrapperClassName="w-full lg:w-auto">{children}</AdminSelect>
 }
 
 function UserIdentity({ user, large = false }: { user: AdminUserRow; large?: boolean }) {

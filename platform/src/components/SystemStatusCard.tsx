@@ -234,7 +234,7 @@ export function SystemStatusCard({
         onClick={(e) => e.stopPropagation()}
       >
         {/* 顶部固定栏 */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3.5 sm:px-6 sm:py-4">
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-[#e52129]" />
             <h3 className="text-lg font-bold text-slate-900">错误日志</h3>
@@ -315,15 +315,18 @@ export function SystemStatusCard({
         {/* 筛选与搜索工具栏 */}
         {errors.length > 0 && (
           <div className="flex shrink-0 flex-col gap-2.5 border-b border-slate-100 bg-slate-50/70 px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="admin-scroll-tabs gap-1.5 pb-0.5">
               {filterButtons.map((btn) => {
                 const active = filter === btn.key;
                 return (
                   <button
                     key={btn.key}
                     type="button"
-                    onClick={() => setFilter(btn.key)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                    onClick={(e) => {
+                      setFilter(btn.key);
+                      e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                    }}
+                    className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                       active
                         ? 'bg-slate-900 text-white shadow-sm'
                         : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100'

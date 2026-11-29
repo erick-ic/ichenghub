@@ -69,31 +69,34 @@ export function WorkspacePendingTabs({
   const currentTabMeta = tabs.find((t) => t.key === activeTab) ?? tabs[0]
 
   return (
-    <Card className="flex h-full flex-col border border-slate-100 bg-white shadow-sm">
+    <Card className="flex h-full min-w-0 flex-col overflow-hidden border border-slate-100 bg-white shadow-sm">
       <CardHeader className="space-y-4 pb-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
             <CardTitle className="text-lg">待处理工作台</CardTitle>
             <CardDescription className="mt-1">
               优先处理用户提交、未发布草稿与未上架条目
             </CardDescription>
           </div>
-          <Button variant="ghost" size="icon" asChild className="h-8 w-8 text-slate-400 hover:text-slate-700">
+          <Button variant="ghost" size="icon" asChild className="h-8 w-8 shrink-0 text-slate-400 hover:text-slate-700">
             <Link href={currentTabMeta.href} aria-label="前往管理" title="前往管理">
               <ArrowUpRight className="h-4 w-4" />
             </Link>
           </Button>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="admin-scroll-tabs gap-1.5 pb-0.5">
           {tabs.map((tab) => {
             const isActive = tab.key === activeTab
             return (
               <button
                 key={tab.key}
                 type="button"
-                onClick={() => setActiveTab(tab.key)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                onClick={(e) => {
+                  setActiveTab(tab.key)
+                  e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+                }}
+                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                   isActive
                     ? 'bg-slate-900 text-white shadow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -117,7 +120,7 @@ export function WorkspacePendingTabs({
         </div>
       </CardHeader>
 
-      <CardContent className="flex flex-1 flex-col pt-0">
+      <CardContent className="flex min-w-0 flex-1 flex-col pt-0">
         {activeTab === 'submissions' && (
           pendingSubmissions.length === 0 ? (
             <EmptyTodo text="所有用户推荐与心愿均已审核完毕" />
@@ -155,8 +158,8 @@ export function WorkspacePendingTabs({
                       <p className="mt-0.5 truncate text-xs text-slate-500">{item.subtitle}</p>
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5 text-xs text-slate-400">
-                    <Clock className="h-3.5 w-3.5" />
+                  <div className="flex shrink-0 items-center gap-1.5 text-[11px] text-slate-400 sm:text-xs">
+                    <Clock className="hidden h-3.5 w-3.5 sm:block" />
                     <span className="whitespace-nowrap">{item.createdAtLabel}</span>
                   </div>
                 </Link>

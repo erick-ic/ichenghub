@@ -187,8 +187,8 @@ export default function AdminSubmissionsPage() {
     const config = statusConfig[status as keyof typeof statusConfig] || statusConfig['PENDING'];
     const Icon = config.icon;
     return (
-      <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${config.color}`}>
-        <Icon className="h-3 w-3" />
+      <span className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${config.color}`}>
+        <Icon className="h-3 w-3 shrink-0" />
         {config.label}
       </span>
     );
@@ -303,6 +303,7 @@ export default function AdminSubmissionsPage() {
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             aria-label="按状态筛选"
+            wrapperClassName="flex-1 sm:flex-none"
           >
             <option value="ALL">全部状态</option>
             <option value="PENDING">待审核</option>
@@ -532,20 +533,25 @@ export default function AdminSubmissionsPage() {
       {/* 提交详情 */}
       <Dialog open={!!selectedItem} onOpenChange={(open) => !open && setSelectedItem(null)}>
         <DialogContent
-          className="sm:max-w-2xl"
+          className="sm:max-w-[700px]"
           onOpenAutoFocus={(event) => event.preventDefault()}
         >
           {selectedItem && (
             <>
-              <DialogHeader>
-                <div className="flex items-start justify-between gap-4 pr-8">
-                  <div>
-                    <DialogTitle className="text-xl">
+              <DialogHeader className="text-left">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                  <div className="min-w-0">
+                    <DialogTitle className="break-words text-lg leading-snug sm:text-xl">
                       {mode === 'TOOL' ? (selectedItem as ToolSubmission).name : (selectedItem as ToolDemand).title}
                     </DialogTitle>
-                    <DialogDescription className="mt-2">提交于 {formatDate(selectedItem.createdAt)}</DialogDescription>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <DialogDescription>提交于 {formatDate(selectedItem.createdAt)}</DialogDescription>
+                      <span className="sm:hidden">{getStatusBadge(selectedItem.status)}</span>
+                    </div>
                   </div>
-                  {getStatusBadge(selectedItem.status)}
+                  <div className="hidden shrink-0 sm:block">
+                    {getStatusBadge(selectedItem.status)}
+                  </div>
                 </div>
               </DialogHeader>
 
@@ -625,36 +631,51 @@ export default function AdminSubmissionsPage() {
                 </DetailField>
               </div>
 
-              <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
+              <div className="grid grid-cols-2 gap-2 border-t pt-4 sm:flex sm:flex-nowrap sm:items-center sm:justify-end">
                 {mode === 'TOOL' && (
                   <>
-                    <Button variant="outline" asChild>
+                    <Button size="sm" variant="outline" asChild className="whitespace-nowrap px-3">
                       <Link
                         href={`/ibackend/tools?create=1&name=${encodeURIComponent((selectedItem as ToolSubmission).name)}&url=${encodeURIComponent((selectedItem as ToolSubmission).url)}&desc=${encodeURIComponent((selectedItem as ToolSubmission).description.slice(0, 120))}`}
                       >
-                        <Plus className="mr-2 h-4 w-4" />
+                        <Plus className="mr-1.5 h-3.5 w-3.5 shrink-0" />
                         一键转为工具
                       </Link>
                     </Button>
-                    <Button variant="outline" asChild>
+                    <Button size="sm" variant="outline" asChild className="whitespace-nowrap px-3">
                       <Link
                         href={`/ibackend/links?create=1&name=${encodeURIComponent((selectedItem as ToolSubmission).name)}&url=${encodeURIComponent((selectedItem as ToolSubmission).url)}&desc=${encodeURIComponent((selectedItem as ToolSubmission).description.slice(0, 120))}`}
                       >
-                        <Link2 className="mr-2 h-4 w-4" />
+                        <Link2 className="mr-1.5 h-3.5 w-3.5 shrink-0" />
                         一键转为导航
                       </Link>
                     </Button>
-                    <Button variant="outline" asChild>
+                    <Button size="sm" variant="outline" asChild className="whitespace-nowrap px-3">
                       <a href={(selectedItem as ToolSubmission).url} target="_blank" rel="noopener noreferrer">
-                        <ExternalLink className="mr-2 h-4 w-4" />
+                        <ExternalLink className="mr-1.5 h-3.5 w-3.5 shrink-0" />
                         访问官网
                       </a>
                     </Button>
                   </>
                 )}
-                {selectedItem.status !== 'PENDING' && <Button variant="outline" onClick={() => handleStatusChange(selectedItem.id, 'PENDING')}><RotateCcw className="mr-2 h-4 w-4" />恢复待审核</Button>}
-                {selectedItem.status !== 'REJECTED' && <Button variant="outline" className="border-red-200 text-red-600 hover:bg-red-50" onClick={() => handleStatusChange(selectedItem.id, 'REJECTED')}><X className="mr-2 h-4 w-4" />拒绝</Button>}
-                {selectedItem.status !== 'APPROVED' && <Button className="bg-green-600 text-white hover:bg-green-700" onClick={() => handleStatusChange(selectedItem.id, 'APPROVED')}><Check className="mr-2 h-4 w-4" />通过</Button>}
+                {selectedItem.status !== 'PENDING' && (
+                  <Button size="sm" variant="outline" className="whitespace-nowrap px-3" onClick={() => handleStatusChange(selectedItem.id, 'PENDING')}>
+                    <RotateCcw className="mr-1.5 h-3.5 w-3.5 shrink-0" />
+                    恢复待审核
+                  </Button>
+                )}
+                {selectedItem.status !== 'REJECTED' && (
+                  <Button size="sm" variant="outline" className="whitespace-nowrap border-red-200 px-3 text-red-600 hover:bg-red-50" onClick={() => handleStatusChange(selectedItem.id, 'REJECTED')}>
+                    <X className="mr-1.5 h-3.5 w-3.5 shrink-0" />
+                    拒绝
+                  </Button>
+                )}
+                {selectedItem.status !== 'APPROVED' && (
+                  <Button size="sm" className="whitespace-nowrap bg-green-600 px-3 text-white hover:bg-green-700" onClick={() => handleStatusChange(selectedItem.id, 'APPROVED')}>
+                    <Check className="mr-1.5 h-3.5 w-3.5 shrink-0" />
+                    通过
+                  </Button>
+                )}
               </div>
             </>
           )}

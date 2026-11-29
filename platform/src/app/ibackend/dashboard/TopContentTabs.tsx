@@ -56,7 +56,7 @@ export function TopContentTabs({ topTools, topPrompts, topBlogs, topLinks }: Top
               热门内容 TOP5
             </RuleHint>
           </CardTitle>
-          <div className="flex flex-wrap gap-1">
+          <div className="admin-scroll-tabs gap-1 pb-0.5">
             {TABS.map((tab) => {
               const Icon = tab.icon
               const active = tab.key === activeTab
@@ -64,8 +64,11 @@ export function TopContentTabs({ topTools, topPrompts, topBlogs, topLinks }: Top
                 <button
                   key={tab.key}
                   type="button"
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                  onClick={(e) => {
+                    setActiveTab(tab.key)
+                    e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+                  }}
+                  className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                     active
                       ? 'bg-slate-900 text-white shadow-sm'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'

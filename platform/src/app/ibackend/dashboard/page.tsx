@@ -567,7 +567,7 @@ function KpiCard({
 }: {
   title: string
   rule: string
-  ruleAlign?: 'left' | 'center' | 'right'
+  ruleAlign?: 'left' | 'center' | 'right' | 'mobile-right'
   value: number
   subtitle: string
   delta: { text: string; tone: TrendTone }
@@ -655,6 +655,7 @@ export default async function DashboardPage({
         <KpiCard
           title="独立访客 (UV)"
           rule={`统计${meta.label}内按访客 IP 的 SHA-256 哈希去重后的独立人数，同一访客多次操作只计 1 位。`}
+          ruleAlign="mobile-right"
           value={data.uniqueUV}
           subtitle="按 IP 哈希去重统计"
           delta={uvDelta}
@@ -702,8 +703,8 @@ export default async function DashboardPage({
       />
 
       {/* 访客画像与活跃时段 */}
-      <div className="grid items-stretch gap-4 lg:grid-cols-4">
-        <Card className="flex h-full flex-col border border-slate-100 bg-white shadow-sm">
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-4">
+        <Card className="flex h-full min-w-0 flex-col border border-slate-100 bg-white shadow-sm">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-lg">
               <Globe className="h-5 w-5 text-[#e52129]" />
@@ -744,7 +745,7 @@ export default async function DashboardPage({
           </CardContent>
         </Card>
 
-        <Card className="flex h-full flex-col border border-slate-100 bg-white shadow-sm">
+        <Card className="flex h-full min-w-0 flex-col border border-slate-100 bg-white shadow-sm">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-lg">
               <Smartphone className="h-5 w-5 text-[#e52129]" />
@@ -759,7 +760,7 @@ export default async function DashboardPage({
           </CardContent>
         </Card>
 
-        <Card className="flex h-full flex-col border border-slate-100 bg-white shadow-sm lg:col-span-2">
+        <Card className="flex h-full min-w-0 flex-col border border-slate-100 bg-white shadow-sm lg:col-span-2">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-lg">
               <Clock className="h-5 w-5 text-[#e52129]" />
@@ -776,7 +777,7 @@ export default async function DashboardPage({
       </div>
 
       {/* 底部双列聚合榜单：热门内容 TOP5（4 Tab） + 热门路径 / 最近动态（2 Tab） */}
-      <div className="grid items-stretch gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
         <TopContentTabs
           topTools={data.topTools}
           topPrompts={data.topPrompts}

@@ -349,9 +349,9 @@ export default async function AdminDashboard() {
       </div>
 
       {/* 主工作区：同一行左右卡片严格等高对齐 */}
-      <div className="grid items-stretch gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-3">
         {/* 第一行左：待处理工作台 */}
-        <div className="lg:col-span-2">
+        <div className="min-w-0 lg:col-span-2">
           <WorkspacePendingTabs
             pendingSubmissions={pendingSubmissions}
             draftBlogs={draftBlogs}
@@ -363,7 +363,7 @@ export default async function AdminDashboard() {
         </div>
 
         {/* 第一行右：快捷操作 */}
-        <Card className="flex h-full flex-col border border-slate-100 bg-white shadow-sm">
+        <Card className="flex h-full min-w-0 flex-col border border-slate-100 bg-white shadow-sm">
           <CardHeader className="pb-3">
             <CardTitle className="text-lg">快捷操作</CardTitle>
             <CardDescription>直达高频发布与管理流程</CardDescription>
@@ -424,7 +424,7 @@ export default async function AdminDashboard() {
         </Card>
 
         {/* 第二行左：内容资产分布矩阵 */}
-        <Card className="flex h-full flex-col border border-slate-100 bg-white shadow-sm lg:col-span-2">
+        <Card className="flex h-full min-w-0 flex-col border border-slate-100 bg-white shadow-sm lg:col-span-2">
           <CardHeader className="pb-3">
             <CardTitle className="text-lg">内容资产分布</CardTitle>
             <CardDescription>各模块已上线与待发布占比，点击卡片直达管理页</CardDescription>
@@ -476,7 +476,7 @@ export default async function AdminDashboard() {
         </Card>
 
         {/* 第二行右：系统状态 */}
-        <Card className="flex h-full flex-col border border-slate-100 bg-white shadow-sm">
+        <Card className="flex h-full min-w-0 flex-col border border-slate-100 bg-white shadow-sm">
           <CardHeader className="pb-3">
             <CardTitle className="text-lg">系统状态</CardTitle>
             <CardDescription>接口健康度与近 24 小时异常监控</CardDescription>

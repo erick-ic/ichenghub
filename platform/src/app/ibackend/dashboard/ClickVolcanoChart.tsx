@@ -306,15 +306,18 @@ export function ClickVolcanoChart({ data, rangeLabel, prevLabel }: ClickVolcanoC
             </div>
 
             {/* 模块筛选 */}
-            <div className="flex flex-wrap gap-1">
+            <div className="admin-scroll-tabs gap-1 pb-0.5">
               {CATEGORIES.map((cat) => {
                 const active = categoryFilter === cat
                 return (
                   <button
                     key={cat}
                     type="button"
-                    onClick={() => setCategoryFilter(cat)}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                    onClick={(e) => {
+                      setCategoryFilter(cat)
+                      e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+                    }}
+                    className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                       active
                         ? 'bg-slate-900 text-white shadow-sm'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -401,8 +404,8 @@ export function ClickVolcanoChart({ data, rangeLabel, prevLabel }: ClickVolcanoC
                 <YAxis
                   type="category"
                   dataKey="shortName"
-                  width={116}
-                  tick={{ fontSize: 12, fill: '#334155' }}
+                  width={96}
+                  tick={{ fontSize: 11, fill: '#334155' }}
                   axisLine={false}
                   tickLine={false}
                 />

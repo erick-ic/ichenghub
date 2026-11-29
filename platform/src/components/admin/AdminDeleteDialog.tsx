@@ -55,7 +55,7 @@ export function AdminDeleteDialog({
               variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={loading}
-              className="min-w-[116px] border-slate-200 text-slate-700 hover:bg-slate-50"
+              className="flex-1 border-slate-200 text-slate-700 hover:bg-slate-50 sm:flex-none sm:min-w-[116px]"
             >
               {cancelText}
             </Button>
@@ -64,7 +64,7 @@ export function AdminDeleteDialog({
               variant="destructive"
               onClick={onConfirm}
               disabled={loading}
-              className="min-w-[116px] bg-[#e52129] text-white hover:bg-[#c81c23]"
+              className="flex-1 bg-[#e52129] text-white hover:bg-[#c81c23] sm:flex-none sm:min-w-[116px]"
             >
               {loading ? (
                 <>

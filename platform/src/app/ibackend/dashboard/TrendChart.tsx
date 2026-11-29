@@ -48,15 +48,18 @@ export function TrendChart({
               {title}
             </RuleHint>
           </CardTitle>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="admin-scroll-tabs gap-1.5 pb-0.5">
             {METRICS.map((metric) => {
               const isActive = metric.key === activeMetric
               return (
                 <button
                   key={metric.key}
                   type="button"
-                  onClick={() => setActiveMetric(metric.key)}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                  onClick={(e) => {
+                    setActiveMetric(metric.key)
+                    e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+                  }}
+                  className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                     isActive
                       ? 'bg-slate-900 text-white shadow-sm'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'

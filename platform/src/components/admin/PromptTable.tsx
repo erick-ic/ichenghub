@@ -203,6 +203,7 @@ export function PromptTable({ prompts }: PromptTableProps) {
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             aria-label="按分类筛选"
+            wrapperClassName="flex-1 sm:flex-none"
           >
             <option value="ALL">全部分类</option>
             {categories.map((cat) => (
@@ -213,13 +214,14 @@ export function PromptTable({ prompts }: PromptTableProps) {
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'ALL' | '1' | '0')}
             aria-label="按状态筛选"
+            wrapperClassName="flex-1 sm:flex-none"
           >
             <option value="ALL">全部状态</option>
             <option value="1">已开启</option>
             <option value="0">已关闭</option>
           </AdminSelect>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <PromptExportButton />
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
           <DialogTrigger asChild>

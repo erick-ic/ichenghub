@@ -30,13 +30,13 @@ export function DeviceDistribution({ data }: DeviceDistributionProps) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-20 h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div className="w-16 sm:w-20 h-2 bg-slate-100 rounded-full overflow-hidden">
             <div 
               className="h-full bg-gradient-to-r from-blue-400 to-blue-600 rounded-full transition-all duration-700"
               style={{ width: `${mobileData?.percent || 0}%` }}
             />
           </div>
-          <span className="text-sm font-semibold text-slate-800 w-10 text-right">{mobileData?.percent || 0}%</span>
+          <span className="text-sm font-semibold tabular-nums text-slate-800 min-w-[3.5rem] text-right">{mobileData?.percent || 0}%</span>
         </div>
       </div>
       
@@ -51,13 +51,13 @@ export function DeviceDistribution({ data }: DeviceDistributionProps) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-20 h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div className="w-16 sm:w-20 h-2 bg-slate-100 rounded-full overflow-hidden">
             <div 
               className="h-full bg-gradient-to-r from-green-400 to-green-600 rounded-full transition-all duration-700"
               style={{ width: `${desktopData?.percent || 0}%` }}
             />
           </div>
-          <span className="text-sm font-semibold text-slate-800 w-10 text-right">{desktopData?.percent || 0}%</span>
+          <span className="text-sm font-semibold tabular-nums text-slate-800 min-w-[3.5rem] text-right">{desktopData?.percent || 0}%</span>
         </div>
       </div>
     </div>
