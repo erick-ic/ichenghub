@@ -18,6 +18,7 @@ import CodeCopyHandler from '@/components/blog/CodeCopyHandler';
 import { extractHeadings } from '@/lib/headingUtils';
 import { exportBlogAsJson, parseBlogJsonFile } from '@/lib/blog-io';
 import { AdminDeleteDialog } from '@/components/admin/AdminDeleteDialog';
+import { AdminToast, AdminToastState } from '@/components/admin/AdminToast';
 
 interface BlogPost {
   id: string;
@@ -155,9 +156,13 @@ function BlogsPageContent() {
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
+  const [toast, setToast] = useState<AdminToastState | null>(null);
   const [previewZh, setPreviewZh] = useState(false);
+
+  const showToastMessage = (message: string, type: 'success' | 'error' = 'success', duration = 3000) => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), duration);
+  };
   const [previewEn, setPreviewEn] = useState(false);
   const [pagination, setPagination] = useState({
     total: 0,
@@ -253,15 +258,12 @@ function BlogsPageContent() {
     try {
       const result = await deleteBlog(deletingBlog.id);
       if (result.success) {
-        setToastMessage('删除成功');
-        setShowToast(true);
+        showToastMessage('删除成功', 'success');
         setDeletingBlog(null);
         loadBlogs(searchParams.get('q') || undefined, currentPage);
       } else {
-        setToastMessage(result.error || '删除失败');
-        setShowToast(true);
+        showToastMessage(result.error || '删除失败', 'error');
       }
-      setTimeout(() => setShowToast(false), 3000);
     } finally {
       setDeleting(false);
     }
@@ -269,6 +271,10 @@ function BlogsPageContent() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!formData.titleZh.trim() || !formData.titleEn.trim() || !formData.contentZh.trim() || !formData.contentEn.trim()) {
+      showToastMessage('请填写完整的中英文标题与正文内容', 'error');
+      return;
+    }
     setSaving(true);
 
     const data = new FormData(e.currentTarget);
@@ -287,15 +293,12 @@ function BlogsPageContent() {
 
     setSaving(false);
     if (result.success) {
-      setToastMessage(editingBlog ? '更新成功' : '创建成功');
-      setShowToast(true);
+      showToastMessage(editingBlog ? '更新成功' : '创建成功', 'success');
       setIsDialogOpen(false);
-      loadBlogs();
+      loadBlogs(searchParams.get('q') || undefined, currentPage);
     } else {
-      setToastMessage(result.error || '操作失败');
-      setShowToast(true);
+      showToastMessage(result.error || '操作失败', 'error');
     }
-    setTimeout(() => setShowToast(false), 3000);
   };
 
   const handleFileImport = async (file: File) => {
@@ -313,24 +316,15 @@ function BlogsPageContent() {
         status: '0',
         sortOrder: '1',
       });
-      setToastMessage(`已成功导入文章：${data.titleZh || '无标题'}`);
-      setShowToast(true);
-      setTimeout(() => setShowToast(false), 3000);
+      showToastMessage(`已成功导入文章：${data.titleZh || '无标题'}`, 'success');
     } catch (error) {
-      setToastMessage((error as Error).message);
-      setShowToast(true);
-      setTimeout(() => setShowToast(false), 3000);
+      showToastMessage((error as Error).message, 'error');
     }
   };
 
   return (
     <div className="space-y-6">
-      {showToast && (
-        <div className="fixed left-4 right-4 top-16 z-[200] flex items-center gap-2 rounded-lg bg-green-100 px-4 py-2 text-green-700 shadow-lg sm:left-auto sm:right-8 sm:top-20">
-          <Check className="h-4 w-4" />
-          {toastMessage}
-        </div>
-      )}
+      <AdminToast toast={toast} onClose={() => setToast(null)} />
 
       <div>
         <h1 className="text-3xl font-bold tracking-tight">博客文章管理</h1>
@@ -397,10 +391,12 @@ function BlogsPageContent() {
 
                   const updates = newBlogs.map((b, i) => ({ id: b.id, sortOrder: pageOffset + i + 1 }));
                   const res = await updateBlogsSortOrder(updates);
-                  setToastMessage(res.success ? '拖拽成功，排序已更新' : (res.error || '排序更新失败'));
-                  setShowToast(true);
+                  showToastMessage(
+                    res.success ? '拖拽成功，排序已更新' : (res.error || '排序更新失败'),
+                    res.success ? 'success' : 'error',
+                    2000
+                  );
                   loadBlogs(searchParams.get('q') || undefined, currentPage);
-                  setTimeout(() => setShowToast(false), 2000);
                 }
                 setDraggedIndex(null);
                 setDragOverIndex(null);
@@ -609,7 +605,6 @@ function BlogsPageContent() {
                     placeholder="请输入中文正文，支持 Markdown 格式"
                     rows={15}
                     className={`font-mono text-sm border-0 focus:ring-0 resize-y ${previewZh ? 'hidden' : ''}`}
-                    required
                   />
                   {previewZh && (
                     <div className="min-h-[320px] bg-[#f5f5f7] px-4 py-4 sm:min-h-[480px] sm:px-6 dark:bg-gray-900/50">
@@ -663,7 +658,6 @@ function BlogsPageContent() {
                     placeholder="Please enter English content, Markdown format supported"
                     rows={15}
                     className={`font-mono text-sm border-0 focus:ring-0 resize-y ${previewEn ? 'hidden' : ''}`}
-                    required
                   />
                   {previewEn && (
                     <div className="min-h-[320px] bg-[#f5f5f7] px-4 py-4 sm:min-h-[480px] sm:px-6 dark:bg-gray-900/50">

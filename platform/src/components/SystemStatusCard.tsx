@@ -1,9 +1,23 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { AlertTriangle, Download, RefreshCw, ChevronDown, ChevronUp, Copy, Check, X, Trash2 } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import {
+  AlertTriangle,
+  Download,
+  RefreshCw,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Check,
+  X,
+  Trash2,
+  Search,
+  ChevronsDownUp,
+  ChevronsUpDown,
+} from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { copyToClipboard } from '@/lib/copyUtils';
+import { formatBeijingDateTime } from '@/lib/time';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 
@@ -16,11 +30,43 @@ interface ErrorLog {
   detail: string;
 }
 
+type LogFilter = 'ALL' | '5XX' | '4XX' | 'AUTH';
+
+function formatRelativeTime(ts: string): string {
+  const diffMs = Date.now() - Date.parse(ts);
+  if (!Number.isFinite(diffMs) || diffMs < 0) return '刚刚';
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return '刚刚';
+  if (mins < 60) return `${mins} 分钟前`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} 小时前`;
+  return `${Math.floor(hours / 24)} 天前`;
+}
+
+function formatDetail(detail: string): string {
+  const trimmed = detail.trim();
+  if (!trimmed) return '';
+  if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
+    try {
+      return JSON.stringify(JSON.parse(trimmed), null, 2);
+    } catch {
+      return detail;
+    }
+  }
+  return detail;
+}
+
+function formatEntryForCopy(e: ErrorLog): string {
+  const timeStr = formatBeijingDateTime(e.ts);
+  const prettyDetail = e.detail ? formatDetail(e.detail) : '';
+  return `[${timeStr} UTC+8] ${e.method || '-'} ${e.path || '-'} ${e.status || '-'} — ${e.message}${prettyDetail ? '\n' + prettyDetail : ''}`;
+}
+
 export function SystemStatusCard({
   apiSuccess,
   apiFailed,
   aiErrors,
-  rawErrorCount
+  rawErrorCount,
 }: {
   apiSuccess: number;
   apiFailed: number;
@@ -32,9 +78,15 @@ export function SystemStatusCard({
   const [errors, setErrors] = useState<ErrorLog[]>([]);
   const [errorCount, setErrorCount] = useState(rawErrorCount);
   const [loading, setLoading] = useState(false);
+  const [refreshSpinning, setRefreshSpinning] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [expanded, setExpanded] = useState<Record<number, boolean>>({});
-  const [copied, setCopied] = useState(false);
+  const [copiedAll, setCopiedAll] = useState(false);
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [filter, setFilter] = useState<LogFilter>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+
   useBodyScrollLock(modalOpen);
   useEscapeKey(modalOpen, () => setModalOpen(false));
 
@@ -48,13 +100,46 @@ export function SystemStatusCard({
   const hasErrorLogs = errorCount > 0;
   const hasHistoricalFailures = apiFailed > 0;
 
+  const counts = useMemo(() => {
+    let c5xx = 0;
+    let c4xx = 0;
+    let cAuth = 0;
+    for (const e of errors) {
+      if (e.status >= 500) c5xx++;
+      else if (e.status >= 400) c4xx++;
+      if (e.method === 'AUTH' || e.path.startsWith('/api/auth')) cAuth++;
+    }
+    return { all: errors.length, c5xx, c4xx, cAuth };
+  }, [errors]);
+
+  const filteredErrors = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return errors
+      .map((item, originalIdx) => ({ item, originalIdx }))
+      .filter(({ item }) => {
+        if (filter === '5XX' && item.status < 500) return false;
+        if (filter === '4XX' && (item.status < 400 || item.status >= 500)) return false;
+        if (filter === 'AUTH' && item.method !== 'AUTH' && !item.path.startsWith('/api/auth')) return false;
+        if (q) {
+          const hay = `${item.message} ${item.path} ${item.method} ${item.status} ${item.detail}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+  }, [errors, filter, searchQuery]);
+
+  const anyExpanded = filteredErrors.some(({ originalIdx }) => expanded[originalIdx]);
+
   async function openModal() {
     setModalOpen(true);
+    setConfirmClear(false);
     await fetchErrors();
   }
 
-  async function fetchErrors() {
+  async function fetchErrors(withSpinFeedback = false) {
     setLoading(true);
+    if (withSpinFeedback) setRefreshSpinning(true);
+    const startedAt = Date.now();
     try {
       const res = await fetch('/api/system/errors', { cache: 'no-store' });
       if (!res.ok) throw new Error(`Failed to load error logs: ${res.status}`);
@@ -65,7 +150,12 @@ export function SystemStatusCard({
     } catch {
       setErrors([]);
     } finally {
+      setHasLoaded(true);
       setLoading(false);
+      if (withSpinFeedback) {
+        const remaining = Math.max(0, 500 - (Date.now() - startedAt));
+        setTimeout(() => setRefreshSpinning(false), remaining);
+      }
     }
   }
 
@@ -76,6 +166,7 @@ export function SystemStatusCard({
       if (!res.ok) throw new Error(`Failed to clear error logs: ${res.status}`);
       setErrors([]);
       setErrorCount(0);
+      setExpanded({});
       setConfirmClear(false);
     } finally {
       setLoading(false);
@@ -83,6 +174,7 @@ export function SystemStatusCard({
   }
 
   function handleExport() {
+    if (errors.length === 0) return;
     window.open('/api/system/errors/export', '_blank');
   }
 
@@ -90,174 +182,312 @@ export function SystemStatusCard({
     setExpanded((s) => ({ ...s, [idx]: !s[idx] }));
   }
 
+  function toggleAll() {
+    if (anyExpanded) {
+      setExpanded({});
+    } else {
+      const next: Record<number, boolean> = {};
+      for (const { item, originalIdx } of filteredErrors) {
+        if (item.detail) next[originalIdx] = true;
+      }
+      setExpanded(next);
+    }
+  }
+
   async function handleCopyAll() {
-    const text = errors
-      .map(
-        (e) =>
-          `[${e.ts}] ${e.method || '-'} ${e.path || '-'} ${e.status || '-'} — ${e.message}${e.detail ? '\n  ' + e.detail : ''}`
-      )
-      .join('\n\n');
+    const targetList = filteredErrors.map(({ item }) => item);
+    if (targetList.length === 0) return;
+    const text = targetList.map(formatEntryForCopy).join('\n\n');
     try {
       const success = await copyToClipboard(text);
       if (success) {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
+        setCopiedAll(true);
+        setTimeout(() => setCopiedAll(false), 1500);
       }
     } catch {}
   }
 
+  async function handleCopyOne(e: ErrorLog, idx: number) {
+    try {
+      const success = await copyToClipboard(formatEntryForCopy(e));
+      if (success) {
+        setCopiedIdx(idx);
+        setTimeout(() => setCopiedIdx(null), 1500);
+      }
+    } catch {}
+  }
+
+  const filterButtons: { key: LogFilter; label: string; count: number }[] = [
+    { key: 'ALL', label: '全部', count: counts.all },
+    { key: '5XX', label: '5xx 服务端', count: counts.c5xx },
+    { key: '4XX', label: '4xx 客户端', count: counts.c4xx },
+    { key: 'AUTH', label: 'AUTH 认证', count: counts.cAuth },
+  ];
+
   const modalNode = modalOpen ? (
     <div
       onClick={() => setModalOpen(false)}
-      className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/55 backdrop-blur-sm animate-in fade-in duration-200 p-4"
+      className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-md animate-in fade-in duration-200"
     >
       <div
-        className="relative w-full max-w-4xl max-h-[86vh] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+        className="relative flex max-h-[86vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/80 bg-white/90 shadow-[0_24px_64px_-16px_rgba(15,23,42,0.28),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl backdrop-saturate-150"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-100">
+        {/* 顶部固定栏 */}
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5 text-red-600" />
-            <h3 className="text-lg font-bold text-zinc-900">错误日志</h3>
-            <span className="ml-2 px-2 py-0.5 text-xs font-semibold rounded-full bg-red-50 text-red-600">
+            <AlertTriangle className="h-5 w-5 text-[#e52129]" />
+            <h3 className="text-lg font-bold text-slate-900">错误日志</h3>
+            <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#e52129]">
               {errors.length}
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <button
-              onClick={fetchErrors}
-              className="p-2 rounded-lg hover:bg-zinc-100 text-zinc-600 transition-colors"
-              title="刷新"
+              type="button"
+              onClick={() => fetchErrors(true)}
+              disabled={loading || refreshSpinning}
+              className="rounded-lg p-2 text-slate-600 transition-all duration-200 hover:bg-slate-100 hover:text-slate-900 active:scale-90 disabled:opacity-50"
+              title="刷新日志"
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-4 w-4 ${loading || refreshSpinning ? 'animate-spin text-[#e52129]' : ''}`} />
             </button>
             <button
+              type="button"
               onClick={handleCopyAll}
-              className="p-2 rounded-lg hover:bg-zinc-100 text-zinc-600 transition-colors"
-              title="复制全部"
+              disabled={filteredErrors.length === 0}
+              className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-40"
+              title="复制当前列表"
             >
-              {copied ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
+              {copiedAll ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
             </button>
             <button
+              type="button"
               onClick={handleExport}
-              className="p-2 rounded-lg hover:bg-zinc-100 text-zinc-600 transition-colors"
+              disabled={errors.length === 0}
+              className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-40"
               title="导出 JSON"
             >
-              <Download className="w-4 h-4" />
+              <Download className="h-4 w-4" />
             </button>
             {confirmClear ? (
               <div className="flex items-center gap-1.5 rounded-lg bg-red-50 px-2.5 py-1 text-xs">
-                <span className="text-red-700 font-medium">确认清空？</span>
+                <span className="font-medium text-red-700">确认清空？</span>
                 <button
+                  type="button"
                   onClick={handleClear}
                   disabled={loading}
-                  className="rounded bg-red-600 px-2 py-0.5 font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                  className="rounded bg-[#e52129] px-2 py-0.5 font-medium text-white hover:bg-[#c81c23] disabled:opacity-50"
                 >
                   确定
                 </button>
                 <button
+                  type="button"
                   onClick={() => setConfirmClear(false)}
                   disabled={loading}
-                  className="rounded px-1.5 py-0.5 text-zinc-600 hover:bg-zinc-200"
+                  className="rounded px-1.5 py-0.5 text-slate-600 hover:bg-slate-200"
                 >
                   取消
                 </button>
               </div>
             ) : (
               <button
+                type="button"
                 onClick={() => setConfirmClear(true)}
                 disabled={errors.length === 0 || loading}
-                className="p-2 rounded-lg hover:bg-zinc-100 text-zinc-600 transition-colors disabled:opacity-40"
-                title="清空"
+                className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-40"
+                title="清空明细"
               >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 className="h-4 w-4" />
               </button>
             )}
             <button
+              type="button"
               onClick={() => setModalOpen(false)}
-              className="p-2 rounded-lg hover:bg-zinc-100 text-zinc-600 transition-colors"
+              className="ml-1 rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              title="关闭"
             >
-              <X className="w-5 h-5" />
+              <X className="h-5 w-5" />
             </button>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto bg-zinc-50">
-          {loading && errors.length === 0 ? (
-            <div className="p-10 text-center text-zinc-400">加载中…</div>
+        {/* 筛选与搜索工具栏 */}
+        {errors.length > 0 && (
+          <div className="flex shrink-0 flex-col gap-2.5 border-b border-slate-100 bg-slate-50/70 px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {filterButtons.map((btn) => {
+                const active = filter === btn.key;
+                return (
+                  <button
+                    key={btn.key}
+                    type="button"
+                    onClick={() => setFilter(btn.key)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                      active
+                        ? 'bg-slate-900 text-white shadow-sm'
+                        : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span>{btn.label}</span>
+                    <span className={`tabular-nums ${active ? 'text-slate-300' : 'text-slate-400'}`}>
+                      {btn.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1 sm:w-52">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="搜索路径或报错..."
+                  className="h-8 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-2.5 text-xs text-slate-700 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-200"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={toggleAll}
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100"
+                title={anyExpanded ? '收起全部详情' : '展开全部详情'}
+              >
+                {anyExpanded ? (
+                  <>
+                    <ChevronsDownUp className="h-3.5 w-3.5" />
+                    收起
+                  </>
+                ) : (
+                  <>
+                    <ChevronsUpDown className="h-3.5 w-3.5" />
+                    展开
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* 独立滚动日志区 */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-slate-50/50">
+          {!hasLoaded && loading ? (
+            <div className="flex min-h-[220px] items-center justify-center p-12 text-center text-sm text-slate-400">
+              加载中…
+            </div>
           ) : errors.length === 0 ? (
-            <div className="p-16 text-center text-zinc-400">
-              <div className="text-5xl mb-4">✨</div>
-              <div className="font-medium text-zinc-600">最近暂无错误日志明细</div>
-              <div className="text-sm mt-1">状态卡仅统计当前 24 小时周期</div>
+            <div className="flex min-h-[220px] flex-col items-center justify-center p-12 text-center text-slate-400">
+              <div className="mb-3 text-4xl">✨</div>
+              <div className="font-medium text-slate-700">最近暂无错误日志明细</div>
+              <div className="mt-1 text-xs text-slate-400">状态卡仅统计当前 24 小时周期</div>
+            </div>
+          ) : filteredErrors.length === 0 ? (
+            <div className="p-14 text-center text-sm text-slate-400">
+              没有匹配当前筛选条件的日志记录
             </div>
           ) : (
-            <div className="divide-y divide-zinc-100">
-              {errors.map((e, idx) => (
-                <div key={idx} className="bg-white p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="text-zinc-400 font-mono">
-                        {new Date(e.ts).toLocaleString()}
-                      </span>
-                      {e.method && (
-                        <span className="px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 font-mono text-[10px]">
-                          {e.method}
+            <div className="divide-y divide-slate-100">
+              {filteredErrors.map(({ item: e, originalIdx }) => {
+                const isExpanded = !!expanded[originalIdx];
+                const isAuth = e.method === 'AUTH' || e.path.startsWith('/api/auth');
+                return (
+                  <div
+                    key={originalIdx}
+                    className="bg-white px-5 py-4 transition-colors hover:bg-slate-50 sm:px-6"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-mono text-slate-500" title="北京时间 (UTC+8)">
+                          {formatBeijingDateTime(e.ts)}
                         </span>
-                      )}
-                      {e.status ? (
-                        <span
-                          className={`px-1.5 py-0.5 rounded font-semibold text-[10px] ${
-                            e.status >= 500
-                              ? 'bg-red-100 text-red-700'
-                              : e.status >= 400
-                              ? 'bg-amber-100 text-amber-700'
-                              : 'bg-zinc-100 text-zinc-600'
-                          }`}
-                        >
-                          {e.status}
+                        <span className="text-[11px] text-slate-400">
+                          {formatRelativeTime(e.ts)}
                         </span>
-                      ) : null}
-                    </div>
-                    {e.detail && (
-                      <button
-                        onClick={() => toggle(idx)}
-                        className="flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-900 transition-colors"
-                      >
-                        {expanded[idx] ? (
-                          <>
-                            收起 <ChevronUp className="w-3.5 h-3.5" />
-                          </>
-                        ) : (
-                          <>
-                            详情 <ChevronDown className="w-3.5 h-3.5" />
-                          </>
+                        {e.method && (
+                          <span
+                            className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                              isAuth
+                                ? 'bg-violet-50 text-violet-700'
+                                : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {e.method}
+                          </span>
                         )}
-                      </button>
+                        {e.status ? (
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
+                              e.status >= 500
+                                ? 'bg-red-50 text-red-700'
+                                : e.status >= 400
+                                ? 'bg-amber-50 text-amber-700'
+                                : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {e.status}
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyOne(e, originalIdx)}
+                          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                          title="复制此条日志"
+                        >
+                          {copiedIdx === originalIdx ? (
+                            <Check className="h-3.5 w-3.5 text-green-600" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                        {e.detail && (
+                          <button
+                            type="button"
+                            onClick={() => toggle(originalIdx)}
+                            className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                          >
+                            {isExpanded ? (
+                              <>
+                                收起 <ChevronUp className="h-3.5 w-3.5" />
+                              </>
+                            ) : (
+                              <>
+                                详情 <ChevronDown className="h-3.5 w-3.5" />
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="mt-2">
+                      <div className="break-words text-sm font-medium text-slate-900">{e.message}</div>
+                      {e.path && (
+                        <div className="mt-1 break-all font-mono text-xs text-slate-500">{e.path}</div>
+                      )}
+                    </div>
+
+                    {isExpanded && e.detail && (
+                      <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-all rounded-xl bg-slate-900 p-3.5 font-mono text-xs leading-relaxed text-slate-100">
+                        {formatDetail(e.detail)}
+                      </pre>
                     )}
                   </div>
-
-                  <div className="mt-2">
-                    <div className="font-medium text-zinc-900 text-sm break-words">{e.message}</div>
-                    {e.path && (
-                      <div className="mt-1 text-xs text-zinc-500 font-mono break-all">{e.path}</div>
-                    )}
-                  </div>
-
-                  {expanded[idx] && e.detail && (
-                    <pre className="mt-3 text-xs leading-relaxed bg-zinc-900 text-zinc-100 rounded-lg p-3 overflow-x-auto whitespace-pre-wrap break-all font-mono">
-                      {e.detail}
-                    </pre>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
 
-        <div className="px-6 py-3 border-t border-zinc-100 text-xs text-zinc-400 flex items-center justify-between">
-          <span>自动保留最近 50 条，超出会自动清理</span>
-          <span>点击 &quot;详情&quot; 查看堆栈 / 返回体原文</span>
+        {/* 底部固定说明 */}
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-white px-5 py-3 text-xs text-slate-400 sm:px-6">
+          <span>
+            自动保留最近 50 条（北京时间 UTC+8）
+            {errors.length > 0 && ` · 当前显示 ${filteredErrors.length} / ${errors.length} 条`}
+          </span>
+          <span>点击「详情」查看格式化诊断信息或堆栈</span>
         </div>
       </div>
     </div>
@@ -265,57 +495,97 @@ export function SystemStatusCard({
 
   return (
     <>
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-sm">API 成功率 <span className="text-zinc-400">· 近 24 小时</span></span>
-          <span
-            className={`text-sm font-semibold px-2 py-0.5 rounded-full ${
-              successRate >= 95
-                ? 'bg-green-50 text-green-600'
-                : 'bg-amber-50 text-amber-600'
+      <div className="flex h-full flex-col justify-between gap-4">
+        <div className="space-y-3">
+          {/* 健康总览条 */}
+          <div
+            className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-medium ${
+              hasErrorLogs
+                ? 'bg-red-50 text-red-700'
+                : hasHistoricalFailures
+                  ? 'bg-amber-50 text-amber-700'
+                  : 'bg-emerald-50 text-emerald-700'
             }`}
           >
-            {successRate}%
-          </span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-sm">核心请求失败 <span className="text-zinc-400">· 近 24 小时</span></span>
-          <span
-            className={`text-sm font-semibold px-2 py-0.5 rounded-full ${
-              apiFailed === 0
-                ? 'bg-slate-50 text-slate-500'
-                : 'bg-red-50 text-red-600'
-            }`}
-          >
-            {apiFailed > 0 ? `${apiFailed} 次失败` : '无异常'}
-          </span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-sm">AI 服务异常 <span className="text-zinc-400">· 近 24 小时</span></span>
-          <span
-            className={`text-sm font-semibold px-2 py-0.5 rounded-full ${
-              aiErrors === 0
-                ? 'bg-slate-50 text-slate-500'
-                : 'bg-red-50 text-red-600'
-            }`}
-          >
-            {aiErrors > 0 ? `${aiErrors} 次异常` : '无异常'}
-          </span>
+            <span className="inline-flex items-center gap-2">
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  hasErrorLogs
+                    ? 'bg-[#e52129]'
+                    : hasHistoricalFailures
+                      ? 'bg-amber-500'
+                      : 'bg-emerald-500'
+                }`}
+              />
+              {hasErrorLogs
+                ? `发现 ${errorCount} 条错误明细`
+                : hasHistoricalFailures
+                  ? '存在历史失败记录'
+                  : '核心服务运行正常'}
+            </span>
+            <span className="tabular-nums opacity-75">近 24 小时</span>
+          </div>
+
+          {/* 指标明细列表 */}
+          <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-100 bg-white">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 transition-colors hover:bg-slate-50">
+              <span className="text-sm text-slate-600">API 成功率</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs tabular-nums text-slate-400">
+                  {total > 0 ? `${total.toLocaleString('zh-CN')} 次` : '暂无请求'}
+                </span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
+                    successRate >= 95
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : 'bg-amber-50 text-amber-700'
+                  }`}
+                >
+                  {successRate}%
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 transition-colors hover:bg-slate-50">
+              <span className="text-sm text-slate-600">核心请求失败</span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
+                  apiFailed === 0
+                    ? 'bg-slate-100 text-slate-500'
+                    : 'bg-red-50 text-red-600'
+                }`}
+              >
+                {apiFailed > 0 ? `${apiFailed} 次失败` : '无异常'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 transition-colors hover:bg-slate-50">
+              <span className="text-sm text-slate-600">AI 服务异常</span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
+                  aiErrors === 0
+                    ? 'bg-slate-100 text-slate-500'
+                    : 'bg-red-50 text-red-600'
+                }`}
+              >
+                {aiErrors > 0 ? `${aiErrors} 次异常` : '无异常'}
+              </span>
+            </div>
+          </div>
         </div>
 
         <button
+          type="button"
           onClick={openModal}
-          className={`mt-3 w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
+          className={`inline-flex w-full items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 ${
             hasErrorLogs
-              ? 'bg-red-50 text-red-600 hover:bg-red-100 border border-red-100'
+              ? 'border-red-100 bg-red-50 text-red-600 hover:bg-red-100'
               : hasHistoricalFailures
-                ? 'bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-100'
-              : 'bg-zinc-50 text-zinc-600 hover:bg-zinc-100 border border-zinc-100'
+                ? 'border-amber-100 bg-amber-50 text-amber-700 hover:bg-amber-100'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
           }`}
         >
           <AlertTriangle
-            className={`w-4 h-4 ${
-              hasErrorLogs ? 'text-red-600' : hasHistoricalFailures ? 'text-amber-600' : ''
+            className={`h-4 w-4 ${
+              hasErrorLogs ? 'text-red-600' : hasHistoricalFailures ? 'text-amber-600' : 'text-slate-500'
             }`}
           />
           {hasErrorLogs

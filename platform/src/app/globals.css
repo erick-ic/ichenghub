@@ -630,3 +630,67 @@ html {
     opacity: 1;
   }
 }
+
+/* ======== 后台管理端：Apple 液态玻璃（Glassmorphism）设计体系 ======== */
+.admin-shell {
+  background-color: #f1f4f9;
+  background-image:
+    radial-gradient(at 92% 6%, rgba(229, 33, 41, 0.085) 0px, transparent 42%),
+    radial-gradient(at 10% 14%, rgba(59, 130, 246, 0.085) 0px, transparent 44%),
+    radial-gradient(at 82% 86%, rgba(99, 102, 241, 0.07) 0px, transparent 45%),
+    radial-gradient(at 16% 88%, rgba(16, 185, 129, 0.055) 0px, transparent 40%);
+  background-attachment: fixed;
+}
+
+.admin-main {
+  background: transparent !important;
+}
+
+/* 卡片、表格容器与独立面板：半透明磨砂玻璃 + 顶部高光描边 */
+.admin-main :is(.rounded-xl, .rounded-lg, .rounded-md).bg-white:not(input):not(textarea):not(select):not(button) {
+  background-color: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border-color: rgba(255, 255, 255, 0.82);
+  box-shadow:
+    0 10px 30px -14px rgba(15, 23, 42, 0.1),
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+/* 可点击玻璃卡片悬停微浮与高光增强 */
+.admin-main :is(a, button) > .bg-white:is(.rounded-xl, .rounded-lg):hover,
+.admin-main button.bg-white:is(.rounded-xl, .rounded-lg):hover {
+  background-color: rgba(255, 255, 255, 0.86);
+  border-color: rgba(255, 255, 255, 0.95);
+}
+
+/* 后台表格表头与行悬停通透适配 */
+.admin-main table thead {
+  background-color: rgba(248, 250, 252, 0.62);
+}
+
+.admin-main table tbody tr:hover {
+  background-color: rgba(248, 250, 252, 0.72);
+}
+
+/* 后台深色磨砂玻璃侧边栏 */
+.admin-glass-sidebar {
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.88) 0%,
+    rgba(15, 23, 42, 0.94) 100%
+  );
+  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 8px 0 32px -12px rgba(15, 23, 42, 0.32);
+}
+
+.admin-glass-header {
+  background-color: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 4px 20px -10px rgba(15, 23, 42, 0.08);
+}

@@ -119,7 +119,11 @@ export async function updateDemandStatus(id: string, status: string, reviewNote?
 
 export async function updateSubmissionReviewNote(id: string, type: 'TOOL' | 'DEMAND', reviewNote: string) {
   await requireAdmin();
-  const data = { reviewNote: reviewNote.trim() || null };
+  const trimmed = reviewNote.trim();
+  if (!trimmed) {
+    throw new Error('请填写处理说明');
+  }
+  const data = { reviewNote: trimmed };
   return type === 'TOOL'
     ? prisma.toolSubmission.update({ where: { id }, data })
     : prisma.toolDemand.update({ where: { id }, data });

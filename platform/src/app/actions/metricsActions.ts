@@ -83,11 +83,11 @@ export function recordDbLatency(ms: number) {
   } catch {}
 }
 
-function safeString(v: unknown): string {
+function safeString(v: unknown, maxLen = 500): string {
   try {
-    if (typeof v === 'string') return v.slice(0, 500)
-    if (v instanceof Error) return v.message.slice(0, 500)
-    return String(v).slice(0, 500)
+    if (typeof v === 'string') return v.slice(0, maxLen)
+    if (v instanceof Error) return v.message.slice(0, maxLen)
+    return String(v).slice(0, maxLen)
   } catch {
     return ''
   }
@@ -123,7 +123,10 @@ export async function recordApiError(
           ? info.detail
           : info.detail instanceof Error
           ? info.detail.stack || info.detail.message
-          : JSON.stringify(info.detail).slice(0, 500)
+          : info.detail === undefined
+          ? ''
+          : JSON.stringify(info.detail),
+        2000
       )
     }
     await prisma.$transaction(async (tx) => {

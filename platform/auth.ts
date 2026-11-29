@@ -121,20 +121,60 @@ function GitHubResilient() {
   });
 }
 
+function sanitizeErrorText(text: string): string {
+  return text
+    // 移除 URL 中的敏感查询参数（token / secret / code / key）
+    .replace(/([?&](?:access_token|refresh_token|id_token|client_secret|secret|token|code|key)=)[^&\s"'`]+/gi, '$1[REDACTED]')
+    // 移除 Bearer / Authorization 凭据
+    .replace(/(Bearer\s+)[A-Za-z0-9._~+/=-]+/gi, '$1[REDACTED]')
+    // 压缩连续空白并限制长度
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 400);
+}
+
+function resolveAuthErrorType(error: Error): string {
+  const authType = (error as Error & { type?: unknown }).type;
+  if (typeof authType === 'string' && authType.trim().length > 1) {
+    return authType.trim();
+  }
+  // 生产环境 webpack 压缩会把子类 name 混淆为单字母（如 "J"），避免直接展示无意义单字母
+  if (error.name && error.name.length > 2) {
+    return error.name;
+  }
+  return 'AuthError';
+}
+
 function getSafeAuthErrorDetail(error: Error) {
   const cause = error.cause && typeof error.cause === 'object'
-    ? error.cause as { err?: unknown; provider?: unknown }
+    ? error.cause as { err?: unknown; provider?: unknown; code?: unknown }
     : null;
   const nestedError = cause?.err instanceof Error ? cause.err : null;
   const nestedCause = nestedError?.cause && typeof nestedError.cause === 'object'
-    ? nestedError.cause as { code?: unknown }
+    ? nestedError.cause as { code?: unknown; errno?: unknown; syscall?: unknown }
     : null;
 
-  return JSON.stringify({
-    type: error.name || 'AuthError',
-    provider: typeof cause?.provider === 'string' ? cause.provider : undefined,
-    code: typeof nestedCause?.code === 'string' ? nestedCause.code : undefined,
-  });
+  const type = resolveAuthErrorType(error);
+  const message = error.message ? sanitizeErrorText(error.message) : undefined;
+  const causeMessage = nestedError?.message ? sanitizeErrorText(nestedError.message) : undefined;
+  const code =
+    typeof nestedCause?.code === 'string'
+      ? nestedCause.code
+      : typeof cause?.code === 'string'
+        ? cause.code
+        : undefined;
+
+  return JSON.stringify(
+    {
+      type,
+      provider: typeof cause?.provider === 'string' ? cause.provider : undefined,
+      code,
+      message,
+      causeMessage: causeMessage && causeMessage !== message ? causeMessage : undefined,
+    },
+    null,
+    2
+  );
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -160,8 +200,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       // PM2 保留完整服务端错误，后台面板仅记录脱敏后的诊断字段。
       console.error('[auth][error]', error);
       recordFailed();
+      const authType = resolveAuthErrorType(error);
+      const cause = error.cause && typeof error.cause === 'object'
+        ? error.cause as { provider?: unknown }
+        : null;
+      const providerTag = typeof cause?.provider === 'string' ? ` (${cause.provider})` : '';
       void recordApiError({
-        message: `Auth.js ${error.name || 'authentication'} error`,
+        message: `Auth.js ${authType}${providerTag}`,
         status: 500,
         path: '/api/auth',
         method: 'AUTH',

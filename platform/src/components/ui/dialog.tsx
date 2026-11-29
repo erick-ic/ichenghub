@@ -17,7 +17,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-[100] bg-black/60 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      "fixed inset-0 z-[100] bg-slate-950/35 backdrop-blur-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
       className
     )}
     {...props}
@@ -32,7 +32,7 @@ const DialogHeader = ({
   <div
     data-dialog-header=""
     className={cn(
-      "shrink-0 flex flex-col space-y-1.5 border-b border-slate-100 bg-white px-4 py-4 pr-12 text-center sm:px-6 sm:py-5 sm:pr-14 sm:text-left",
+      "shrink-0 flex flex-col space-y-1.5 border-b border-slate-200/70 bg-white/40 px-4 py-4 pr-12 text-center sm:px-6 sm:py-5 sm:pr-14 sm:text-left",
       className
     )}
     {...props}
@@ -91,7 +91,7 @@ const DialogContent = React.forwardRef<
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          "fixed left-[50%] top-[50%] z-[101] flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-[50%] -translate-y-[50%] transform flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-0 shadow-xl",
+          "fixed left-[50%] top-[50%] z-[101] flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-[50%] -translate-y-[50%] transform flex-col overflow-hidden rounded-2xl border border-white/80 bg-white/90 p-0 shadow-[0_24px_64px_-16px_rgba(15,23,42,0.28),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl backdrop-saturate-150",
           className
         )}
         {...props}

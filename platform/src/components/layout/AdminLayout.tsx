@@ -112,13 +112,13 @@ export default function AdminLayout({
                 key={item.href}
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}
-                className={`group flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                className={`group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-200 ${
                   isActive
-                    ? 'ml-[-2px] border-l-2 border-[#e52129] bg-slate-800 text-[#e52129]'
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                    ? 'bg-white/[0.12] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]'
+                    : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'
                 }`}
               >
-                <item.icon className="h-4 w-4 shrink-0" />
+                <item.icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#ff453a]' : ''}`} />
                 <span className="flex-1 truncate">{item.title}</span>
                 {typeof item.badge === 'number' && item.badge > 0 && (
                   <span
@@ -135,19 +135,19 @@ export default function AdminLayout({
       </nav>
 
       <div className="space-y-1 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <Separator className="mb-3 bg-slate-700" />
+        <Separator className="mb-3 bg-white/10" />
         <a
           href="/zh"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-200"
+          className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-slate-400 transition-colors hover:bg-white/[0.07] hover:text-slate-100"
         >
           <ExternalLink className="h-4 w-4 shrink-0" />
           访问前台站点
         </a>
         <Button
           variant="ghost"
-          className="min-h-11 w-full justify-start gap-3 px-3 py-2 text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+          className="min-h-11 w-full justify-start gap-3 rounded-xl px-3 py-2 text-sm font-medium text-slate-400 hover:bg-white/[0.07] hover:text-slate-100"
           onClick={() => setIsConfirmOpen(true)}
         >
           <LogOut className="h-4 w-4 shrink-0" />
@@ -158,8 +158,8 @@ export default function AdminLayout({
   )
 
   return (
-    <div className="admin-shell flex min-h-screen bg-slate-50/50">
-      <aside className="fixed left-0 top-0 z-40 hidden h-dvh w-56 flex-col border-r border-slate-800 bg-slate-900 text-slate-200 lg:flex">
+    <div className="admin-shell flex min-h-screen">
+      <aside className="admin-glass-sidebar fixed left-0 top-0 z-40 hidden h-dvh w-56 flex-col text-slate-200 lg:flex">
         <div className="flex h-16 items-center px-6">
           <Link
             href="/ibackend"
@@ -175,7 +175,7 @@ export default function AdminLayout({
       </aside>
 
       <div className="min-w-0 flex-1 overflow-x-hidden lg:ml-56">
-        <header className="sticky top-0 z-30 grid h-14 grid-cols-[2.75rem_1fr_2.75rem] items-center border-b border-slate-200 bg-white/95 px-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur lg:hidden">
+        <header className="admin-glass-header sticky top-0 z-30 grid h-14 grid-cols-[2.75rem_1fr_2.75rem] items-center px-2 lg:hidden">
           <Button variant="ghost" size="icon" className="h-11 w-11" onClick={() => setIsMobileNavOpen(true)} aria-label="打开后台导航" aria-controls="admin-mobile-navigation" aria-expanded={isMobileNavOpen}>
             <Menu className="h-5 w-5" />
           </Button>
@@ -193,8 +193,8 @@ export default function AdminLayout({
 
       {isMobileNavOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="后台导航">
-          <button className="absolute inset-0 bg-slate-950/55 backdrop-blur-[1px]" onClick={() => setIsMobileNavOpen(false)} aria-label="关闭后台导航" />
-          <aside id="admin-mobile-navigation" className="absolute inset-y-0 left-0 flex w-[min(19rem,86vw)] flex-col bg-slate-900 text-slate-200 shadow-2xl animate-in slide-in-from-left duration-200">
+          <button className="absolute inset-0 bg-slate-950/45 backdrop-blur-sm" onClick={() => setIsMobileNavOpen(false)} aria-label="关闭后台导航" />
+          <aside id="admin-mobile-navigation" className="admin-glass-sidebar absolute inset-y-0 left-0 flex w-[min(19rem,86vw)] flex-col text-slate-200 shadow-2xl animate-in slide-in-from-left duration-200">
             <div className="flex h-16 items-center justify-between px-5">
               <Link href="/ibackend" className="flex items-baseline font-extrabold italic tracking-tighter" style={{ fontFamily: "'Exo 2', sans-serif" }}>
                 <span className="text-2xl text-white">iCheng</span><span className="text-2xl text-[#e52129]">Hub</span>

@@ -206,9 +206,9 @@ function UserDrawer({ user, onClose, onSessionsRevoked }: { user: AdminUserRow; 
   }
 
   return createPortal(<div className="fixed inset-0 z-[200]" role="dialog" aria-modal="true" aria-labelledby="user-detail-title">
-    <button className="absolute inset-0 bg-slate-950/30 backdrop-blur-[1px]" onClick={onClose} aria-label="关闭详情" />
-    <aside className="absolute inset-y-0 right-0 flex h-dvh w-full max-w-xl flex-col overflow-hidden bg-white shadow-2xl animate-in slide-in-from-right duration-300">
-      <div className="z-10 flex shrink-0 items-center justify-between gap-3 border-b bg-white px-4 py-4 sm:px-6">
+    <button className="absolute inset-0 bg-slate-950/35 backdrop-blur-md" onClick={onClose} aria-label="关闭详情" />
+    <aside className="absolute inset-y-0 right-0 flex h-dvh w-full max-w-xl flex-col overflow-hidden border-l border-white/80 bg-white/90 shadow-2xl backdrop-blur-2xl backdrop-saturate-150 animate-in slide-in-from-right duration-300">
+      <div className="z-10 flex shrink-0 items-center justify-between gap-3 border-b border-slate-200/70 bg-white/40 px-4 py-4 sm:px-6">
         <div className="min-w-0"><h2 id="user-detail-title" className="text-lg font-semibold">用户详情</h2><p className="mt-0.5 truncate text-xs text-slate-400" title={user.id}>ID：{user.id}</p></div>
         <Button variant="ghost" size="sm" onClick={onClose} aria-label="关闭"><X className="h-5 w-5" /></Button>
       </div>

@@ -16,6 +16,7 @@ import { SearchBar } from './SearchBar'
 import { PromptExportButton } from './PromptExportButton'
 import { AdminSelect } from './AdminSelect'
 import { AdminDeleteDialog } from './AdminDeleteDialog'
+import { AdminToast } from './AdminToast'
 
 interface Prompt {
   id: string
@@ -193,23 +194,7 @@ export function PromptTable({ prompts }: PromptTableProps) {
 
   return (
     <div className="space-y-4">
-      {toast && (
-        <div
-          className={`fixed top-4 right-4 z-[200] flex items-center gap-3 px-4 py-3 border rounded-lg shadow-lg animate-in fade-in slide-in-from-right-4 duration-300 ${
-            toast.type === 'success'
-              ? 'bg-green-100 border-green-400 text-green-800'
-              : 'bg-red-100 border-red-400 text-red-800'
-          }`}
-        >
-          <span className="font-medium">{toast.message}</span>
-          <button
-            onClick={() => setToast(null)}
-            className="ml-2 opacity-70 hover:opacity-100 transition-opacity"
-          >
-            ✕
-          </button>
-        </div>
-      )}
+      <AdminToast toast={toast} onClose={() => setToast(null)} />
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex flex-1 flex-wrap items-center gap-3">

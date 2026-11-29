@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
 import { useDebouncedCallback } from "use-debounce"
 import { Input } from "@/components/ui/input"
@@ -26,6 +26,7 @@ import { ToolIcon } from "@/components/ui/ToolIcon"
 import { Plus, Search, Pencil, Trash2, ChevronUp, ChevronDown, ArrowUpToLine } from "lucide-react"
 import { AdminSelect } from "./AdminSelect"
 import { AdminDeleteDialog } from "./AdminDeleteDialog"
+import { AdminToast } from "./AdminToast"
 import { formatBeijingDateTime } from "@/lib/time"
 import { createLink, updateLink, deleteLink, toggleLinkStatus, moveLinkUp, moveLinkDown, moveLinkToTop } from "@/app/actions/linkActions"
 
@@ -57,6 +58,7 @@ export function LinkTable({ links }: LinkTableProps) {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [editingLink, setEditingLink] = useState<Link | null>(null)
   const [deletingLink, setDeletingLink] = useState<Link | null>(null)
+  const [prefillCreate, setPrefillCreate] = useState<{ name?: string; url?: string; desc?: string } | undefined>(undefined)
   const [statusFilter, setStatusFilter] = useState<'ALL' | '1' | '0'>('ALL')
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL')
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
@@ -67,6 +69,22 @@ export function LinkTable({ links }: LinkTableProps) {
     setToast({ message, type })
     setTimeout(() => setToast(null), 3000)
   }
+
+  useEffect(() => {
+    if (searchParams.get('create') === '1') {
+      const name = searchParams.get('name') || undefined
+      const url = searchParams.get('url') || undefined
+      const desc = searchParams.get('desc') || undefined
+      setPrefillCreate(name || url || desc ? { name, url, desc } : undefined)
+      setIsDialogOpen(true)
+      const params = new URLSearchParams(searchParams)
+      params.delete('create')
+      params.delete('name')
+      params.delete('url')
+      params.delete('desc')
+      router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`)
+    }
+  }, [searchParams, pathname, router])
 
   const categories = useMemo(
     () => Array.from(new Set(links.map((l) => l.category).filter(Boolean))),
@@ -99,6 +117,7 @@ export function LinkTable({ links }: LinkTableProps) {
       await createLink(prevState, formData)
       router.refresh()
       setIsDialogOpen(false)
+      setPrefillCreate(undefined)
       showToastMessage('链接添加成功！')
       return { message: '添加成功', success: true }
     } catch (error) {
@@ -212,23 +231,7 @@ export function LinkTable({ links }: LinkTableProps) {
 
   return (
     <div className="space-y-4">
-      {toast && (
-        <div
-          className={`fixed top-4 right-4 z-[200] flex items-center gap-3 px-4 py-3 border rounded-lg shadow-lg animate-in fade-in slide-in-from-right-4 duration-300 ${
-            toast.type === 'success'
-              ? 'bg-green-100 border-green-400 text-green-800'
-              : 'bg-red-100 border-red-400 text-red-800'
-          }`}
-        >
-          <span className="font-medium">{toast.message}</span>
-          <button
-            onClick={() => setToast(null)}
-            className="ml-2 opacity-70 hover:opacity-100 transition-opacity"
-          >
-            ✕
-          </button>
-        </div>
-      )}
+      <AdminToast toast={toast} onClose={() => setToast(null)} />
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex flex-1 flex-wrap items-center gap-3">
@@ -261,7 +264,13 @@ export function LinkTable({ links }: LinkTableProps) {
             <option value="0">已关闭</option>
           </AdminSelect>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <Dialog
+          open={isDialogOpen}
+          onOpenChange={(open) => {
+            setIsDialogOpen(open)
+            if (!open) setPrefillCreate(undefined)
+          }}
+        >
           <DialogTrigger asChild>
             <Button>
               <Plus className="mr-2 h-4 w-4" />
@@ -275,16 +284,20 @@ export function LinkTable({ links }: LinkTableProps) {
                 填写链接信息，点击保存后将添加到数据库。
               </DialogDescription>
             </DialogHeader>
-            <form onSubmit={async (e) => {
-              e.preventDefault()
-              const formData = new FormData(e.currentTarget)
-              await handleCreateLink(null, formData)
-              router.refresh()
-            }} className="space-y-4">
+            <form
+              key={prefillCreate ? `${prefillCreate.name || ''}-${prefillCreate.url || ''}` : 'new'}
+              onSubmit={async (e) => {
+                e.preventDefault()
+                const formData = new FormData(e.currentTarget)
+                await handleCreateLink(null, formData)
+                router.refresh()
+              }}
+              className="space-y-4"
+            >
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="name">名称 (中文)</Label>
-                  <Input id="name" name="name" placeholder="请输入链接名称" required />
+                  <Input id="name" name="name" defaultValue={prefillCreate?.name || ''} placeholder="请输入链接名称" required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="nameEn">名称 (English)</Label>
@@ -294,7 +307,7 @@ export function LinkTable({ links }: LinkTableProps) {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="desc">描述 (中文)</Label>
-                  <Input id="desc" name="desc" placeholder="请输入描述" required />
+                  <Input id="desc" name="desc" defaultValue={prefillCreate?.desc || ''} placeholder="请输入描述" required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="descEn">描述 (English)</Label>
@@ -303,7 +316,7 @@ export function LinkTable({ links }: LinkTableProps) {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="url">链接地址</Label>
-                <Input id="url" name="url" placeholder="https://" required />
+                <Input id="url" name="url" defaultValue={prefillCreate?.url || ''} placeholder="https://" required />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="iconUrl">自定义图标 URL（可选）</Label>

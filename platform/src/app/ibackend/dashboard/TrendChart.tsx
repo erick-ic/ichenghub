@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { TrendingUp } from 'lucide-react'
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
+import { RuleHint } from './RuleHint'
 
 interface ChartData {
   date: string
@@ -43,7 +44,9 @@ export function TrendChart({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle className="text-lg flex items-center gap-2">
             <TrendingUp className="w-5 h-5" style={{ color: current.color }} />
-            <span title={tooltipTitle}>{title}</span>
+            <RuleHint text={`${tooltipTitle}；无访问的日期或时段自动补 0，可切换查看 PV、UV、工具点击与提示词复制趋势。`}>
+              {title}
+            </RuleHint>
           </CardTitle>
           <div className="flex flex-wrap gap-1.5">
             {METRICS.map((metric) => {

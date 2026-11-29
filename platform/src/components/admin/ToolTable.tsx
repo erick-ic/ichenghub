@@ -26,6 +26,7 @@ import { Plus, Search, Pencil, Trash2, ChevronUp, ChevronDown, ArrowUpToLine } f
 import { ToolForm } from "./ToolForm"
 import { AdminSelect } from "./AdminSelect"
 import { AdminDeleteDialog } from "./AdminDeleteDialog"
+import { AdminToast } from "./AdminToast"
 import { formatBeijingDateTime } from "@/lib/time"
 import { createTool, updateTool, deleteTool, toggleToolStatus, moveToolUp, moveToolDown, moveToolToTop } from "@/app/actions/toolActions"
 
@@ -226,23 +227,7 @@ export function ToolTable({ tools }: ToolTableProps) {
   return (
     <div className="space-y-4">
       {/* 操作提示 Toast */}
-      {toast && (
-        <div
-          className={`fixed top-4 right-4 z-[200] flex items-center gap-3 px-4 py-3 border rounded-lg shadow-lg animate-in fade-in slide-in-from-right-4 duration-300 ${
-            toast.type === 'success'
-              ? 'bg-green-100 border-green-400 text-green-800'
-              : 'bg-red-100 border-red-400 text-red-800'
-          }`}
-        >
-          <span className="font-medium">{toast.message}</span>
-          <button
-            onClick={() => setToast(null)}
-            className="ml-2 opacity-70 hover:opacity-100 transition-opacity"
-          >
-            ✕
-          </button>
-        </div>
-      )}
+      <AdminToast toast={toast} onClose={() => setToast(null)} />
 
       {/* 顶部操作栏 */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

@@ -72,10 +72,7 @@ export function AdminDeleteDialog({
                   {loadingText}
                 </>
               ) : (
-                <>
-                  <Trash2 className="mr-1.5 h-4 w-4" />
-                  {confirmText}
-                </>
+                confirmText
               )}
             </Button>
           </div>

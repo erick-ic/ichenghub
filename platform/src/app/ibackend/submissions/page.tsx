@@ -3,11 +3,12 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check, X, Trash2, Clock, CheckCircle, XCircle, Search, RefreshCw, ExternalLink, Copy, RotateCcw, User, AlertTriangle, Plus } from 'lucide-react';
+import { Check, X, Trash2, Clock, CheckCircle, XCircle, Search, RefreshCw, ExternalLink, Copy, RotateCcw, User, AlertTriangle, Plus, Link2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { AdminSelect } from '@/components/admin/AdminSelect';
 import { AdminDeleteDialog } from '@/components/admin/AdminDeleteDialog';
+import { AdminToast } from '@/components/admin/AdminToast';
 import {
   Dialog,
   DialogContent,
@@ -67,10 +68,12 @@ export default function AdminSubmissionsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<{ id: string; type: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [selectedItem, setSelectedItem] = useState<SubmissionItem | null>(null);
   const [reviewNote, setReviewNote] = useState('');
+  const [savingNote, setSavingNote] = useState(false);
   const [operationStatus, setOperationStatus] = useState<{ success: boolean; message: string } | null>(null);
 
   useEffect(() => {
@@ -78,8 +81,13 @@ export default function AdminSubmissionsPage() {
     loadData();
   }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const loadData = async () => {
-    setIsLoading(true);
+  const loadData = async (manualRefresh = false) => {
+    const startedAt = Date.now();
+    if (manualRefresh) {
+      setIsRefreshing(true);
+    } else {
+      setIsLoading(true);
+    }
     try {
       if (mode === 'TOOL') {
         const data = await getToolSubmissions();
@@ -97,6 +105,10 @@ export default function AdminSubmissionsPage() {
       }
     } finally {
       setIsLoading(false);
+      if (manualRefresh) {
+        const remaining = Math.max(0, 500 - (Date.now() - startedAt));
+        setTimeout(() => setIsRefreshing(false), remaining);
+      }
     }
   };
 
@@ -123,14 +135,24 @@ export default function AdminSubmissionsPage() {
   };
 
   const handleSaveNote = async () => {
-    if (!selectedItem) return;
+    if (!selectedItem || savingNote) return;
+    const trimmed = reviewNote.trim();
+    if (!trimmed) {
+      setOperationStatus({ success: false, message: '请先填写处理说明' });
+      setTimeout(() => setOperationStatus(null), 3000);
+      return;
+    }
+    setSavingNote(true);
     try {
-      await updateSubmissionReviewNote(selectedItem.id, mode, reviewNote);
-      setSelectedItem({ ...selectedItem, reviewNote: reviewNote.trim() || null });
+      await updateSubmissionReviewNote(selectedItem.id, mode, trimmed);
+      setSelectedItem({ ...selectedItem, reviewNote: trimmed });
+      setReviewNote(trimmed);
       setOperationStatus({ success: true, message: '处理说明已保存' });
-      loadData();
-    } catch {
-      setOperationStatus({ success: false, message: '保存失败' });
+      loadData(true);
+    } catch (error) {
+      setOperationStatus({ success: false, message: error instanceof Error ? error.message : '保存失败' });
+    } finally {
+      setSavingNote(false);
     }
     setTimeout(() => setOperationStatus(null), 3000);
   };
@@ -229,14 +251,10 @@ export default function AdminSubmissionsPage() {
   return (
     <div className="space-y-6">
       {/* 操作状态提示 */}
-      {operationStatus && (
-        <div className={`fixed left-4 right-4 top-16 z-50 flex items-center gap-2 rounded-lg px-4 py-2 shadow-lg sm:left-auto sm:right-8 sm:top-20 ${
-          operationStatus.success ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
-        }`}>
-          {operationStatus.success ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
-          {operationStatus.message}
-        </div>
-      )}
+      <AdminToast
+        toast={operationStatus ? { message: operationStatus.message, type: operationStatus.success ? 'success' : 'error' } : null}
+        onClose={() => setOperationStatus(null)}
+      />
 
       {/* 标题区域 */}
       <div>
@@ -293,10 +311,11 @@ export default function AdminSubmissionsPage() {
           </AdminSelect>
           <Button
             variant="outline"
-            onClick={loadData}
-            className="flex items-center gap-1"
+            onClick={() => loadData(true)}
+            disabled={isRefreshing}
+            className="flex items-center gap-1.5 transition-all active:scale-95"
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin text-[#e52129]' : ''}`} />
             刷新
           </Button>
         </div>
@@ -599,7 +618,9 @@ export default function AdminSubmissionsPage() {
                   />
                   <div className="mt-2 flex items-center justify-between text-xs text-slate-400">
                     <span>{selectedItem.reviewedAt ? `最近审核：${formatDate(selectedItem.reviewedAt)}` : '尚未审核'}</span>
-                    <Button size="sm" variant="outline" onClick={handleSaveNote}>保存说明</Button>
+                    <Button size="sm" variant="outline" onClick={handleSaveNote} disabled={savingNote}>
+                      {savingNote ? '保存中...' : '保存说明'}
+                    </Button>
                   </div>
                 </DetailField>
               </div>
@@ -613,6 +634,14 @@ export default function AdminSubmissionsPage() {
                       >
                         <Plus className="mr-2 h-4 w-4" />
                         一键转为工具
+                      </Link>
+                    </Button>
+                    <Button variant="outline" asChild>
+                      <Link
+                        href={`/ibackend/links?create=1&name=${encodeURIComponent((selectedItem as ToolSubmission).name)}&url=${encodeURIComponent((selectedItem as ToolSubmission).url)}&desc=${encodeURIComponent((selectedItem as ToolSubmission).description.slice(0, 120))}`}
+                      >
+                        <Link2 className="mr-2 h-4 w-4" />
+                        一键转为导航
                       </Link>
                     </Button>
                     <Button variant="outline" asChild>

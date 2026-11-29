@@ -16,7 +16,7 @@ export function HourlyChart({ data }: HourlyChartProps) {
   
   if (!hasData) {
     return (
-      <div className="h-24 flex items-center justify-center text-slate-400 text-sm">
+      <div className="h-[120px] flex items-center justify-center text-slate-400 text-sm">
         暂无时段数据
       </div>
     )
