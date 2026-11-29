@@ -145,36 +145,108 @@ function resolveAuthErrorType(error: Error): string {
   return 'AuthError';
 }
 
-function getSafeAuthErrorDetail(error: Error) {
-  const cause = error.cause && typeof error.cause === 'object'
-    ? error.cause as { err?: unknown; provider?: unknown; code?: unknown }
-    : null;
-  const nestedError = cause?.err instanceof Error ? cause.err : null;
-  const nestedCause = nestedError?.cause && typeof nestedError.cause === 'object'
-    ? nestedError.cause as { code?: unknown; errno?: unknown; syscall?: unknown }
-    : null;
+function extractCauseNode(input: unknown): {
+  name?: string;
+  code?: string;
+  syscall?: string;
+  message?: string;
+  provider?: string;
+  next?: unknown;
+} | null {
+  if (!input || typeof input !== 'object') return null;
+  const obj = input as Record<string, unknown>;
+  const provider = typeof obj.provider === 'string' ? obj.provider : undefined;
+  const code =
+    typeof obj.code === 'string'
+      ? obj.code
+      : typeof obj.errno === 'string'
+        ? obj.errno
+        : undefined;
+  const syscall = typeof obj.syscall === 'string' ? obj.syscall : undefined;
 
+  if (input instanceof Error) {
+    const cleanName = input.name && input.name.length > 2 ? input.name : undefined;
+    const message = input.message ? sanitizeErrorText(input.message) : undefined;
+    return {
+      name: cleanName,
+      code,
+      syscall,
+      message,
+      provider,
+      next: (input as Error & { cause?: unknown }).cause,
+    };
+  }
+
+  // Auth.js 常把真实错误包在 cause.err 中
+  if (obj.err) {
+    const inner = extractCauseNode(obj.err);
+    if (inner) {
+      return {
+        ...inner,
+        provider: provider ?? inner.provider,
+        code: code ?? inner.code,
+        syscall: syscall ?? inner.syscall,
+      };
+    }
+  }
+
+  const message = typeof obj.message === 'string' ? sanitizeErrorText(obj.message) : undefined;
+  if (!code && !syscall && !message && !provider) return null;
+  return { code, syscall, message, provider, next: obj.cause };
+}
+
+function getSafeAuthErrorDetail(error: Error) {
   const type = resolveAuthErrorType(error);
   const message = error.message ? sanitizeErrorText(error.message) : undefined;
-  const causeMessage = nestedError?.message ? sanitizeErrorText(nestedError.message) : undefined;
-  const code =
-    typeof nestedCause?.code === 'string'
-      ? nestedCause.code
-      : typeof cause?.code === 'string'
-        ? cause.code
-        : undefined;
 
-  return JSON.stringify(
-    {
-      type,
-      provider: typeof cause?.provider === 'string' ? cause.provider : undefined,
-      code,
-      message,
-      causeMessage: causeMessage && causeMessage !== message ? causeMessage : undefined,
-    },
-    null,
-    2
-  );
+  const causeChain: Array<{ name?: string; code?: string; syscall?: string; message?: string }> = [];
+  let provider: string | undefined;
+  let primaryCode: string | undefined =
+    typeof (error as Error & { code?: unknown }).code === 'string'
+      ? ((error as Error & { code?: string }).code)
+      : undefined;
+
+  let cursor: unknown = (error as Error & { cause?: unknown }).cause;
+  const seen = new Set<unknown>();
+  for (let depth = 0; depth < 3 && cursor && !seen.has(cursor); depth++) {
+    seen.add(cursor);
+    const node = extractCauseNode(cursor);
+    if (!node) break;
+    if (!provider && node.provider) provider = node.provider;
+    if (!primaryCode && node.code) primaryCode = node.code;
+    if (node.message || node.code || node.name) {
+      causeChain.push({
+        ...(node.name ? { name: node.name } : {}),
+        ...(node.code ? { code: node.code } : {}),
+        ...(node.syscall ? { syscall: node.syscall } : {}),
+        ...(node.message && node.message !== message ? { message: node.message } : {}),
+      });
+    }
+    cursor = node.next;
+  }
+
+  // 兜底从消息文本中推断 provider（例如 GitHub/Gitee 自定义 fetch 报错）
+  if (!provider) {
+    const combined = `${message || ''} ${causeChain.map((c) => c.message || '').join(' ')}`.toLowerCase();
+    if (combined.includes('github')) provider = 'github';
+    else if (combined.includes('gitee')) provider = 'gitee';
+  }
+
+  return {
+    type,
+    provider,
+    detail: JSON.stringify(
+      {
+        type,
+        ...(provider ? { provider } : {}),
+        ...(primaryCode ? { code: primaryCode } : {}),
+        ...(message ? { message } : {}),
+        ...(causeChain.length > 0 ? { causeChain } : {}),
+      },
+      null,
+      2
+    ),
+  };
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -200,17 +272,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       // PM2 保留完整服务端错误，后台面板仅记录脱敏后的诊断字段。
       console.error('[auth][error]', error);
       recordFailed();
-      const authType = resolveAuthErrorType(error);
-      const cause = error.cause && typeof error.cause === 'object'
-        ? error.cause as { provider?: unknown }
-        : null;
-      const providerTag = typeof cause?.provider === 'string' ? ` (${cause.provider})` : '';
+      const { type, provider, detail } = getSafeAuthErrorDetail(error);
+      const providerTag = provider ? ` (${provider})` : '';
       void recordApiError({
-        message: `Auth.js ${authType}${providerTag}`,
+        message: `Auth.js ${type}${providerTag}`,
         status: 500,
-        path: '/api/auth',
+        path: provider ? `/api/auth/${provider}` : '/api/auth',
         method: 'AUTH',
-        detail: getSafeAuthErrorDetail(error),
+        detail,
       });
     },
   },

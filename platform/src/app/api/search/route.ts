@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { withMetrics } from '@/app/actions/withMetrics';
 
 export const dynamic = 'force-dynamic';
 
@@ -123,4 +124,5 @@ const handler = async function GET() {
   }
 };
 
-export { handler as GET };
+const trackedGet = withMetrics(handler);
+export { trackedGet as GET };

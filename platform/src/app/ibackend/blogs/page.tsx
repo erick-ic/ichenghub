@@ -50,74 +50,89 @@ interface BlogPostCardProps {
 }
 
 const BlogPostCard = memo(({ blog, index, canDrag, isDragOver, onDragStart, onDragOver, onDragEnd, onEdit, onDelete, onExport }: BlogPostCardProps) => {
+  const rank = blog.sortOrder > 0 ? blog.sortOrder : index + 1;
+  const isPublished = blog.status === 1;
   return (
     <Card
       key={blog.id}
-      className={`${canDrag ? 'cursor-move' : ''} transition-all ${isDragOver ? 'ring-2 ring-primary' : ''}`}
+      className={`${canDrag ? 'sm:cursor-move' : ''} rounded-2xl border-white/90 bg-white/90 shadow-sm transition-all ${isDragOver ? 'ring-2 ring-primary' : ''}`}
       draggable={canDrag}
       onDragStart={canDrag ? onDragStart : undefined}
       onDragOver={canDrag ? onDragOver : undefined}
       onDragEnd={canDrag ? onDragEnd : undefined}
     >
-      <CardHeader>
+      <CardHeader className="p-4 pb-2.5 sm:p-6 sm:pb-3">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            {canDrag && <GripVertical className="h-5 w-5 text-gray-400 cursor-grab" />}
-            <div className="min-w-0">
-              <Badge variant="outline" className="mr-2 font-mono">
-                #{blog.sortOrder > 0 ? blog.sortOrder : index + 1}
-              </Badge>
-              <CardTitle className="inline break-words text-lg sm:text-xl">{blog.titleZh}</CardTitle>
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+            {canDrag && (
+              <GripVertical className="mt-1 hidden h-5 w-5 shrink-0 cursor-grab text-slate-300 transition-colors hover:text-slate-500 sm:block" />
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-600 tabular-nums">
+                  #{rank}
+                </span>
+                {blog.categoryZh && (
+                  <span className="inline-flex items-center rounded-full bg-slate-100/90 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+                    {blog.categoryZh}
+                    {blog.categoryEn && blog.categoryEn !== blog.categoryZh ? ` · ${blog.categoryEn}` : ''}
+                  </span>
+                )}
+              </div>
+              <CardTitle className="break-words text-[15px] font-semibold leading-snug text-slate-900 sm:text-lg">
+                {blog.titleZh}
+              </CardTitle>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <Badge variant={blog.status === 1 ? 'default' : 'secondary'} className="whitespace-nowrap">
-              {blog.status === 1 ? '已发布' : '草稿'}
-            </Badge>
-          </div>
+          <span
+            className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${
+              isPublished
+                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70'
+                : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/70'
+            }`}
+          >
+            {isPublished ? '已发布' : '草稿'}
+          </span>
         </div>
       </CardHeader>
-      <CardContent>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 space-y-2">
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              <span className="font-medium">分类：</span>
-              {blog.categoryZh} / {blog.categoryEn}
-            </p>
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              <span className="font-medium">摘要：</span>
-              {blog.excerptZh}
-            </p>
-            <p className="text-xs text-gray-500 dark:text-gray-500">
-              创建时间：{new Date(blog.createdAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })}
+      <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+        <div className="flex flex-col gap-3.5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0 space-y-2 sm:pl-7">
+            {blog.excerptZh && (
+              <p className="line-clamp-2 text-xs leading-relaxed text-slate-500 sm:text-sm">
+                {blog.excerptZh}
+              </p>
+            )}
+            <p className="text-[11px] text-slate-400 tabular-nums">
+              创建于 {new Date(blog.createdAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2 sm:shrink-0">
+          <div className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 sm:flex sm:shrink-0 sm:border-0 sm:pt-0">
             <Button
               variant="outline"
               size="sm"
               onClick={onExport}
-              className="flex items-center gap-1"
+              className="h-9 justify-center gap-1.5 text-xs sm:h-8"
             >
-              <Download className="h-4 w-4" />
+              <Download className="h-3.5 w-3.5" />
               导出
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={onEdit}
-              className="flex items-center gap-1"
+              className="h-9 justify-center gap-1.5 text-xs sm:h-8"
             >
-              <Edit className="h-4 w-4" />
+              <Edit className="h-3.5 w-3.5" />
               编辑
             </Button>
             <Button
-              variant="destructive"
+              variant="outline"
               size="sm"
               onClick={onDelete}
-              className="flex items-center gap-1"
+              className="h-9 justify-center gap-1.5 border-red-200 text-xs text-red-600 hover:bg-red-50 hover:text-red-700 sm:h-8"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-3.5 w-3.5" />
               删除
             </Button>
           </div>
@@ -333,7 +348,7 @@ function BlogsPageContent() {
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="relative w-full sm:w-80">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <Input
             type="text"
             placeholder="搜索博客文章..."

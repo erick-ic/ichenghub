@@ -35,8 +35,8 @@ export function PromptExportButton() {
   }
 
   return (
-    <div className="flex flex-col items-start gap-1">
-      <Button type="button" variant="outline" onClick={handleExport} disabled={exporting}
+    <div className="flex w-full flex-col items-start gap-1 sm:w-auto">
+      <Button type="button" variant="outline" onClick={handleExport} disabled={exporting} className="w-full sm:w-auto"
         title="导出全部提示词为 JSON，包含完整正文和图片链接，不受搜索条件影响">
         {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
         {exporting ? '正在导出…' : '导出全部'}

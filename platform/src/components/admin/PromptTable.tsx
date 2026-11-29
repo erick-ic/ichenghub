@@ -221,11 +221,12 @@ export function PromptTable({ prompts }: PromptTableProps) {
             <option value="0">已关闭</option>
           </AdminSelect>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
           <PromptExportButton />
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
           <DialogTrigger asChild>
-            <Button 
+            <Button
+              className="w-full sm:w-auto"
               onClick={() => {
                 setEditingPrompt(null)
                 setIsFormOpen(true)
@@ -308,7 +309,7 @@ export function PromptTable({ prompts }: PromptTableProps) {
         />
       </div>
 
-      <div className="rounded-md border bg-white overflow-x-auto">
+      <div className="overflow-x-auto max-sm:border-0 max-sm:bg-transparent sm:rounded-xl sm:border sm:bg-white">
         <Table className="admin-card-table admin-prompts-table w-full md:min-w-0">
           <TableHeader>
             <TableRow className="hover:bg-slate-50">

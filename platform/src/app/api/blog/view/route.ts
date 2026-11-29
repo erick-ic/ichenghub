@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import { incrementCounter } from '@/lib/counter';
+import { withMetrics } from '@/app/actions/withMetrics';
 import { auth } from '../../../../../auth';
 
 export const dynamic = 'force-dynamic';
@@ -9,7 +10,7 @@ export const dynamic = 'force-dynamic';
 // 同一用户（登录按 userId / 游客按 ipHash）对同一博客 60 秒内只计一次
 const VIEW_WINDOW = 60_000;
 
-export async function POST(req: NextRequest) {
+async function handlePost(req: NextRequest) {
   try {
     const { id } = await req.json();
     if (!id || typeof id !== 'string') {
@@ -91,3 +92,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, error: 'Database error' }, { status: 500 });
   }
 }
+
+export const POST = withMetrics(handlePost);

@@ -23,11 +23,14 @@ import { useEscapeKey } from '@/hooks/useEscapeKey';
 
 interface ErrorLog {
   ts: string;
+  firstTs?: string;
+  count?: number;
   message: string;
   status: number;
   path: string;
   method: string;
   detail: string;
+  durationMs?: number;
 }
 
 type LogFilter = 'ALL' | '5XX' | '4XX' | 'AUTH';
@@ -58,8 +61,10 @@ function formatDetail(detail: string): string {
 
 function formatEntryForCopy(e: ErrorLog): string {
   const timeStr = formatBeijingDateTime(e.ts);
+  const repeatTag = e.count && e.count > 1 ? ` (×${e.count})` : '';
+  const latencyTag = typeof e.durationMs === 'number' ? ` [${e.durationMs}ms]` : '';
   const prettyDetail = e.detail ? formatDetail(e.detail) : '';
-  return `[${timeStr} UTC+8] ${e.method || '-'} ${e.path || '-'} ${e.status || '-'} — ${e.message}${prettyDetail ? '\n' + prettyDetail : ''}`;
+  return `[${timeStr} UTC+8] ${e.method || '-'} ${e.path || '-'} ${e.status || '-'}${latencyTag}${repeatTag} — ${e.message}${prettyDetail ? '\n' + prettyDetail : ''}`;
 }
 
 export function SystemStatusCard({
@@ -383,7 +388,7 @@ export function SystemStatusCard({
             <div className="flex min-h-[220px] flex-col items-center justify-center p-12 text-center text-slate-400">
               <div className="mb-3 text-4xl">✨</div>
               <div className="font-medium text-slate-700">最近暂无错误日志明细</div>
-              <div className="mt-1 text-xs text-slate-400">状态卡仅统计当前 24 小时周期</div>
+              <div className="mt-1 text-xs text-slate-400">错误明细保留近 7 天，状态计数按 24 小时滚动</div>
             </div>
           ) : filteredErrors.length === 0 ? (
             <div className="p-14 text-center text-sm text-slate-400">
@@ -431,6 +436,19 @@ export function SystemStatusCard({
                             {e.status}
                           </span>
                         ) : null}
+                        {typeof e.durationMs === 'number' && (
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500 tabular-nums">
+                            {e.durationMs}ms
+                          </span>
+                        )}
+                        {e.count && e.count > 1 && (
+                          <span
+                            className="rounded-full bg-red-100/80 px-1.5 py-0.5 text-[10px] font-semibold text-[#e52129] tabular-nums"
+                            title={e.firstTs ? `首次触发于 ${formatBeijingDateTime(e.firstTs)}` : `已连续触发 ${e.count} 次`}
+                          >
+                            ×{e.count}
+                          </span>
+                        )}
                       </div>
                       <div className="flex items-center gap-2">
                         <button
@@ -487,7 +505,7 @@ export function SystemStatusCard({
         {/* 底部固定说明 */}
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-white px-5 py-3 text-xs text-slate-400 sm:px-6">
           <span>
-            自动保留最近 50 条（北京时间 UTC+8）
+            保留近 7 天最多 50 条（10 分钟内相同报错自动聚合 · UTC+8）
             {errors.length > 0 && ` · 当前显示 ${filteredErrors.length} / ${errors.length} 条`}
           </span>
           <span>点击「详情」查看格式化诊断信息或堆栈</span>

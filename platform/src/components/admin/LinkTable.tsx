@@ -236,7 +236,7 @@ export function LinkTable({ links }: LinkTableProps) {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex flex-1 flex-wrap items-center gap-3">
           <div className="relative w-full sm:w-72">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input
               placeholder="搜索链接..."
               defaultValue={searchParams.get('q') || ''}
@@ -416,7 +416,7 @@ export function LinkTable({ links }: LinkTableProps) {
 
       </div>
 
-      <div className="rounded-md border bg-white overflow-x-auto">
+      <div className="overflow-x-auto max-sm:border-0 max-sm:bg-transparent sm:rounded-xl sm:border sm:bg-white">
         <Table className="admin-card-table admin-links-table w-full md:min-w-0">
           <TableHeader>
             <TableRow className="hover:bg-slate-50">

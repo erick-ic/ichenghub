@@ -23,7 +23,6 @@ import { Separator } from "@/components/ui/separator"
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog"
@@ -208,38 +207,45 @@ export default function AdminLayout({
         </div>
       )}
 
-      <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-semibold">确认退出</DialogTitle>
-            <DialogDescription className="text-slate-500">
-              确定要退出后台管理系统吗？退出后将返回网站首页。
+      <Dialog open={isConfirmOpen} onOpenChange={(next) => { if (!isLoading) setIsConfirmOpen(next) }}>
+        <DialogContent className="sm:max-w-[400px]">
+          <div className="flex flex-col items-center px-2 pb-2 pt-2 text-center">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-[#e52129] ring-4 ring-red-50/70">
+              <LogOut className="h-5 w-5" />
+            </div>
+            <DialogTitle className="text-lg font-semibold text-slate-900">
+              确认退出登录
+            </DialogTitle>
+            <DialogDescription className="mt-2.5 max-w-[300px] text-sm leading-relaxed text-slate-500">
+              退出后将结束当前管理员会话并返回网站首页，下次进入后台需重新验证。
             </DialogDescription>
-          </DialogHeader>
-          <div className="flex gap-4 mt-6">
-            <Button
-              variant="outline"
-              onClick={() => setIsConfirmOpen(false)}
-              disabled={isLoading}
-              className="flex-1 px-6 py-2.5 text-sm font-medium border-slate-300 text-slate-700 hover:bg-slate-50"
-            >
-              取消
-            </Button>
-            <Button
-              onClick={handleLogout}
-              variant="destructive"
-              className="flex-1"
-              disabled={isLoading}
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  退出中...
-                </>
-              ) : (
-                '确认'
-              )}
-            </Button>
+            <div className="mt-7 flex w-full items-center justify-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsConfirmOpen(false)}
+                disabled={isLoading}
+                className="flex-1 border-slate-200 text-slate-700 hover:bg-slate-50 sm:flex-none sm:min-w-[116px]"
+              >
+                取消
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={handleLogout}
+                disabled={isLoading}
+                className="flex-1 bg-[#e52129] text-white hover:bg-[#c81c23] sm:flex-none sm:min-w-[116px]"
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                    退出中...
+                  </>
+                ) : (
+                  '确认退出'
+                )}
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

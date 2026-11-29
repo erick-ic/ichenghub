@@ -368,57 +368,77 @@ export default async function AdminDashboard() {
             <CardTitle className="text-lg">快捷操作</CardTitle>
             <CardDescription>直达高频发布与管理流程</CardDescription>
           </CardHeader>
-          <CardContent className="grid flex-1 grid-cols-2 gap-2.5 pt-0">
+          <CardContent className="grid flex-1 grid-cols-2 gap-3 pt-0">
             <Link
               href="/ibackend/tools?create=1"
-              className="group flex flex-col justify-between gap-2.5 rounded-xl border border-slate-100 bg-slate-50/60 p-3.5 transition-all hover:-translate-y-0.5 hover:border-red-200 hover:bg-white hover:shadow-md"
+              className="group flex flex-col justify-between gap-3 rounded-xl border border-slate-100 bg-gradient-to-br from-white via-slate-50/60 to-red-50/40 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-red-200 hover:bg-white hover:shadow-md"
             >
               <div className="flex items-center justify-between">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-[#e52129]">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-50 text-[#e52129] ring-1 ring-red-100/80 transition-transform duration-200 group-hover:scale-105">
                   <Wrench className="h-4 w-4" />
                 </span>
-                <Plus className="h-3.5 w-3.5 text-slate-300 transition-colors group-hover:text-[#e52129]" />
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/80 text-slate-400 ring-1 ring-slate-200/70 transition-colors group-hover:bg-red-50 group-hover:text-[#e52129] group-hover:ring-red-200">
+                  <Plus className="h-3.5 w-3.5" />
+                </span>
               </div>
-              <span className="text-sm font-medium text-slate-800">添加工具</span>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-slate-900">添加工具</div>
+                <p className="mt-1 truncate text-xs text-slate-500">收录 AI 工具与产品</p>
+              </div>
             </Link>
 
             <Link
               href="/ibackend/links"
-              className="group flex flex-col justify-between gap-2.5 rounded-xl border border-slate-100 bg-slate-50/60 p-3.5 transition-all hover:-translate-y-0.5 hover:border-blue-200 hover:bg-white hover:shadow-md"
+              className="group flex flex-col justify-between gap-3 rounded-xl border border-slate-100 bg-gradient-to-br from-white via-slate-50/60 to-blue-50/40 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:bg-white hover:shadow-md"
             >
               <div className="flex items-center justify-between">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100/80 transition-transform duration-200 group-hover:scale-105">
                   <Link2 className="h-4 w-4" />
                 </span>
-                <Plus className="h-3.5 w-3.5 text-slate-300 transition-colors group-hover:text-blue-600" />
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/80 text-slate-400 ring-1 ring-slate-200/70 transition-colors group-hover:bg-blue-50 group-hover:text-blue-600 group-hover:ring-blue-200">
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </span>
               </div>
-              <span className="text-sm font-medium text-slate-800">管理导航</span>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-slate-900">管理导航</div>
+                <p className="mt-1 truncate text-xs text-slate-500">维护常用站点与分类</p>
+              </div>
             </Link>
 
             <Link
               href="/ibackend/prompts?create=1"
-              className="group flex flex-col justify-between gap-2.5 rounded-xl border border-slate-100 bg-slate-50/60 p-3.5 transition-all hover:-translate-y-0.5 hover:border-amber-200 hover:bg-white hover:shadow-md"
+              className="group flex flex-col justify-between gap-3 rounded-xl border border-slate-100 bg-gradient-to-br from-white via-slate-50/60 to-amber-50/40 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-200 hover:bg-white hover:shadow-md"
             >
               <div className="flex items-center justify-between">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-100/80 transition-transform duration-200 group-hover:scale-105">
                   <Lightbulb className="h-4 w-4" />
                 </span>
-                <Plus className="h-3.5 w-3.5 text-slate-300 transition-colors group-hover:text-amber-600" />
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/80 text-slate-400 ring-1 ring-slate-200/70 transition-colors group-hover:bg-amber-50 group-hover:text-amber-600 group-hover:ring-amber-200">
+                  <Plus className="h-3.5 w-3.5" />
+                </span>
               </div>
-              <span className="text-sm font-medium text-slate-800">发布提示词</span>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-slate-900">发布提示词</div>
+                <p className="mt-1 truncate text-xs text-slate-500">新增模板与效果示例</p>
+              </div>
             </Link>
 
             <Link
               href="/ibackend/blogs?create=1"
-              className="group flex flex-col justify-between gap-2.5 rounded-xl border border-slate-100 bg-slate-50/60 p-3.5 transition-all hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-white hover:shadow-md"
+              className="group flex flex-col justify-between gap-3 rounded-xl border border-slate-100 bg-gradient-to-br from-white via-slate-50/60 to-emerald-50/40 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-white hover:shadow-md"
             >
               <div className="flex items-center justify-between">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100/80 transition-transform duration-200 group-hover:scale-105">
                   <BookOpen className="h-4 w-4" />
                 </span>
-                <Plus className="h-3.5 w-3.5 text-slate-300 transition-colors group-hover:text-emerald-600" />
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/80 text-slate-400 ring-1 ring-slate-200/70 transition-colors group-hover:bg-emerald-50 group-hover:text-emerald-600 group-hover:ring-emerald-200">
+                  <Plus className="h-3.5 w-3.5" />
+                </span>
               </div>
-              <span className="text-sm font-medium text-slate-800">创作文章</span>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-slate-900">创作文章</div>
+                <p className="mt-1 truncate text-xs text-slate-500">撰写双语博客内容</p>
+              </div>
             </Link>
           </CardContent>
         </Card>
