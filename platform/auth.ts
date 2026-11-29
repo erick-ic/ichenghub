@@ -3,12 +3,12 @@ import GitHub from 'next-auth/providers/github';
 import type { OAuthConfig, OAuthUserConfig } from 'next-auth/providers';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 import prisma from '@/lib/prisma';
-import { createResilientFetch } from '@/lib/oauth-fetch';
+import { createGitHubOAuthFetch } from '@/lib/oauth-fetch';
 import { recordApiError, recordFailed } from '@/app/actions/metricsActions';
 
-// GitHub 在国内网络下会间歇性超时；token 交换与用户资料请求统一走带重试的 fetch，
+// GitHub 在国内网络下会间歇性超时；token 交换与用户资料请求统一走带重试与可选反代的 fetch，
 // 避免单次网络抖动直接变成一次登录失败。
-const githubFetch = createResilientFetch({ timeoutMs: 10_000, attempts: 2 });
+const githubFetch = createGitHubOAuthFetch({ timeoutMs: 10_000, attempts: 2 });
 
 interface GiteeProfile {
   id: number;
@@ -97,8 +97,11 @@ function GitHubResilient() {
           'User-Agent': 'authjs',
           Accept: 'application/vnd.github+json',
         };
-        const profile = await githubFetch('https://api.github.com/user', { headers })
-          .then((response) => response.json());
+        const profileResponse = await githubFetch('https://api.github.com/user', { headers });
+        if (!profileResponse.ok) {
+          throw new Error(`GitHub user profile request failed: ${profileResponse.status}`);
+        }
+        const profile = await profileResponse.json();
 
         // 没有公开邮箱时再查一次已验证邮箱列表
         if (!profile.email) {

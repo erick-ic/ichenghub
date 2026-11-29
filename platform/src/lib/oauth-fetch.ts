@@ -37,12 +37,43 @@ function isRetryableNetworkError(error: unknown, method: string): boolean {
   return false
 }
 
+export interface GitHubOAuthProxyConfig {
+  baseUrl: string
+  secret: string | null
+}
+
+const GITHUB_PROXY_ALLOWED_TARGETS = new Set([
+  'https://github.com/login/oauth/access_token',
+  'https://api.github.com/user',
+  'https://api.github.com/user/emails',
+])
+
+export function getGitHubOAuthProxyConfig(): GitHubOAuthProxyConfig | null {
+  const rawBase = process.env.GITHUB_OAUTH_PROXY_BASE?.trim()
+  if (!rawBase) return null
+
+  const baseUrl = rawBase.replace(/\/+$/, '')
+  const secret = process.env.GITHUB_OAUTH_PROXY_SECRET?.trim() || null
+  return { baseUrl, secret }
+}
+
+export function rewriteGitHubOAuthUrl(rawUrl: string, proxyBase: string): string {
+  try {
+    const parsed = new URL(rawUrl)
+    const canonical = `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}`
+    if (!GITHUB_PROXY_ALLOWED_TARGETS.has(canonical)) return rawUrl
+    return `${proxyBase}${parsed.pathname}${parsed.search}`
+  } catch {
+    return rawUrl
+  }
+}
+
 export function createResilientFetch({
   timeoutMs = 10_000,
   attempts = 2,
 }: ResilientFetchOptions = {}): typeof fetch {
   return async (input, init) => {
-    const method = (init?.method ?? 'GET').toUpperCase()
+    const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
     let lastError: unknown
 
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
@@ -70,5 +101,37 @@ export function createResilientFetch({
     }
 
     throw lastError
+  }
+}
+
+// 为 GitHub OAuth 请求增加可选的反代路由（如 Cloudflare Workers 自定义域名）。
+// 未配置 GITHUB_OAUTH_PROXY_BASE 时自动回退为直连 GitHub。
+export function createGitHubOAuthFetch(options: ResilientFetchOptions = {}): typeof fetch {
+  const baseFetch = createResilientFetch(options)
+
+  return async (input, init) => {
+    const proxy = getGitHubOAuthProxyConfig()
+    if (!proxy) return baseFetch(input, init)
+
+    const rawUrl = typeof input === 'string'
+      ? input
+      : input instanceof URL
+        ? input.toString()
+        : input.url
+    const rewrittenUrl = rewriteGitHubOAuthUrl(rawUrl, proxy.baseUrl)
+    if (rewrittenUrl === rawUrl) return baseFetch(input, init)
+
+    const headers = new Headers(input instanceof Request ? input.headers : undefined)
+    if (init?.headers) {
+      new Headers(init.headers).forEach((value, key) => {
+        headers.set(key, value)
+      })
+    }
+    if (proxy.secret) {
+      headers.set('X-Proxy-Secret', proxy.secret)
+    }
+
+    const nextInput = input instanceof Request ? new Request(rewrittenUrl, input) : rewrittenUrl
+    return baseFetch(nextInput, { ...init, headers })
   }
 }

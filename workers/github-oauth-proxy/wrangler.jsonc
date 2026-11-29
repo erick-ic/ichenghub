@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ichenghub-github-oauth-proxy",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-29",
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    }
+  },
+  "routes": [
+    { "pattern": "gh-oauth.ichenghub.cn", "custom_domain": true }
+  ]
+}

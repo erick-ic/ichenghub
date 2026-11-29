@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { recordApiError, recordFailed, recordSuccess } from '@/app/actions/metricsActions';
-import { createResilientFetch } from '@/lib/oauth-fetch';
+import { createResilientFetch, getGitHubOAuthProxyConfig } from '@/lib/oauth-fetch';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,17 +13,31 @@ const githubCheck = createResilientFetch({ timeoutMs: 4000, attempts: 2 });
 // OAuth 跳转前的轻量可用性检查。GitHub 不可达时让用户留在站内，
 // 避免浏览器进入一个无法结束的外部导航；不返回上游错误细节。
 export async function GET() {
+  const proxy = getGitHubOAuthProxyConfig();
+  const targetUrl = proxy ? `${proxy.baseUrl}/health` : GITHUB_OAUTH_ORIGIN;
+  const headers: Record<string, string> = {};
+  if (proxy?.secret) {
+    headers['X-Proxy-Secret'] = proxy.secret;
+  }
+
   try {
-    const response = await githubCheck(GITHUB_OAUTH_ORIGIN, {
+    const response = await githubCheck(targetUrl, {
       method: 'HEAD',
       cache: 'no-store',
+      headers,
     });
+
+    // 走反代时要求反代返回 2xx（同时验证密钥与 Worker -> GitHub 链路）；
+    // 直连 GitHub 时能收到任意 HTTP 响应即说明网络链路可用。
+    const available = proxy ? response.ok : response.status > 0;
+    if (!available) {
+      throw new Error(`GitHub OAuth preflight returned ${response.status}`);
+    }
 
     recordSuccess();
 
-    // 能收到 GitHub 的任意 HTTP 响应就说明网络链路可用。
     return NextResponse.json(
-      { available: response.status > 0 },
+      { available: true },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (error) {
