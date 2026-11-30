@@ -30,6 +30,7 @@ export default function RootLayout({
     <html lang="zh" suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="baidu-site-verification" content="codeva-SFYYbM9C56" />
         <script
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
