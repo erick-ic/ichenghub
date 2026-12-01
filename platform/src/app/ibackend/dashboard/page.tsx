@@ -426,7 +426,35 @@ async function getAnalyticsData(range: DashboardRange) {
     count,
   }))
 
-  const recentActivity = logs.slice(0, 5).map((log) => {
+  const recentLogs = logs.slice(0, 5)
+  const recentToolSubmissionIds = recentLogs
+    .filter((log) => log.resourceType === 'SUBMISSION' && log.actionType === 'SUBMIT_TOOL' && log.resourceId)
+    .map((log) => log.resourceId as string)
+  const recentDemandIds = recentLogs
+    .filter((log) => log.resourceType === 'SUBMISSION' && log.actionType === 'SUBMIT_DEMAND' && log.resourceId)
+    .map((log) => log.resourceId as string)
+
+  const [recentToolSubmissions, recentDemands] = await Promise.all([
+    recentToolSubmissionIds.length > 0
+      ? prisma.toolSubmission.findMany({
+          where: { id: { in: recentToolSubmissionIds } },
+          select: { id: true, name: true },
+        })
+      : Promise.resolve([]),
+    recentDemandIds.length > 0
+      ? prisma.toolDemand.findMany({
+          where: { id: { in: recentDemandIds } },
+          select: { id: true, title: true },
+        })
+      : Promise.resolve([]),
+  ])
+
+  const submissionNameMap = new Map<string, string>([
+    ...recentToolSubmissions.map((item): [string, string] => [item.id, item.name]),
+    ...recentDemands.map((item): [string, string] => [item.id, item.title]),
+  ])
+
+  const recentActivity = recentLogs.map((log) => {
     let resourceName = 'Unknown'
     if (log.resourceType === 'TOOL') {
       resourceName = (log.resourceId && toolMap.get(log.resourceId)) || resolveStaticToolName(log.path)
@@ -436,6 +464,10 @@ async function getAnalyticsData(range: DashboardRange) {
       resourceName = blogMap.get(log.resourceId || '') || 'Unknown Blog'
     } else if (log.resourceType === 'LINK') {
       resourceName = linkMap.get(log.resourceId || '') || 'Unknown Link'
+    } else if (log.resourceType === 'SUBMISSION') {
+      resourceName =
+        (log.resourceId && submissionNameMap.get(log.resourceId)) ||
+        (log.actionType === 'SUBMIT_DEMAND' ? '功能许愿' : '工具推荐')
     } else if (log.resourceType === 'PAGE') {
       resourceName = log.path || 'Unknown Page'
     }

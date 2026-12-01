@@ -44,6 +44,10 @@ const RESOURCE_ACTION_LABELS: Record<string, Record<string, string>> = {
     VIEW: '访问页面',
     CLICK: '点击页面内容',
   },
+  SUBMISSION: {
+    SUBMIT_TOOL: '提交工具推荐',
+    SUBMIT_DEMAND: '提交功能许愿',
+  },
 }
 
 const GENERIC_ACTION_LABELS: Record<string, string> = {

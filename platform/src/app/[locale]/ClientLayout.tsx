@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Check } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer, { EMAIL } from '@/components/layout/Footer';
+import RoutePageViewTracker from '@/components/RoutePageViewTracker';
 import { copyToClipboard } from '@/lib/copyUtils';
 
 interface ClientLayoutProps {
@@ -148,6 +149,7 @@ export default function ClientLayout({ children, locale }: ClientLayoutProps) {
 
   return (
     <div className={`flex min-h-screen flex-col ${isProfilePath ? 'bg-[#f6f6f4]' : 'apple-glass-bg'}`}>
+      <RoutePageViewTracker locale={locale} />
       {!hideChrome && (
         <div className={chromePending ? 'profile-session-pending' : 'contents'}>
           <Navbar locale={locale} isLoggedIn={isLoggedIn} userImage={userImage} />

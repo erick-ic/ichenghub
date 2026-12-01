@@ -1,12 +1,10 @@
 'use server';
 
 import { cookies } from 'next/headers';
-import { headers } from 'next/headers';
-import crypto from 'crypto';
 import prisma from '@/lib/prisma';
-import { getBeijingTodayStart, getBeijingNextMidnight } from '@/lib/time';
+import { getBeijingNextMidnight } from '@/lib/time';
 import { incrementCounter, decrementCounter } from '@/lib/counter';
-import { auth } from '../../../auth';
+import { recordAnalyticsLog } from '@/lib/analytics-server';
 
 export async function toggleLike(promptId: string) {
   if (!promptId) return { success: false, message: '缺少参数' };
@@ -40,7 +38,12 @@ export async function toggleLike(promptId: string) {
 
       // 记录点赞事件（用于后台环比统计），必须 await：action 返回后未完成的异步任务可能被运行时丢弃
       try {
-        await logAnalytics(promptId, 'PROMPT', 'LIKE', '');
+        await recordAnalyticsLog({
+          resourceId: promptId,
+          resourceType: 'PROMPT',
+          actionType: 'LIKE',
+          path: '',
+        });
       } catch (err) {
         console.error('点赞日志记录失败:', err);
       }
@@ -95,110 +98,6 @@ export async function incrementViews(promptId: string, _path: string = '') {
   }
 }
 
-async function getIPHash(): Promise<string> {
-  const headerList = headers();
-  const ip = headerList.get('x-forwarded-for') || headerList.get('x-real-ip') || '127.0.0.1';
-  return hashIP(ip);
-}
-
-function hashIP(ip: string | null | undefined): string {
-  if (!ip) return 'anonymous';
-  return crypto.createHash('sha256').update(ip).digest('hex');
-}
-
-async function checkDuplicateLog(
-  ipHash: string,
-  resourceId: string | null,
-  actionType: string,
-  resourceType: string,
-  logPath: string
-): Promise<boolean> {
-  // 去重窗口以北京自然日 00:00 为界（服务器为 UTC 时本地构造会偏到北京 08:00）
-  const todayStart = getBeijingTodayStart();
-  
-  const query: any = {
-    ipHash,
-    actionType,
-    resourceType,
-    timestamp: { gte: todayStart }
-  };
-  
-  if (resourceId) {
-    query.resourceId = resourceId;
-  } else {
-    query.resourceId = null;
-    // 无 resourceId 时按 path 细分去重，避免不同页面或不同自研工具路由互相吞掉当天统计
-    if (logPath) {
-      query.path = logPath;
-    }
-  }
-
-  const lastRecord = await prisma.analyticsLog.findFirst({
-    where: query
-  });
-
-  return !!lastRecord;
-}
-
-async function logAnalytics(
-  resourceId: string | null,
-  resourceType: string,
-  actionType: string,
-  path: string
-) {
-  try {
-    const ipHash = await getIPHash();
-    const headerList = headers();
-    const userAgent = headerList.get('user-agent') || null;
-
-    // 用户身份只在服务端从会话获取；游客 userId 为 null（继续兼容匿名统计）。
-    // 客户端无法也不允许传入 userId。auth() 失败时按游客处理，不阻断埋点。
-    let userId: string | null = null;
-    try {
-      const session = await auth();
-      userId = session?.user?.id ?? null;
-    } catch (authError) {
-      console.error('Analytics auth resolve failed:', authError);
-    }
-
-    // 未显式传入 path 时，从 referer 提取路径部分
-    let logPath = path;
-    if (!logPath) {
-      const referer = headerList.get('referer');
-      if (referer) {
-        try {
-          logPath = new URL(referer).pathname;
-        } catch {
-          logPath = '';
-        }
-      }
-    }
-
-    const isDuplicate = await checkDuplicateLog(ipHash, resourceId, actionType, resourceType, logPath);
-    if (isDuplicate) {
-      console.log(`Skipped duplicated log: ${actionType} - ${resourceType} - ${resourceId || 'null'}`);
-      return { success: true, skipped: true };
-    }
-
-    await prisma.analyticsLog.create({
-      data: {
-        actionType,
-        resourceType,
-        resourceId,
-        path: logPath,
-        ipHash,
-        userAgent,
-        userId
-      }
-    });
-
-    return { success: true, skipped: false };
-  } catch (error) {
-    console.error('Analytics log failed:', error);
-    throw error;
-  }
-}
-
 export async function trackResourceAction(
   resourceId: string | null,
   resourceType: string,
@@ -206,8 +105,13 @@ export async function trackResourceAction(
   path: string
 ) {
   try {
-    const result = await logAnalytics(resourceId, resourceType, actionType, path);
-    return { success: true, skipped: result?.skipped || false };
+    const result = await recordAnalyticsLog({
+      resourceId,
+      resourceType,
+      actionType,
+      path,
+    });
+    return { success: true, skipped: result.skipped };
   } catch (error) {
     console.error('Track action failed:', error);
     return { success: false };

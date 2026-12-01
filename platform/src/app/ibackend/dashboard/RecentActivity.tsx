@@ -1,6 +1,6 @@
 'use client'
 
-import { Eye, MousePointerClick, Copy, Globe, QrCode, Download, Type, Link as LinkIcon, AlertCircle, FileImage, Heart, Star } from 'lucide-react'
+import { Eye, MousePointerClick, Copy, Globe, QrCode, Download, Type, Link as LinkIcon, AlertCircle, FileImage, Heart, Star, Send } from 'lucide-react'
 import { getAnalyticsActionLabel } from '@/lib/analytics-labels'
 
 interface ActivityItem {
@@ -45,6 +45,11 @@ function getActionIcon(actionType: string) {
     // Image compressor actions
     case 'IMAGE_COMPRESS_SUCCESS':
       return <FileImage className="w-3 h-3 text-emerald-500" />
+    // Submission actions
+    case 'SUBMIT_TOOL':
+      return <Send className="w-3 h-3 text-emerald-600" />
+    case 'SUBMIT_DEMAND':
+      return <Send className="w-3 h-3 text-amber-600" />
     default:
       return <Globe className="w-3 h-3 text-slate-400" />
   }

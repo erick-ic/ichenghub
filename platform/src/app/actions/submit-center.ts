@@ -3,6 +3,7 @@
 import prisma from '@/lib/prisma';
 import { auth } from '../../../auth';
 import { normalizePublicUrl } from '@/lib/url-normalization';
+import { recordAnalyticsLog } from '@/lib/analytics-server';
 
 interface SubmitState {
   success: boolean;
@@ -48,7 +49,7 @@ export async function submitRecommendation(_prevState: SubmitState, formData: Fo
 
     const userId = await resolveCurrentUserId();
 
-    await prisma.toolSubmission.create({
+    const created = await prisma.toolSubmission.create({
       data: {
         name: name.trim(),
         url: normalizedUrl,
@@ -56,7 +57,23 @@ export async function submitRecommendation(_prevState: SubmitState, formData: Fo
         contact: contact?.trim() || null,
         userId,
       },
+      select: { id: true },
     });
+
+    // 服务端直接落库提交埋点（跳过同日去重，复用 userId），即便跳过前端直调接口也能留痕且不阻断主流程
+    try {
+      await recordAnalyticsLog({
+        resourceId: created.id,
+        resourceType: 'SUBMISSION',
+        actionType: 'SUBMIT_TOOL',
+        path: '',
+        fallbackPath: '/submit',
+        userId,
+        skipDuplicateCheck: true,
+      });
+    } catch (analyticsError) {
+      console.error('[submit] recommendation analytics log failed:', analyticsError);
+    }
 
     return { success: true };
   } catch (error) {
@@ -89,7 +106,7 @@ export async function submitDemand(_prevState: SubmitState, formData: FormData):
 
     const userId = await resolveCurrentUserId();
 
-    await prisma.toolDemand.create({
+    const created = await prisma.toolDemand.create({
       data: {
         title: title.trim(),
         detail: detail.trim(),
@@ -97,7 +114,22 @@ export async function submitDemand(_prevState: SubmitState, formData: FormData):
         contact: contact?.trim() || null,
         userId,
       },
+      select: { id: true },
     });
+
+    try {
+      await recordAnalyticsLog({
+        resourceId: created.id,
+        resourceType: 'SUBMISSION',
+        actionType: 'SUBMIT_DEMAND',
+        path: '',
+        fallbackPath: '/submit',
+        userId,
+        skipDuplicateCheck: true,
+      });
+    } catch (analyticsError) {
+      console.error('[submit] demand analytics log failed:', analyticsError);
+    }
 
     return { success: true };
   } catch (error) {
