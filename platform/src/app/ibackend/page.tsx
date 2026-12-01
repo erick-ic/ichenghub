@@ -1,6 +1,6 @@
 import Link from "next/link"
 import prisma from "@/lib/prisma"
-import { getSystemMetrics } from "@/app/actions/metricsActions"
+import { getSystemMetrics, summarizeErrorLogs } from "@/app/actions/metricsActions"
 import { getBeijingDayKey } from "@/lib/time"
 import {
   Card,
@@ -172,9 +172,7 @@ export default async function AdminDashboard() {
     .slice(0, 6)
     .map(({ createdAtMs: _unused, ...rest }) => rest)
 
-  const rawErrors: unknown[] = Array.isArray((systemMetrics as any)?.errorLogs)
-    ? ((systemMetrics as any).errorLogs as unknown[])
-    : []
+  const errorSummary = summarizeErrorLogs((systemMetrics as any)?.errorLogs)
 
   const moduleLinks = [
     {
@@ -499,14 +497,15 @@ export default async function AdminDashboard() {
         <Card className="flex h-full min-w-0 flex-col border border-slate-100 bg-white shadow-sm">
           <CardHeader className="pb-3">
             <CardTitle className="text-lg">系统状态</CardTitle>
-            <CardDescription>接口健康度与近 24 小时异常监控</CardDescription>
+            <CardDescription>24 小时接口健康度与近 7 天错误日志</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-1 flex-col pt-0">
             <SystemStatusCard
               apiSuccess={systemMetrics?.apiSuccess ?? 0}
               apiFailed={systemMetrics?.apiFailed ?? 0}
               aiErrors={systemMetrics?.aiErrors ?? 0}
-              rawErrorCount={rawErrors.length}
+              rawErrorCount={errorSummary.total7d}
+              recent24hErrorCount={errorSummary.recent24h}
             />
           </CardContent>
         </Card>

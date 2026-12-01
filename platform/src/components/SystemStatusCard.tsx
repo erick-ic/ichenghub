@@ -67,21 +67,36 @@ function formatEntryForCopy(e: ErrorLog): string {
   return `[${timeStr} UTC+8] ${e.method || '-'} ${e.path || '-'} ${e.status || '-'}${latencyTag}${repeatTag} — ${e.message}${prettyDetail ? '\n' + prettyDetail : ''}`;
 }
 
+const RECENT_24H_MS = 24 * 60 * 60 * 1000;
+
+function countRecent24hErrors(list: ErrorLog[]): number {
+  const cutoff = Date.now() - RECENT_24H_MS;
+  let count = 0;
+  for (const item of list) {
+    const t = typeof item?.ts === 'string' ? Date.parse(item.ts) : NaN;
+    if (Number.isFinite(t) && t >= cutoff) count++;
+  }
+  return count;
+}
+
 export function SystemStatusCard({
   apiSuccess,
   apiFailed,
   aiErrors,
   rawErrorCount,
+  recent24hErrorCount = 0,
 }: {
   apiSuccess: number;
   apiFailed: number;
   aiErrors: number;
   rawErrorCount: number;
+  recent24hErrorCount?: number;
 }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [errors, setErrors] = useState<ErrorLog[]>([]);
   const [errorCount, setErrorCount] = useState(rawErrorCount);
+  const [recent24hCount, setRecent24hCount] = useState(recent24hErrorCount);
   const [loading, setLoading] = useState(false);
   const [refreshSpinning, setRefreshSpinning] = useState(false);
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -102,8 +117,9 @@ export function SystemStatusCard({
 
   const total = apiSuccess + apiFailed;
   const successRate = total === 0 ? 100 : Math.round((apiSuccess / total) * 10000) / 100;
-  const hasErrorLogs = errorCount > 0;
-  const hasHistoricalFailures = apiFailed > 0;
+  const hasRecent24hErrors = recent24hCount > 0;
+  const hasRecent24hFailures = apiFailed > 0 || aiErrors > 0;
+  const has7dErrorLogs = errorCount > 0;
 
   const counts = useMemo(() => {
     let c5xx = 0;
@@ -152,6 +168,7 @@ export function SystemStatusCard({
       const nextErrors = Array.isArray(data.errors) ? data.errors : [];
       setErrors(nextErrors);
       setErrorCount(nextErrors.length);
+      setRecent24hCount(countRecent24hErrors(nextErrors));
     } catch {
       setErrors([]);
     } finally {
@@ -171,6 +188,7 @@ export function SystemStatusCard({
       if (!res.ok) throw new Error(`Failed to clear error logs: ${res.status}`);
       setErrors([]);
       setErrorCount(0);
+      setRecent24hCount(0);
       setExpanded({});
       setConfirmClear(false);
     } finally {
@@ -387,8 +405,8 @@ export function SystemStatusCard({
           ) : errors.length === 0 ? (
             <div className="flex min-h-[220px] flex-col items-center justify-center p-12 text-center text-slate-400">
               <div className="mb-3 text-4xl">✨</div>
-              <div className="font-medium text-slate-700">最近暂无错误日志明细</div>
-              <div className="mt-1 text-xs text-slate-400">错误明细保留近 7 天，状态计数按 24 小时滚动</div>
+              <div className="font-medium text-slate-700">近 7 天暂无错误日志明细</div>
+              <div className="mt-1 text-xs text-slate-400">错误明细保留近 7 天，状态计数每 24 小时重置</div>
             </div>
           ) : filteredErrors.length === 0 ? (
             <div className="p-14 text-center text-sm text-slate-400">
@@ -518,12 +536,12 @@ export function SystemStatusCard({
     <>
       <div className="flex h-full flex-col justify-between gap-4">
         <div className="space-y-3">
-          {/* 健康总览条 */}
+          {/* 健康总览条（严格对应近 24 小时状态） */}
           <div
             className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-medium ${
-              hasErrorLogs
+              hasRecent24hErrors
                 ? 'bg-red-50 text-red-700'
-                : hasHistoricalFailures
+                : hasRecent24hFailures
                   ? 'bg-amber-50 text-amber-700'
                   : 'bg-emerald-50 text-emerald-700'
             }`}
@@ -531,17 +549,17 @@ export function SystemStatusCard({
             <span className="inline-flex items-center gap-2">
               <span
                 className={`h-2 w-2 rounded-full ${
-                  hasErrorLogs
+                  hasRecent24hErrors
                     ? 'bg-[#e52129]'
-                    : hasHistoricalFailures
+                    : hasRecent24hFailures
                       ? 'bg-amber-500'
                       : 'bg-emerald-500'
                 }`}
               />
-              {hasErrorLogs
-                ? `发现 ${errorCount} 条错误明细`
-                : hasHistoricalFailures
-                  ? '存在历史失败记录'
+              {hasRecent24hErrors
+                ? `发现 ${recent24hCount} 条错误明细`
+                : hasRecent24hFailures
+                  ? '存在接口或 AI 异常'
                   : '核心服务运行正常'}
             </span>
             <span className="tabular-nums opacity-75">近 24 小时</span>
@@ -597,23 +615,27 @@ export function SystemStatusCard({
           type="button"
           onClick={openModal}
           className={`inline-flex w-full items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 ${
-            hasErrorLogs
+            hasRecent24hErrors
               ? 'border-red-100 bg-red-50 text-red-600 hover:bg-red-100'
-              : hasHistoricalFailures
+              : has7dErrorLogs || hasRecent24hFailures
                 ? 'border-amber-100 bg-amber-50 text-amber-700 hover:bg-amber-100'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
           }`}
         >
           <AlertTriangle
             className={`h-4 w-4 ${
-              hasErrorLogs ? 'text-red-600' : hasHistoricalFailures ? 'text-amber-600' : 'text-slate-500'
+              hasRecent24hErrors
+                ? 'text-red-600'
+                : has7dErrorLogs || hasRecent24hFailures
+                  ? 'text-amber-600'
+                  : 'text-slate-500'
             }`}
           />
-          {hasErrorLogs
-            ? `查看最近错误日志 · ${errorCount} 条`
-            : hasHistoricalFailures
-              ? '查看最近错误日志 · 当前无明细'
-              : '查看最近错误日志'}
+          {has7dErrorLogs
+            ? `查看近 7 天错误日志 · ${errorCount} 条`
+            : hasRecent24hFailures
+              ? '查看近 7 天错误日志 · 当前无明细'
+              : '查看近 7 天错误日志'}
         </button>
       </div>
 

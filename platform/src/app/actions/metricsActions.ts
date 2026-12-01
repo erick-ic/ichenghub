@@ -122,6 +122,23 @@ function pruneExpiredErrors(list: unknown[], nowMs: number): any[] {
   })
 }
 
+export function summarizeErrorLogs(rawLogs: unknown, nowMs: number = Date.now()): {
+  total7d: number
+  recent24h: number
+} {
+  const list = Array.isArray(rawLogs) ? rawLogs : []
+  const active7d = pruneExpiredErrors(list, nowMs)
+  const cutoff24h = nowMs - METRICS_WINDOW_MS
+  let recent24h = 0
+  for (const entry of active7d) {
+    const t = typeof entry?.ts === 'string' ? Date.parse(entry.ts) : NaN
+    if (Number.isFinite(t) && t >= cutoff24h) {
+      recent24h++
+    }
+  }
+  return { total7d: active7d.length, recent24h }
+}
+
 export async function recordApiError(
   info: {
     message?: string
