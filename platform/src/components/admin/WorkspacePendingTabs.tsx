@@ -6,6 +6,7 @@ import { ArrowUpRight, CheckCircle2, Clock, FileText, Link2, MessageSquare, Star
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { scrollTabIntoCenter } from '@/lib/scroll-tab'
 
 export interface PendingSubmissionItem {
   id: string
@@ -93,10 +94,11 @@ export function WorkspacePendingTabs({
                 key={tab.key}
                 type="button"
                 onClick={(e) => {
+                  if (isActive) return
                   setActiveTab(tab.key)
-                  e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+                  scrollTabIntoCenter(e.currentTarget)
                 }}
-                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`inline-flex shrink-0 select-none whitespace-nowrap items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
                   isActive
                     ? 'bg-slate-900 text-white shadow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'

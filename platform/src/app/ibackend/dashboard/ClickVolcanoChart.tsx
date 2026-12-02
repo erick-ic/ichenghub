@@ -14,6 +14,7 @@ import {
 } from 'recharts'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { RuleHint } from './RuleHint'
+import { scrollTabIntoCenter } from '@/lib/scroll-tab'
 
 export type VolcanoCategory = '工具' | '导航' | '提示词' | '博客' | '页面'
 export type VolcanoZone = 'surge' | 'steady' | 'cooling' | 'normal'
@@ -314,10 +315,11 @@ export function ClickVolcanoChart({ data, rangeLabel, prevLabel }: ClickVolcanoC
                     key={cat}
                     type="button"
                     onClick={(e) => {
+                      if (active) return
                       setCategoryFilter(cat)
-                      e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+                      scrollTabIntoCenter(e.currentTarget)
                     }}
-                    className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                    className={`shrink-0 select-none whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium ${
                       active
                         ? 'bg-slate-900 text-white shadow-sm'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'

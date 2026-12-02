@@ -71,6 +71,44 @@ function maskIP(ipHash: string | null): string {
   return `访客 #${ipHash.slice(0, 8)}`
 }
 
+function maskEmail(email: string | null | undefined): string | null {
+  if (!email) return null
+  const trimmed = email.trim()
+  const atIndex = trimmed.indexOf('@')
+  if (atIndex <= 0) return null
+  const local = trimmed.slice(0, atIndex)
+  const domain = trimmed.slice(atIndex)
+  const visible = local.length <= 2 ? local.slice(0, 1) : local.slice(0, 2)
+  return `${visible}***${domain}`
+}
+
+function resolveActivityActor(
+  userId: string | null,
+  ipHash: string | null,
+  userMap: Map<string, { name: string | null; email: string | null }>
+): { actorLabel: string; isSignedIn: boolean } {
+  if (userId) {
+    const user = userMap.get(userId)
+    const displayName = user?.name?.trim() || maskEmail(user?.email) || `用户 #${userId.slice(0, 6)}`
+    return { actorLabel: displayName, isSignedIn: true }
+  }
+  return { actorLabel: maskIP(ipHash), isSignedIn: false }
+}
+
+const RECENT_ACTIVITY_LIMIT = 100
+
+function formatBeijingShortTime(timestamp: Date): string {
+  return new Intl.DateTimeFormat('zh-CN', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Shanghai',
+  }).format(timestamp)
+}
+
 function getTimeAgo(timestamp: Date): string {
   const diff = Date.now() - timestamp.getTime()
   const seconds = Math.floor(diff / 1000)
@@ -426,15 +464,22 @@ async function getAnalyticsData(range: DashboardRange) {
     count,
   }))
 
-  const recentLogs = logs.slice(0, 5)
+  const recentLogs = logs.slice(0, RECENT_ACTIVITY_LIMIT)
   const recentToolSubmissionIds = recentLogs
     .filter((log) => log.resourceType === 'SUBMISSION' && log.actionType === 'SUBMIT_TOOL' && log.resourceId)
     .map((log) => log.resourceId as string)
   const recentDemandIds = recentLogs
     .filter((log) => log.resourceType === 'SUBMISSION' && log.actionType === 'SUBMIT_DEMAND' && log.resourceId)
     .map((log) => log.resourceId as string)
+  const recentUserIds = Array.from(
+    new Set(
+      recentLogs
+        .map((log) => log.userId)
+        .filter((id): id is string => Boolean(id))
+    )
+  )
 
-  const [recentToolSubmissions, recentDemands] = await Promise.all([
+  const [recentToolSubmissions, recentDemands, recentUsers] = await Promise.all([
     recentToolSubmissionIds.length > 0
       ? prisma.toolSubmission.findMany({
           where: { id: { in: recentToolSubmissionIds } },
@@ -447,7 +492,17 @@ async function getAnalyticsData(range: DashboardRange) {
           select: { id: true, title: true },
         })
       : Promise.resolve([]),
+    recentUserIds.length > 0
+      ? prisma.user.findMany({
+          where: { id: { in: recentUserIds } },
+          select: { id: true, name: true, email: true },
+        })
+      : Promise.resolve([]),
   ])
+
+  const recentUserMap = new Map(
+    recentUsers.map((user) => [user.id, { name: user.name, email: user.email }])
+  )
 
   const submissionNameMap = new Map<string, string>([
     ...recentToolSubmissions.map((item): [string, string] => [item.id, item.name]),
@@ -471,14 +526,17 @@ async function getAnalyticsData(range: DashboardRange) {
     } else if (log.resourceType === 'PAGE') {
       resourceName = log.path || 'Unknown Page'
     }
+    const { actorLabel, isSignedIn } = resolveActivityActor(log.userId, log.ipHash, recentUserMap)
     return {
       id: log.id,
       actionType: log.actionType,
       resourceType: log.resourceType,
       resourceName,
       path: log.path,
-      ipMasked: maskIP(log.ipHash),
+      actorLabel,
+      isSignedIn,
       timeAgo: getTimeAgo(log.timestamp),
+      exactTime: formatBeijingShortTime(log.timestamp),
     }
   })
 
@@ -817,7 +875,11 @@ export default async function DashboardPage({
           topBlogs={data.topBlogs}
           topLinks={data.topLinks}
         />
-        <PathsActivityTabs topPaths={data.topPaths} recentActivity={data.recentActivity} />
+        <PathsActivityTabs
+          topPaths={data.topPaths}
+          recentActivity={data.recentActivity}
+          totalActivityCount={data.totalPV}
+        />
       </div>
     </div>
   )

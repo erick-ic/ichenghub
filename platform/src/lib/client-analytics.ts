@@ -27,6 +27,17 @@ function getBeijingSecondsUntilMidnight(nowMs: number = Date.now()): number {
   return Math.max(60, remainingSec);
 }
 
+const SESSION_ACTIVE_STORAGE_KEY = 'ichenghub.session-active';
+
+function getAuthCookieScope(): 'u' | 'g' {
+  if (typeof window === 'undefined') return 'g';
+  try {
+    return window.localStorage.getItem(SESSION_ACTIVE_STORAGE_KEY) === '1' ? 'u' : 'g';
+  } catch {
+    return 'g';
+  }
+}
+
 function hasCookie(name: string): boolean {
   if (typeof document === 'undefined') return false;
   const value = `; ${document.cookie}`;
@@ -88,7 +99,8 @@ export function trackPageViewOnce({
 
   const fullPath = normalizeTrackingPath(path, locale);
   const pathKey = fullPath.replace(/^\/(zh|en)(?=\/|$)/, '').replace(/[^a-zA-Z0-9_-]/g, '_') || 'home';
-  const cookieName = `view_lock_${resourceType}_${resourceId || pathKey}`;
+  const authScope = getAuthCookieScope();
+  const cookieName = `view_lock_${authScope}_${resourceType}_${resourceId || pathKey}`;
 
   if (hasCookie(cookieName)) {
     return () => {};

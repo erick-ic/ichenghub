@@ -18,6 +18,7 @@ import {
 import { createPortal } from 'react-dom';
 import { copyToClipboard } from '@/lib/copyUtils';
 import { formatBeijingDateTime } from '@/lib/time';
+import { scrollTabIntoCenter } from '@/lib/scroll-tab';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 
@@ -346,13 +347,14 @@ export function SystemStatusCard({
                     key={btn.key}
                     type="button"
                     onClick={(e) => {
+                      if (active) return;
                       setFilter(btn.key);
-                      e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                      scrollTabIntoCenter(e.currentTarget);
                     }}
-                    className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                    className={`inline-flex shrink-0 select-none whitespace-nowrap items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${
                       active
-                        ? 'bg-slate-900 text-white shadow-sm'
-                        : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100'
+                        ? 'bg-slate-900 text-white ring-transparent shadow-sm'
+                        : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-100'
                     }`}
                   >
                     <span>{btn.label}</span>

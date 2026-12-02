@@ -5,6 +5,7 @@ import { Flame, Wrench, Lightbulb, FileText, Link2, Activity } from 'lucide-reac
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { RuleHint } from './RuleHint'
+import { scrollTabIntoCenter } from '@/lib/scroll-tab'
 
 export interface TopContentTabsProps {
   topTools: { id: string; name: string; clicks: number; views: number }[]
@@ -47,8 +48,8 @@ export function TopContentTabs({ topTools, topPrompts, topBlogs, topLinks }: Top
           : topLinks.map((l) => ({ id: l.id, label: l.name, badge: `${l.clicks} 次` }))
 
   return (
-    <Card className="ranked-list-card flex h-full min-w-0 flex-col overflow-hidden border border-slate-100 bg-white shadow-sm">
-      <CardHeader className="space-y-3 pb-3">
+    <Card className="ranked-list-card flex h-full min-w-0 flex-col overflow-hidden border border-slate-100 bg-white shadow-sm lg:h-[396px]">
+      <CardHeader className="shrink-0 space-y-3 pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-lg">
             <Flame className="h-5 w-5 text-[#e52129]" />
@@ -65,10 +66,11 @@ export function TopContentTabs({ topTools, topPrompts, topBlogs, topLinks }: Top
                   key={tab.key}
                   type="button"
                   onClick={(e) => {
+                    if (active) return
                     setActiveTab(tab.key)
-                    e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+                    scrollTabIntoCenter(e.currentTarget)
                   }}
-                  className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`inline-flex shrink-0 select-none whitespace-nowrap items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium ${
                     active
                       ? 'bg-slate-900 text-white shadow-sm'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -84,7 +86,7 @@ export function TopContentTabs({ topTools, topPrompts, topBlogs, topLinks }: Top
         <p className="text-xs text-slate-400">规则：{currentMeta.rule}（单日同访客去重）</p>
       </CardHeader>
 
-      <CardContent className="flex-1 pt-0">
+      <CardContent className="min-h-0 flex-1 pt-0">
         {rows.length === 0 ? (
           <div className="flex min-h-[260px] flex-col items-center justify-center text-slate-400">
             <Activity className="mb-2.5 h-7 w-7 opacity-40" />

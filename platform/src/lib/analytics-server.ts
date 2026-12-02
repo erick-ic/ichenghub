@@ -48,6 +48,7 @@ function extractRefererPath(headerList: Headers): string {
 
 async function checkDuplicateLog(
   ipHash: string,
+  userId: string | null,
   resourceId: string | null,
   actionType: string,
   resourceType: string,
@@ -56,15 +57,18 @@ async function checkDuplicateLog(
   // 去重窗口以北京自然日 00:00 为界（服务器为 UTC 时本地构造会偏到北京 08:00）
   const todayStart = getBeijingTodayStart();
 
+  // 已登录用户按 userId 去重，避免被同 IP 的未登录历史记录吞掉或与同网段其他用户冲突；
+  // 未登录游客继续按 { userId: null, ipHash } 去重。
   const query: {
-    ipHash: string;
+    ipHash?: string;
+    userId: string | null;
     actionType: string;
     resourceType: string;
     timestamp: { gte: Date };
     resourceId: string | null;
     path?: string;
   } = {
-    ipHash,
+    ...(userId ? { userId } : { userId: null, ipHash }),
     actionType,
     resourceType,
     timestamp: { gte: todayStart },
@@ -116,7 +120,14 @@ export async function recordAnalyticsLog({
   }
 
   if (!skipDuplicateCheck) {
-    const isDuplicate = await checkDuplicateLog(ipHash, resourceId, actionType, resourceType, logPath);
+    const isDuplicate = await checkDuplicateLog(
+      ipHash,
+      resolvedUserId,
+      resourceId,
+      actionType,
+      resourceType,
+      logPath,
+    );
     if (isDuplicate) {
       return { success: true, skipped: true };
     }

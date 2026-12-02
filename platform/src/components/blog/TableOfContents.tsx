@@ -118,7 +118,7 @@ export default function TableOfContents({ items, isEnglish }: TableOfContentsPro
         <nav
           aria-label={isEnglish ? 'Table of contents' : '文章目录'}
           tabIndex={0}
-          className="min-h-0 overflow-y-auto overscroll-contain space-y-1 pr-3 [scrollbar-width:thin] [scrollbar-gutter:stable]"
+          className="min-h-0 overflow-y-auto space-y-1 pr-3 [scrollbar-width:thin] [scrollbar-gutter:stable]"
         >
           {items.map((item) => (
             <a

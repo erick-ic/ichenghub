@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { TrendingUp } from 'lucide-react'
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { RuleHint } from './RuleHint'
+import { scrollTabIntoCenter } from '@/lib/scroll-tab'
 
 interface ChartData {
   date: string
@@ -56,10 +57,11 @@ export function TrendChart({
                   key={metric.key}
                   type="button"
                   onClick={(e) => {
+                    if (isActive) return
                     setActiveMetric(metric.key)
-                    e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+                    scrollTabIntoCenter(e.currentTarget)
                   }}
-                  className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`shrink-0 select-none whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium ${
                     isActive
                       ? 'bg-slate-900 text-white shadow-sm'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
