@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma'
 import { getBeijingDayKey, getBeijingHour } from '@/lib/time'
+import { normalizeAnalyticsPath } from '@/lib/analytics-path'
 import {
   Eye,
   Users,
@@ -9,16 +10,22 @@ import {
   Globe,
   Clock,
   Smartphone,
+  Wrench,
+  Lightbulb,
+  FileText,
+  Link2,
+  FolderOpen,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
 import RefreshButton from './RefreshButton'
 import { TrendChart } from './TrendChart'
 import { LanguagePieChart } from './LanguagePieChart'
 import { DeviceDistribution } from './DeviceDistribution'
 import { HourlyChart } from './HourlyChart'
 import { RangeSelector, DashboardRange } from './RangeSelector'
-import { TopContentTabs } from './TopContentTabs'
-import { PathsActivityTabs } from './PathsActivityTabs'
+import { RecentActivity } from './RecentActivity'
+import { TopPaths } from './TopPaths'
 import { ClickVolcanoChart, VolcanoPoint, VolcanoCategory, VolcanoZone } from './ClickVolcanoChart'
 import { RuleHint } from './RuleHint'
 
@@ -397,7 +404,7 @@ async function getAnalyticsData(range: DashboardRange) {
 
   const languageMap = new Map<string, number>()
   logs.forEach((log) => {
-    const path = log.path || ''
+    const path = normalizeAnalyticsPath(log.path)
     let lang = '其他'
     if (path === '/' || path === '' || path === '/zh' || path.startsWith('/zh/') || path === '/cn' || path.startsWith('/cn/')) {
       lang = '中文 (zh)'
@@ -417,7 +424,7 @@ async function getAnalyticsData(range: DashboardRange) {
 
   const pathMap = new Map<string, number>()
   logs.forEach((log) => {
-    const path = log.path || ''
+    const path = normalizeAnalyticsPath(log.path)
     if (path && path !== '/') {
       pathMap.set(path, (pathMap.get(path) || 0) + 1)
     }
@@ -510,9 +517,10 @@ async function getAnalyticsData(range: DashboardRange) {
   ])
 
   const recentActivity = recentLogs.map((log) => {
+    const normalizedPath = normalizeAnalyticsPath(log.path)
     let resourceName = 'Unknown'
     if (log.resourceType === 'TOOL') {
-      resourceName = (log.resourceId && toolMap.get(log.resourceId)) || resolveStaticToolName(log.path)
+      resourceName = (log.resourceId && toolMap.get(log.resourceId)) || resolveStaticToolName(normalizedPath)
     } else if (log.resourceType === 'PROMPT') {
       resourceName = promptMap.get(log.resourceId || '') || 'Unknown Prompt'
     } else if (log.resourceType === 'BLOG') {
@@ -524,7 +532,7 @@ async function getAnalyticsData(range: DashboardRange) {
         (log.resourceId && submissionNameMap.get(log.resourceId)) ||
         (log.actionType === 'SUBMIT_DEMAND' ? '功能许愿' : '工具推荐')
     } else if (log.resourceType === 'PAGE') {
-      resourceName = log.path || 'Unknown Page'
+      resourceName = normalizedPath || 'Unknown Page'
     }
     const { actorLabel, isSignedIn } = resolveActivityActor(log.userId, log.ipHash, recentUserMap)
     return {
@@ -532,7 +540,7 @@ async function getAnalyticsData(range: DashboardRange) {
       actionType: log.actionType,
       resourceType: log.resourceType,
       resourceName,
-      path: log.path,
+      path: normalizedPath,
       actorLabel,
       isSignedIn,
       timeAgo: getTimeAgo(log.timestamp),
@@ -544,13 +552,14 @@ async function getAnalyticsData(range: DashboardRange) {
   const zoneMeta = new Map<string, { name: string; category: VolcanoCategory; current: number; prev: number }>()
 
   const getZoneInfo = (log: { resourceType: string; resourceId: string | null; path: string | null }): { key: string; name: string; category: VolcanoCategory } | null => {
+    const normalizedPath = normalizeAnalyticsPath(log.path)
     if (log.resourceType === 'TOOL') {
       if (log.resourceId && toolMap.has(log.resourceId)) {
         const name = toolMap.get(log.resourceId)!
         return { key: `TOOL:${name}`, name, category: '工具' }
       }
-      if (log.path) {
-        const staticName = resolveStaticToolName(log.path)
+      if (normalizedPath) {
+        const staticName = resolveStaticToolName(normalizedPath)
         return { key: `TOOL:${staticName}`, name: staticName, category: '工具' }
       }
       return null
@@ -564,8 +573,8 @@ async function getAnalyticsData(range: DashboardRange) {
     if (log.resourceType === 'BLOG' && log.resourceId && blogMap.has(log.resourceId)) {
       return { key: `BLOG:${log.resourceId}`, name: blogMap.get(log.resourceId)!, category: '博客' }
     }
-    if (log.path && log.path !== '/') {
-      return { key: `PAGE:${log.path}`, name: log.path, category: '页面' }
+    if (normalizedPath && normalizedPath !== '/') {
+      return { key: `PAGE:${normalizedPath}`, name: normalizedPath, category: '页面' }
     }
     return null
   }
@@ -699,6 +708,72 @@ function KpiCard({
   )
 }
 
+function RankedListCard({
+  title,
+  icon,
+  rule,
+  ruleSummary,
+  emptyLabel,
+  rows,
+}: {
+  title: string
+  icon: React.ReactNode
+  rule: string
+  ruleSummary: string
+  emptyLabel: string
+  rows: { id: string; label: string; badge: string }[]
+}) {
+  return (
+    <Card className="ranked-list-card flex h-full min-w-0 flex-col overflow-hidden border border-slate-100 bg-white shadow-sm">
+      <CardHeader className="shrink-0 space-y-1.5 pb-3">
+        <CardTitle className="flex items-center gap-2 text-lg">
+          {icon}
+          <RuleHint text={rule}>{title}</RuleHint>
+        </CardTitle>
+        <p className="text-xs text-slate-400">规则：{ruleSummary}</p>
+      </CardHeader>
+      <CardContent className="min-h-0 flex-1 pt-0">
+        {rows.length === 0 ? (
+          <div className="flex min-h-[240px] flex-col items-center justify-center text-slate-400">
+            <Activity className="mb-2.5 h-7 w-7 opacity-40" />
+            <p className="text-sm">{emptyLabel}</p>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {rows.map((row, index) => (
+              <div
+                key={row.id}
+                className="ranked-list-row grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 overflow-hidden rounded-xl bg-slate-50 px-3 py-2.5"
+              >
+                <div className="flex w-full min-w-0 items-center gap-3 overflow-hidden">
+                  <span
+                    className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
+                    style={{
+                      backgroundColor:
+                        index === 0 ? '#e52129' : index === 1 ? '#f97316' : index === 2 ? '#f59e0b' : '#94a3b8',
+                    }}
+                  >
+                    {index + 1}
+                  </span>
+                  <span className="block min-w-0 truncate text-sm font-medium text-slate-700" title={row.label}>
+                    {row.label}
+                  </span>
+                </div>
+                <Badge
+                  variant="secondary"
+                  className="ranked-list-badge min-w-0 max-w-[10rem] truncate bg-red-50 text-red-600 hover:bg-red-50"
+                >
+                  {row.badge}
+                </Badge>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
 export default async function DashboardPage({
   searchParams,
 }: {
@@ -773,6 +848,24 @@ export default async function DashboardPage({
           iconBg="bg-violet-50 text-violet-600"
         />
       </div>
+
+      {/* 重点关注：最近动态（100% 宽度，独立卡片） */}
+      <Card className="flex min-w-0 flex-col overflow-hidden border border-slate-100 bg-white shadow-sm">
+        <CardHeader className="shrink-0 space-y-1.5 pb-3">
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Activity className="h-5 w-5 text-[#e52129]" />
+            <RuleHint text="卡片默认展示所选周期内最新 10 条行为日志，点击路径可新标签页直达或一键复制；点击「查看明细」以弹窗分页查阅所选周期内的全部行为日志。已登录用户展示账号昵称（或脱敏邮箱），未登录访客按 IP 的 SHA-256 哈希脱敏为「访客 #8位编码」。">
+              最近动态
+            </RuleHint>
+          </CardTitle>
+          <p className="text-xs text-slate-400">
+            规则：卡片展示最新 10 条，点击路径直达页面或一键复制，点击「查看明细」弹窗分页查阅全周期记录
+          </p>
+        </CardHeader>
+        <CardContent className="min-h-0 flex-1 overflow-hidden p-0">
+          <RecentActivity activities={data.recentActivity} totalCount={data.totalPV} range={range} />
+        </CardContent>
+      </Card>
 
       {/* 访问趋势图 */}
       {data.chartData.length === 0 ? (
@@ -867,19 +960,74 @@ export default async function DashboardPage({
         </Card>
       </div>
 
-      {/* 底部双列聚合榜单：热门内容 TOP5（4 Tab） + 热门路径 / 最近动态（2 Tab） */}
+      {/* 独立指标榜单卡片（每张卡片 50% 宽度，一目了然） */}
       <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
-        <TopContentTabs
-          topTools={data.topTools}
-          topPrompts={data.topPrompts}
-          topBlogs={data.topBlogs}
-          topLinks={data.topLinks}
+        <RankedListCard
+          title="热门工具 TOP5"
+          icon={<Wrench className="h-5 w-5 text-[#e52129]" />}
+          rule="按所选周期内的行为日志聚合：统计工具点击与浏览总次数，同一访客单日对同一工具的相同动作仅计 1 次，取前 5。"
+          ruleSummary="按工具点击 + 浏览去重计数排序（单日同访客去重）"
+          emptyLabel="当前时间范围内暂无工具互动数据"
+          rows={data.topTools.map((t) => ({
+            id: t.id,
+            label: t.name,
+            badge: `${t.clicks + t.views} 次`,
+          }))}
         />
-        <PathsActivityTabs
-          topPaths={data.topPaths}
-          recentActivity={data.recentActivity}
-          totalActivityCount={data.totalPV}
+
+        <RankedListCard
+          title="热门提示词 TOP5"
+          icon={<Lightbulb className="h-5 w-5 text-[#e52129]" />}
+          rule="按所选周期内的行为日志聚合：统计提示词复制次数，同一访客单日对同一提示词的复制仅计 1 次，取前 5。"
+          ruleSummary="按提示词复制次数排序（单日同访客去重）"
+          emptyLabel="当前时间范围内暂无提示词互动数据"
+          rows={data.topPrompts.map((p) => ({
+            id: p.id,
+            label: p.title,
+            badge: `${p.copies} 次复制`,
+          }))}
         />
+
+        <RankedListCard
+          title="热门博客 TOP5"
+          icon={<FileText className="h-5 w-5 text-[#e52129]" />}
+          rule="按所选周期内的行为日志聚合：统计博客浏览与代码复制总次数，同一访客单日对同一博客的相同动作仅计 1 次，取前 5。"
+          ruleSummary="按博客浏览 + 代码复制排序（单日同访客去重）"
+          emptyLabel="当前时间范围内暂无博客互动数据"
+          rows={data.topBlogs.map((b) => ({
+            id: b.id,
+            label: b.title,
+            badge: `浏览 ${b.views} · 复制 ${b.copies}`,
+          }))}
+        />
+
+        <RankedListCard
+          title="热门导航 TOP5"
+          icon={<Link2 className="h-5 w-5 text-[#e52129]" />}
+          rule="按所选周期内的行为日志聚合：统计导航链接点击次数，同一访客单日对同一导航链接的点击仅计 1 次，取前 5。"
+          ruleSummary="按导航链接点击次数排序（单日同访客去重）"
+          emptyLabel="当前时间范围内暂无导航互动数据"
+          rows={data.topLinks.map((l) => ({
+            id: l.id,
+            label: l.name,
+            badge: `${l.clicks} 次`,
+          }))}
+        />
+
+        <Card className="ranked-list-card flex h-full min-w-0 flex-col overflow-hidden border border-slate-100 bg-white shadow-sm">
+          <CardHeader className="shrink-0 space-y-1.5 pb-3">
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <FolderOpen className="h-5 w-5 text-[#e52129]" />
+              <RuleHint text="统计所选时间范围内访问次数最多的非根页面路径（排除纯 '/'），按日志记录条数降序取前 5。">
+                热门路径 TOP5
+              </RuleHint>
+            </CardTitle>
+            <p className="text-xs text-slate-400">规则：统计时间范围内访问次数最多的页面路径，支持点击直达或复制</p>
+          </CardHeader>
+          <CardContent className="min-h-0 flex-1 pt-0">
+            <TopPaths data={data.topPaths.slice(0, 5)} />
+          </CardContent>
+        </Card>
       </div>
     </div>
   )

@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import { getBeijingTodayStart } from '@/lib/time';
+import { normalizeAnalyticsPath } from '@/lib/analytics-path';
 import { auth } from '../../auth';
 
 export interface RecordAnalyticsParams {
@@ -114,9 +115,10 @@ export async function recordAnalyticsLog({
   }
 
   // 未显式传入 path 时，优先从 referer 提取路径部分，最后退回 fallbackPath
-  let logPath = path.trim();
+  // 统一去除非根路径尾斜杠（如 /zh/ -> /zh、/en/ -> /en），避免统计与同日去重分裂
+  let logPath = normalizeAnalyticsPath(path);
   if (!logPath) {
-    logPath = extractRefererPath(headerList) || fallbackPath;
+    logPath = normalizeAnalyticsPath(extractRefererPath(headerList) || fallbackPath);
   }
 
   if (!skipDuplicateCheck) {

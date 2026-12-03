@@ -73,8 +73,10 @@ function splitDialogChildren(children: React.ReactNode): {
 
 const DialogContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => {
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+    bodyClassName?: string
+  }
+>(({ className, bodyClassName, children, ...props }, ref) => {
   const [container, setContainer] = React.useState<HTMLElement | null>(null)
 
   React.useEffect(() => {
@@ -97,7 +99,7 @@ const DialogContent = React.forwardRef<
         {...props}
       >
         {headerNodes}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+        <div className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6", bodyClassName)}>
           {bodyNodes}
         </div>
         <DialogPrimitive.Close className="absolute right-3.5 top-3.5 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-slate-500 opacity-85 shadow-sm backdrop-blur-sm ring-offset-background transition-all hover:bg-slate-100 hover:text-slate-900 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-slate-200 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">

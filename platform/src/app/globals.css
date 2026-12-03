@@ -773,20 +773,61 @@ html {
     inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 
-/* 可点击玻璃卡片悬停微浮与高光增强 */
-.admin-main :is(a, button) > .bg-white:is(.rounded-xl, .rounded-lg):hover,
-.admin-main button.bg-white:is(.rounded-xl, .rounded-lg):hover {
-  background-color: rgba(255, 255, 255, 0.86);
-  border-color: rgba(255, 255, 255, 0.95);
+/* 后台所有卡片（Card 及独立面板、表格外框）统一悬停动效：微浮 + 通透提亮 + 多层柔和弥散阴影（无彩色边框线） */
+.admin-main :is(.bg-card, .rounded-xl.bg-white, .sm\:rounded-xl.sm\:bg-white):not(input):not(textarea):not(select):not(.p-1) {
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* 后台表格表头与行悬停通透适配 */
+.admin-main :is(.bg-card, .rounded-xl.bg-white, .sm\:rounded-xl.sm\:bg-white):not(input):not(textarea):not(select):not(.p-1):hover {
+  transform: translateY(-2px);
+  background-color: rgba(255, 255, 255, 0.92);
+  border-color: rgba(255, 255, 255, 0.96) !important;
+  box-shadow:
+    0 24px 48px -12px rgba(15, 23, 42, 0.14),
+    0 10px 20px -8px rgba(15, 23, 42, 0.08),
+    0 2px 6px -1px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-main :is(.bg-card, .rounded-xl.bg-white, .sm\:rounded-xl.sm\:bg-white):not(input):not(textarea):not(select):not(.p-1):hover {
+    transform: none;
+  }
+}
+
+/* 后台表格表头与行悬停：统一简约明显的背景高亮 */
 .admin-main table thead {
   background-color: rgba(248, 250, 252, 0.62);
 }
 
-.admin-main table tbody tr:hover {
-  background-color: rgba(248, 250, 252, 0.72);
+.admin-main table tbody tr:not(:has(td[colspan])) {
+  transition: background-color 180ms ease-out;
+}
+
+.admin-main table tbody tr:not(:has(td[colspan])):hover {
+  background-color: rgba(229, 33, 41, 0.075) !important;
+}
+
+/* 后台分割线列表行（最近动态、弹窗明细、工作台待处理等）：统一背景高亮 */
+.admin-list-row {
+  transition: background-color 180ms ease-out;
+}
+
+.admin-list-row:hover {
+  background-color: rgba(229, 33, 41, 0.075);
+}
+
+/* 后台独立圆角榜单行（TOP5 卡片）：统一背景高亮 */
+.ranked-list-row {
+  transition: background-color 180ms ease-out;
+}
+
+.ranked-list-row:hover {
+  background-color: rgba(229, 33, 41, 0.09) !important;
 }
 
 /* 后台深色磨砂玻璃侧边栏 */

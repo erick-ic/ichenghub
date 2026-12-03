@@ -133,7 +133,7 @@ export function WorkspacePendingTabs({
                   <Link
                     key={`${item.kind}-${item.id}`}
                     href="/ibackend/submissions"
-                    className="flex items-center justify-between gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-slate-50/80"
+                    className="admin-list-row flex items-center justify-between gap-3 rounded-lg px-2.5 py-3"
                   >
                     <div className="flex min-w-0 items-start gap-3">
                       <span
@@ -180,7 +180,7 @@ export function WorkspacePendingTabs({
                   <Link
                     key={blog.id}
                     href={`/ibackend/blogs?q=${encodeURIComponent(blog.title)}`}
-                    className="flex items-center justify-between gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-slate-50/80"
+                    className="admin-list-row flex items-center justify-between gap-3 rounded-lg px-2.5 py-3"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
@@ -218,7 +218,7 @@ export function WorkspacePendingTabs({
                     <Link
                       key={`${item.kind}-${item.id}`}
                       href={href}
-                      className="flex items-center justify-between gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-slate-50/80"
+                      className="admin-list-row flex items-center justify-between gap-3 rounded-lg px-2.5 py-3"
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
