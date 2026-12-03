@@ -395,7 +395,6 @@ function ActivityDetailDialog({
       <DialogContent
         className="h-[min(84dvh,760px)] max-w-4xl"
         bodyClassName="flex flex-col overflow-hidden p-0"
-        onOpenAutoFocus={(event) => event.preventDefault()}
       >
         <DialogHeader className="text-left">
           <DialogTitle className="text-lg font-semibold text-slate-900">

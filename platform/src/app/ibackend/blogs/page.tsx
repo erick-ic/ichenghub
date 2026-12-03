@@ -19,6 +19,8 @@ import { extractHeadings } from '@/lib/headingUtils';
 import { exportBlogAsJson, parseBlogJsonFile } from '@/lib/blog-io';
 import { AdminDeleteDialog } from '@/components/admin/AdminDeleteDialog';
 import { AdminToast, AdminToastState } from '@/components/admin/AdminToast';
+import { AdminJsonIoActions } from '@/components/admin/AdminJsonIoActions';
+import { AdminSelect } from '@/components/admin/AdminSelect';
 
 interface BlogPost {
   id: string;
@@ -179,6 +181,9 @@ function BlogsPageContent() {
     setTimeout(() => setToast(null), duration);
   };
   const [previewEn, setPreviewEn] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | '1' | '0'>('ALL');
+  const [categories, setCategories] = useState<string[]>([]);
   const [pagination, setPagination] = useState({
     total: 0,
     totalPages: 1,
@@ -206,8 +211,8 @@ function BlogsPageContent() {
   };
 
   useEffect(() => {
-    loadBlogs(searchParams.get('q') || undefined, currentPage);
-  }, [searchParams, currentPage]);
+    loadBlogs(searchParams.get('q') || undefined, currentPage, categoryFilter, statusFilter);
+  }, [searchParams, currentPage, categoryFilter, statusFilter]);
 
   useEffect(() => {
     if (searchParams.get('create') === '1') {
@@ -218,11 +223,19 @@ function BlogsPageContent() {
     }
   }, [searchParams, pathname, router]);
 
-  const loadBlogs = async (query?: string, page: number = 1) => {
+  const loadBlogs = async (
+    query?: string,
+    page: number = 1,
+    category: string = categoryFilter,
+    status: 'ALL' | '1' | '0' = statusFilter
+  ) => {
     setLoading(true);
-    const result = await getBlogs(query || searchQuery, page);
+    const result = await getBlogs(query ?? searchQuery, page, 20, category, status);
     if (result.success) {
       setBlogs(result.blogs);
+      if (result.categories) {
+        setCategories(result.categories);
+      }
       setPagination({
         total: result.total || 0,
         totalPages: result.totalPages || 1,
@@ -346,24 +359,60 @@ function BlogsPageContent() {
         <p className="text-slate-500 mt-1">管理所有博客文章</p>
       </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="relative w-full sm:w-80">
-          <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <Input
-            type="text"
-            placeholder="搜索博客文章..."
-            value={searchQuery}
+      <div className="admin-sticky-toolbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex flex-1 flex-wrap items-center gap-3">
+          <div className="relative w-full sm:w-80">
+            <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Input
+              type="text"
+              placeholder="搜索博客文章..."
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                handleSearch(e.target.value);
+              }}
+              className="pl-10"
+            />
+          </div>
+          <AdminSelect
+            value={categoryFilter}
             onChange={(e) => {
-              setSearchQuery(e.target.value);
-              handleSearch(e.target.value);
+              setCategoryFilter(e.target.value);
+              if (currentPage !== 1) handlePageChange(1);
             }}
-            className="pl-10"
-          />
+            aria-label="按分类筛选"
+            wrapperClassName="flex-1 sm:flex-none sm:w-36"
+          >
+            <option value="ALL">全部分类</option>
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>{cat}</option>
+            ))}
+          </AdminSelect>
+          <AdminSelect
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as 'ALL' | '1' | '0');
+              if (currentPage !== 1) handlePageChange(1);
+            }}
+            aria-label="按状态筛选"
+            wrapperClassName="flex-1 sm:flex-none sm:w-32"
+          >
+            <option value="ALL">全部状态</option>
+            <option value="1">已发布</option>
+            <option value="0">草稿</option>
+          </AdminSelect>
         </div>
-        <Button onClick={handleCreate} className="flex items-center gap-2">
-          <Plus className="h-4 w-4" />
-          新建文章
-        </Button>
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
+          <AdminJsonIoActions
+            module="blogs"
+            onNotify={showToastMessage}
+            onImported={() => loadBlogs(searchParams.get('q') || undefined, 1)}
+          />
+          <Button onClick={handleCreate} className="col-span-2 w-full sm:col-span-1 sm:w-auto">
+            <Plus className="mr-2 h-4 w-4" />
+            新建文章
+          </Button>
+        </div>
       </div>
 
       {loading ? (
@@ -383,7 +432,11 @@ function BlogsPageContent() {
       ) : (
         <div className="space-y-4">
           {blogs.map((blog, index) => {
-            const canDrag = !searchQuery.trim() && !(searchParams.get('q') || '').trim();
+            const canDrag =
+              !searchQuery.trim() &&
+              !(searchParams.get('q') || '').trim() &&
+              categoryFilter === 'ALL' &&
+              statusFilter === 'ALL';
             const pageOffset = (pagination.currentPage - 1) * pagination.pageSize;
             return (
             <BlogPostCard

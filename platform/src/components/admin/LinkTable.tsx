@@ -27,6 +27,7 @@ import { Plus, Search, Pencil, Trash2, ChevronUp, ChevronDown, ArrowUpToLine } f
 import { AdminSelect } from "./AdminSelect"
 import { AdminDeleteDialog } from "./AdminDeleteDialog"
 import { AdminToast } from "./AdminToast"
+import { AdminJsonIoActions } from "./AdminJsonIoActions"
 import { formatBeijingDateTime } from "@/lib/time"
 import { createLink, updateLink, deleteLink, toggleLinkStatus, moveLinkUp, moveLinkDown, moveLinkToTop } from "@/app/actions/linkActions"
 
@@ -233,9 +234,9 @@ export function LinkTable({ links }: LinkTableProps) {
     <div className="space-y-4">
       <AdminToast toast={toast} onClose={() => setToast(null)} />
 
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="admin-sticky-toolbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex flex-1 flex-wrap items-center gap-3">
-          <div className="relative w-full sm:w-72">
+          <div className="relative w-full sm:w-80">
             <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input
               placeholder="搜索链接..."
@@ -248,7 +249,7 @@ export function LinkTable({ links }: LinkTableProps) {
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             aria-label="按分类筛选"
-            wrapperClassName="flex-1 sm:flex-none"
+            wrapperClassName="flex-1 sm:flex-none sm:w-36"
           >
             <option value="ALL">全部分类</option>
             {categories.map((cat) => (
@@ -259,26 +260,28 @@ export function LinkTable({ links }: LinkTableProps) {
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'ALL' | '1' | '0')}
             aria-label="按状态筛选"
-            wrapperClassName="flex-1 sm:flex-none"
+            wrapperClassName="flex-1 sm:flex-none sm:w-32"
           >
             <option value="ALL">全部状态</option>
             <option value="1">已开启</option>
             <option value="0">已关闭</option>
           </AdminSelect>
         </div>
-        <Dialog
-          open={isDialogOpen}
-          onOpenChange={(open) => {
-            setIsDialogOpen(open)
-            if (!open) setPrefillCreate(undefined)
-          }}
-        >
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              添加链接
-            </Button>
-          </DialogTrigger>
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
+          <AdminJsonIoActions module="links" onNotify={showToastMessage} />
+          <Dialog
+            open={isDialogOpen}
+            onOpenChange={(open) => {
+              setIsDialogOpen(open)
+              if (!open) setPrefillCreate(undefined)
+            }}
+          >
+            <DialogTrigger asChild>
+              <Button className="col-span-2 w-full sm:col-span-1 sm:w-auto">
+                <Plus className="mr-2 h-4 w-4" />
+                添加链接
+              </Button>
+            </DialogTrigger>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>添加新链接</DialogTitle>
@@ -340,6 +343,7 @@ export function LinkTable({ links }: LinkTableProps) {
             </form>
           </DialogContent>
         </Dialog>
+        </div>
 
         <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
           <DialogContent>

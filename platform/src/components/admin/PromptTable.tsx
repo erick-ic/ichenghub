@@ -6,14 +6,14 @@ import Image from 'next/image'
 import { Plus, Pencil, Trash2, ChevronUp, ChevronDown, ArrowUpToLine, Eye, Heart, MessageSquare } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
 import { createPrompt, updatePrompt, deletePrompt, togglePromptStatus, movePromptToTop, movePromptUp, movePromptDown } from '@/app/actions/promptActions'
 import { formatBeijingDateTime } from '@/lib/time'
 import { SearchBar } from './SearchBar'
-import { PromptExportButton } from './PromptExportButton'
+import { AdminJsonIoActions } from './AdminJsonIoActions'
 import { AdminSelect } from './AdminSelect'
 import { AdminDeleteDialog } from './AdminDeleteDialog'
 import { AdminToast } from './AdminToast'
@@ -197,14 +197,14 @@ export function PromptTable({ prompts }: PromptTableProps) {
     <div className="space-y-4">
       <AdminToast toast={toast} onClose={() => setToast(null)} />
 
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="admin-sticky-toolbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex flex-1 flex-wrap items-center gap-3">
           <SearchBar />
           <AdminSelect
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             aria-label="按分类筛选"
-            wrapperClassName="flex-1 sm:flex-none"
+            wrapperClassName="flex-1 sm:flex-none sm:w-36"
           >
             <option value="ALL">全部分类</option>
             {categories.map((cat) => (
@@ -215,7 +215,7 @@ export function PromptTable({ prompts }: PromptTableProps) {
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'ALL' | '1' | '0')}
             aria-label="按状态筛选"
-            wrapperClassName="flex-1 sm:flex-none"
+            wrapperClassName="flex-1 sm:flex-none sm:w-32"
           >
             <option value="ALL">全部状态</option>
             <option value="1">已开启</option>
@@ -223,11 +223,11 @@ export function PromptTable({ prompts }: PromptTableProps) {
           </AdminSelect>
         </div>
         <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
-          <PromptExportButton />
+          <AdminJsonIoActions module="prompts" onNotify={showToastMessage} />
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
           <DialogTrigger asChild>
             <Button
-              className="w-full sm:w-auto"
+              className="col-span-2 w-full sm:col-span-1 sm:w-auto"
               onClick={() => {
                 setEditingPrompt(null)
                 setIsFormOpen(true)
@@ -240,6 +240,9 @@ export function PromptTable({ prompts }: PromptTableProps) {
           <DialogContent className="sm:max-w-[800px]">
             <DialogHeader>
               <DialogTitle>{editingPrompt ? '编辑提示词' : '添加提示词'}</DialogTitle>
+              <DialogDescription>
+                {editingPrompt ? '修改提示词信息，点击保存后将更新到数据库。' : '填写提示词信息，点击保存后将添加到数据库。'}
+              </DialogDescription>
             </DialogHeader>
             <form onSubmit={handleFormSubmit}>
               <input type="hidden" name="id" value={editingPrompt?.id || ''} />
@@ -470,7 +473,8 @@ export function PromptTable({ prompts }: PromptTableProps) {
 
       {previewImage && (
         <Dialog open={!!previewImage} onOpenChange={() => setPreviewImage(null)}>
-          <DialogContent className="sm:max-w-4xl p-4">
+          <DialogContent className="sm:max-w-4xl p-4" aria-describedby={undefined}>
+            <DialogTitle className="sr-only">封面图预览</DialogTitle>
             <div className="flex justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img 

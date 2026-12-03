@@ -210,27 +210,43 @@ export async function deleteBlog(id: string) {
   }
 }
 
-export async function getBlogs(query?: string, page: number = 1, pageSize: number = 20) {
+export async function getBlogs(
+  query?: string,
+  page: number = 1,
+  pageSize: number = 20,
+  category?: string,
+  status?: 'ALL' | '1' | '0'
+) {
   try {
     await requireAdmin();
 
     const safePage = Math.max(1, Number.isFinite(page) ? Math.floor(page) : 1);
     const safePageSize = Math.min(100, Math.max(1, Number.isFinite(pageSize) ? Math.floor(pageSize) : 20));
 
-    const where = query
-      ? {
-          OR: [
-            { titleZh: { contains: query, mode: 'insensitive' as const } },
-            { titleEn: { contains: query, mode: 'insensitive' as const } },
-            { categoryZh: { contains: query, mode: 'insensitive' as const } },
-            { categoryEn: { contains: query, mode: 'insensitive' as const } },
-            { excerptZh: { contains: query, mode: 'insensitive' as const } },
-            { excerptEn: { contains: query, mode: 'insensitive' as const } },
-          ],
-        }
-      : {};
+    const trimmedQuery = query?.trim();
+    const conditions: Record<string, unknown>[] = [];
+    if (trimmedQuery) {
+      conditions.push({
+        OR: [
+          { titleZh: { contains: trimmedQuery, mode: 'insensitive' as const } },
+          { titleEn: { contains: trimmedQuery, mode: 'insensitive' as const } },
+          { categoryZh: { contains: trimmedQuery, mode: 'insensitive' as const } },
+          { categoryEn: { contains: trimmedQuery, mode: 'insensitive' as const } },
+          { excerptZh: { contains: trimmedQuery, mode: 'insensitive' as const } },
+          { excerptEn: { contains: trimmedQuery, mode: 'insensitive' as const } },
+        ],
+      });
+    }
+    if (category && category !== 'ALL') {
+      conditions.push({ categoryZh: category });
+    }
+    if (status === '1' || status === '0') {
+      conditions.push({ status: Number(status) });
+    }
 
-    const [blogs, total] = await Promise.all([
+    const where = conditions.length > 0 ? { AND: conditions } : {};
+
+    const [blogs, total, categoryRows] = await Promise.all([
       prisma.blog.findMany({
         where,
         orderBy: [
@@ -241,14 +257,23 @@ export async function getBlogs(query?: string, page: number = 1, pageSize: numbe
         take: safePageSize,
       }),
       prisma.blog.count({ where }),
+      prisma.blog.findMany({
+        distinct: ['categoryZh'],
+        select: { categoryZh: true },
+        orderBy: { categoryZh: 'asc' },
+      }),
     ]);
+
+    const categories = categoryRows
+      .map((row) => row.categoryZh?.trim())
+      .filter((c): c is string => Boolean(c));
 
     const totalPages = Math.max(1, Math.ceil(total / safePageSize));
 
-    return { success: true, blogs, total, totalPages, currentPage: safePage, pageSize: safePageSize };
+    return { success: true, blogs, total, totalPages, currentPage: safePage, pageSize: safePageSize, categories };
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : '获取文章列表失败';
     console.error('Failed to get blogs:', error);
-    return { success: false, error: errorMessage, blogs: [] };
+    return { success: false, error: errorMessage, blogs: [], categories: [] };
   }
 }

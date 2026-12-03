@@ -9,9 +9,9 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
   Treemap,
 } from 'recharts'
+import { SafeResponsiveContainer } from './SafeResponsiveContainer'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { RuleHint } from './RuleHint'
 import { scrollTabIntoCenter } from '@/lib/scroll-tab'
@@ -376,7 +376,7 @@ export function ClickVolcanoChart({ data, rangeLabel, prevLabel }: ClickVolcanoC
               <p className="text-sm">当前筛选范围内暂无点击区域数据</p>
             </div>
           ) : viewMode === 'treemap' ? (
-            <ResponsiveContainer width="100%" height="100%">
+            <SafeResponsiveContainer width="100%" height="100%">
               <Treemap
                 data={treemapData as Array<VolcanoPoint & Record<string, unknown>>}
                 dataKey="currentCount"
@@ -387,9 +387,9 @@ export function ClickVolcanoChart({ data, rangeLabel, prevLabel }: ClickVolcanoC
               >
                 <Tooltip content={<CustomTooltip prevLabel={prevLabel} totalClicks={totalClicks} />} />
               </Treemap>
-            </ResponsiveContainer>
+            </SafeResponsiveContainer>
           ) : (
-            <ResponsiveContainer width="100%" height="100%">
+            <SafeResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={compareData}
                 layout="vertical"
@@ -430,7 +430,7 @@ export function ClickVolcanoChart({ data, rangeLabel, prevLabel }: ClickVolcanoC
                   barSize={10}
                 />
               </BarChart>
-            </ResponsiveContainer>
+            </SafeResponsiveContainer>
           )}
         </div>
 

@@ -256,69 +256,35 @@ export default function AdminSubmissionsPage() {
         onClose={() => setOperationStatus(null)}
       />
 
-      {/* 标题区域 */}
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">提交管理</h1>
-        <p className="text-slate-500 mt-1">查看和管理用户提交的推荐和心愿</p>
-      </div>
-
-      {/* Tab 切换器 */}
-      <div className="bg-white rounded-xl p-1 flex shadow-sm">
-        <button
-          onClick={() => setMode('TOOL')}
-          className={`flex-1 py-2.5 px-4 text-sm font-medium rounded-lg transition-all ${
-            mode === 'TOOL'
-              ? 'bg-black text-white shadow-md'
-              : 'text-gray-600 hover:bg-gray-50'
-          }`}
-        >
-          推荐收录
-        </button>
-        <button
-          onClick={() => setMode('DEMAND')}
-          className={`flex-1 py-2.5 px-4 text-sm font-medium rounded-lg transition-all ${
-            mode === 'DEMAND'
-              ? 'bg-black text-white shadow-md'
-              : 'text-gray-600 hover:bg-gray-50'
-          }`}
-        >
-          定制许愿
-        </button>
-      </div>
-
-      {/* 搜索和筛选 */}
-      <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-100 hover:-translate-y-0.5 hover:shadow-xl hover:border-[#e52129]/20 transition-all duration-300 ease-out flex flex-col sm:flex-row gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-          <Input
-            type="text"
-            placeholder={`搜索${mode === 'TOOL' ? '工具名称' : '需求标题'}...`}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
-          />
+      {/* 标题区域 + 右侧紧凑 Tab 切换器 */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">提交管理</h1>
+          <p className="mt-1 text-slate-500">查看和管理用户提交的推荐和心愿</p>
         </div>
-        <div className="flex gap-2">
-          <AdminSelect
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            aria-label="按状态筛选"
-            wrapperClassName="flex-1 sm:flex-none"
+        <div className="inline-flex w-full items-center rounded-xl border border-white/80 bg-white/80 p-1 shadow-sm backdrop-blur-md sm:w-auto">
+          <button
+            type="button"
+            onClick={() => setMode('TOOL')}
+            className={`flex-1 rounded-lg px-4 py-2 text-sm font-medium transition-all sm:flex-none ${
+              mode === 'TOOL'
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
+            }`}
           >
-            <option value="ALL">全部状态</option>
-            <option value="PENDING">待审核</option>
-            <option value="APPROVED">已通过</option>
-            <option value="REJECTED">已拒绝</option>
-          </AdminSelect>
-          <Button
-            variant="outline"
-            onClick={() => loadData(true)}
-            disabled={isRefreshing}
-            className="flex items-center gap-1.5 transition-all active:scale-95"
+            推荐收录
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('DEMAND')}
+            className={`flex-1 rounded-lg px-4 py-2 text-sm font-medium transition-all sm:flex-none ${
+              mode === 'DEMAND'
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
+            }`}
           >
-            <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin text-[#e52129]' : ''}`} />
-            刷新
-          </Button>
+            定制许愿
+          </button>
         </div>
       </div>
 
@@ -327,55 +293,83 @@ export default function AdminSubmissionsPage() {
         <button
           type="button"
           onClick={() => setStatusFilter('ALL')}
-          className={`text-left bg-white rounded-xl p-4 shadow-sm border transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-xl ${
-            statusFilter === 'ALL'
-              ? 'border-slate-900 ring-2 ring-slate-900/10'
-              : 'border-slate-100 hover:border-[#e52129]/20'
+          className={`relative rounded-xl border border-slate-100 bg-white p-4 text-left shadow-sm ${
+            statusFilter === 'ALL' ? 'ring-2 ring-slate-900/15' : ''
           }`}
         >
-          <div className="text-2xl font-bold text-gray-900 tabular-nums">{totalCount}</div>
-          <div className="text-sm text-gray-500">总记录数</div>
+          <div className="text-2xl font-bold tabular-nums text-slate-900">{totalCount}</div>
+          <div className="mt-1 text-xs font-medium text-slate-500 sm:text-sm">总记录数</div>
         </button>
         <button
           type="button"
           onClick={() => setStatusFilter('PENDING')}
-          className={`text-left bg-white rounded-xl p-4 shadow-sm border transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-xl ${
-            statusFilter === 'PENDING'
-              ? 'border-yellow-500 ring-2 ring-yellow-500/15'
-              : 'border-slate-100 hover:border-[#e52129]/20'
+          className={`relative rounded-xl border border-slate-100 bg-white p-4 text-left shadow-sm ${
+            statusFilter === 'PENDING' ? 'ring-2 ring-amber-500/25' : ''
           }`}
         >
-          <div className="text-2xl font-bold text-yellow-600 tabular-nums">{pendingCount}</div>
-          <div className="text-sm text-gray-500">待审核</div>
+          <div className="text-2xl font-bold tabular-nums text-amber-600">{pendingCount}</div>
+          <div className="mt-1 text-xs font-medium text-slate-500 sm:text-sm">待审核</div>
         </button>
         <button
           type="button"
           onClick={() => setStatusFilter('APPROVED')}
-          className={`text-left bg-white rounded-xl p-4 shadow-sm border transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-xl ${
-            statusFilter === 'APPROVED'
-              ? 'border-green-500 ring-2 ring-green-500/15'
-              : 'border-slate-100 hover:border-[#e52129]/20'
+          className={`relative rounded-xl border border-slate-100 bg-white p-4 text-left shadow-sm ${
+            statusFilter === 'APPROVED' ? 'ring-2 ring-emerald-500/25' : ''
           }`}
         >
-          <div className="text-2xl font-bold text-green-600 tabular-nums">{approvedCount}</div>
-          <div className="text-sm text-gray-500">已通过</div>
+          <div className="text-2xl font-bold tabular-nums text-emerald-600">{approvedCount}</div>
+          <div className="mt-1 text-xs font-medium text-slate-500 sm:text-sm">已通过</div>
         </button>
         <button
           type="button"
           onClick={() => setStatusFilter('REJECTED')}
-          className={`text-left bg-white rounded-xl p-4 shadow-sm border transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-xl ${
-            statusFilter === 'REJECTED'
-              ? 'border-red-500 ring-2 ring-red-500/15'
-              : 'border-slate-100 hover:border-[#e52129]/20'
+          className={`relative rounded-xl border border-slate-100 bg-white p-4 text-left shadow-sm ${
+            statusFilter === 'REJECTED' ? 'ring-2 ring-red-500/25' : ''
           }`}
         >
-          <div className="text-2xl font-bold text-red-600 tabular-nums">{rejectedCount}</div>
-          <div className="text-sm text-gray-500">已拒绝</div>
+          <div className="text-2xl font-bold tabular-nums text-red-600">{rejectedCount}</div>
+          <div className="mt-1 text-xs font-medium text-slate-500 sm:text-sm">已拒绝</div>
         </button>
       </div>
 
+      {/* 吸顶搜索和筛选栏（与四大管理页风格统一） */}
+      <div className="admin-sticky-toolbar flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-1 flex-wrap items-center gap-3">
+          <div className="relative w-full sm:w-80">
+            <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Input
+              type="text"
+              placeholder={`搜索${mode === 'TOOL' ? '工具名称' : '需求标题'}...`}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <AdminSelect
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="按状态筛选"
+            wrapperClassName="flex-1 sm:flex-none sm:w-32"
+          >
+            <option value="ALL">全部状态</option>
+            <option value="PENDING">待审核</option>
+            <option value="APPROVED">已通过</option>
+            <option value="REJECTED">已拒绝</option>
+          </AdminSelect>
+        </div>
+        <Button
+          variant="outline"
+          onClick={() => loadData(true)}
+          disabled={isRefreshing}
+          className="flex w-full items-center justify-center gap-1.5 transition-all active:scale-95 sm:w-auto"
+        >
+          <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin text-[#e52129]' : ''}`} />
+          刷新
+        </Button>
+      </div>
+
       {/* 数据表格 */}
-      <div className="bg-white rounded-xl shadow-sm border border-slate-100 hover:-translate-y-0.5 hover:shadow-xl hover:border-[#e52129]/20 transition-all duration-300 ease-out overflow-hidden">
+      <div className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm">
         <div>
           <table className="admin-card-table admin-submissions-table w-full table-fixed md:min-w-[900px]">
             <colgroup>

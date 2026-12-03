@@ -173,7 +173,7 @@ export default function AdminLayout({
         {navigation}
       </aside>
 
-      <div className="min-w-0 flex-1 overflow-x-hidden lg:ml-56">
+      <div className="min-w-0 flex-1 overflow-x-clip lg:ml-56">
         <header className="admin-glass-header sticky top-0 z-30 grid h-14 grid-cols-[2.75rem_1fr_2.75rem] items-center px-2 lg:hidden">
           <Button variant="ghost" size="icon" className="h-11 w-11" onClick={() => setIsMobileNavOpen(true)} aria-label="打开后台导航" aria-controls="admin-mobile-navigation" aria-expanded={isMobileNavOpen}>
             <Menu className="h-5 w-5" />

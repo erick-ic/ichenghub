@@ -1,6 +1,7 @@
 'use client'
 
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
+import { PieChart, Pie, Cell, Tooltip } from 'recharts'
+import { SafeResponsiveContainer } from './SafeResponsiveContainer'
 
 interface LanguageData {
   name: string
@@ -26,7 +27,7 @@ export function LanguagePieChart({ data }: LanguagePieChartProps) {
   }
 
   return (
-    <ResponsiveContainer width="100%" height="100%">
+    <SafeResponsiveContainer width="100%" height="100%">
       <PieChart>
         <Pie
           data={data}
@@ -57,6 +58,6 @@ export function LanguagePieChart({ data }: LanguagePieChartProps) {
           }}
         />
       </PieChart>
-    </ResponsiveContainer>
+    </SafeResponsiveContainer>
   )
 }

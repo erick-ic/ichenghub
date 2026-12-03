@@ -292,6 +292,30 @@ html {
     line-height: 2rem;
   }
 
+  /* 移动端后台筛选与操作栏：严格统一所有控件高度（44px）与横竖间距（12px） */
+  .admin-main .admin-sticky-toolbar,
+  .admin-main .admin-sticky-toolbar > div {
+    gap: 0.75rem !important;
+  }
+
+  .admin-main .admin-sticky-toolbar input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .admin-main .admin-sticky-toolbar select,
+  .admin-main .admin-sticky-toolbar button {
+    height: 2.75rem !important;
+    min-height: 2.75rem !important;
+    max-height: 2.75rem !important;
+    border-radius: 0.75rem !important;
+    box-sizing: border-box !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    line-height: normal !important;
+  }
+
+  .admin-main .admin-sticky-toolbar select,
+  .admin-main .admin-sticky-toolbar button {
+    font-size: 0.9375rem;
+  }
+
   body:has(.admin-shell) form .grid.grid-cols-2 {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -849,6 +873,25 @@ html {
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   border-bottom: 1px solid rgba(255, 255, 255, 0.72);
   box-shadow: 0 4px 20px -10px rgba(15, 23, 42, 0.08);
+}
+
+/* 后台管理页顶部筛选区：桌面端紧贴顶部磨砂玻璃吸顶（无上方漏缝），移动端保持自然滚动 */
+@media (min-width: 1024px) {
+  .admin-main .admin-sticky-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    padding: 0.75rem 1rem;
+    border-radius: 0 0 1rem 1rem;
+    background-color: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    border-top: 0;
+    box-shadow:
+      0 12px 28px -12px rgba(15, 23, 42, 0.12),
+      0 2px 6px -1px rgba(15, 23, 42, 0.04);
+  }
 }
 
 /* 后台移动端多按钮 Tab：单行横向平滑滚动，隐藏原生滚动条 */

@@ -48,22 +48,34 @@ export default function PromptCard({ data }: PromptCardProps) {
 
   return (
     <div
-      className="flex flex-col rounded-2xl apple-glass-card overflow-hidden cursor-pointer"
+      className="group/card flex flex-col rounded-2xl apple-glass-card overflow-hidden cursor-pointer"
       onClick={handleCardClick}
     >
-      <div className="relative w-full aspect-[16/10] overflow-hidden bg-gray-50">
+      <div className="relative w-full aspect-[4/3] overflow-hidden bg-zinc-100">
+        {/* 底层柔和氛围模糊背景，自然填充任意画幅比例留白 */}
         <Image
           src={data.imageUrl}
-          alt={data.title}
+          alt=""
           fill
+          aria-hidden="true"
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-          className="hover:scale-105 transition-transform duration-500"
-          style={{
-            objectFit: 'cover',
-            objectPosition: 'top center'
-          }}
+          className="pointer-events-none scale-110 object-cover opacity-70 blur-2xl brightness-95 saturate-110"
           unoptimized={data.imageUrl?.startsWith('http')}
         />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/[0.04] via-transparent to-black/[0.08]" />
+        {/* 前景完整展示整张预览图，不裁切竖版海报与对比图 */}
+        <div className="relative z-10 h-full w-full p-2">
+          <div className="relative h-full w-full">
+            <Image
+              src={data.imageUrl}
+              alt={data.title}
+              fill
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              className="object-contain drop-shadow-[0_6px_16px_rgba(15,23,42,0.18)] transition-transform duration-500 ease-out group-hover/card:scale-[1.03]"
+              unoptimized={data.imageUrl?.startsWith('http')}
+            />
+          </div>
+        </div>
       </div>
 
       <div className="p-4 flex flex-col flex-grow gap-3">

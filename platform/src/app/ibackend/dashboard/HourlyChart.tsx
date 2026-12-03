@@ -1,6 +1,7 @@
 'use client'
 
-import { BarChart, Bar, ResponsiveContainer, XAxis, Tooltip } from 'recharts'
+import { BarChart, Bar, XAxis, Tooltip } from 'recharts'
+import { SafeResponsiveContainer } from './SafeResponsiveContainer'
 
 interface HourlyData {
   hour: string
@@ -23,7 +24,7 @@ export function HourlyChart({ data }: HourlyChartProps) {
   }
 
   return (
-    <ResponsiveContainer width="100%" height={120}>
+    <SafeResponsiveContainer width="100%" height={120}>
       <BarChart data={data} layout="horizontal" margin={{ left: 0, right: 0, top: 0, bottom: 2 }}>
         <XAxis 
           type="category" 
@@ -49,6 +50,6 @@ export function HourlyChart({ data }: HourlyChartProps) {
           barSize={18}
         />
       </BarChart>
-    </ResponsiveContainer>
+    </SafeResponsiveContainer>
   )
 }
