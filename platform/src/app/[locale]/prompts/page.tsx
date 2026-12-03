@@ -68,7 +68,7 @@ export default async function PromptsPage({ params }: PageProps) {
     imageUrl: prompt.imageUrl,
     title: isEnglish ? (prompt.titleEn || prompt.title) : prompt.title,
     category: isEnglish ? (prompt.categoryEn || prompt.category) : prompt.category,
-    promptText: prompt.promptText,
+    promptText: isEnglish ? (prompt.promptTextEn || prompt.promptText) : prompt.promptText,
     views: prompt.views,
     likes: prompt.likes,
     comments: prompt.comments,

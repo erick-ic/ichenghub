@@ -27,7 +27,8 @@ export async function generateMetadata(
 
   const isEnglish = locale === 'en';
   const title = isEnglish && prompt.titleEn ? prompt.titleEn : prompt.title;
-  const description = prompt.promptText.substring(0, 150) + '...';
+  const promptTextForLocale = isEnglish && prompt.promptTextEn ? prompt.promptTextEn : prompt.promptText;
+  const description = promptTextForLocale.substring(0, 150) + '...';
   const siteName = isEnglish ? 'iChengHub' : 'iChengHub 热荐工坊';
   const category = isEnglish && prompt.categoryEn ? prompt.categoryEn : prompt.category;
   const ogTitle = `${title} - ${siteName}`;
@@ -115,11 +116,14 @@ export default async function PromptDetailPage({ params }: PageProps) {
     },
   });
 
+  const primaryPromptText = isEnglish && prompt.promptTextEn ? prompt.promptTextEn : prompt.promptText;
+
   const promptData: PromptDetailData = {
     id: prompt.id,
     title: prompt.title,
     titleEn: prompt.titleEn,
     promptText: prompt.promptText,
+    promptTextEn: prompt.promptTextEn,
     platformName: platformName,
     platformUrl: prompt.platformUrl || undefined,
     commentsCount: prompt.comments,
@@ -132,7 +136,7 @@ export default async function PromptDetailPage({ params }: PageProps) {
     '@type': 'Article',
     headline: promptTitle,
     name: promptTitle,
-    description: prompt.promptText.substring(0, 200) + '...',
+    description: primaryPromptText.substring(0, 200) + '...',
     url: `https://ichenghub.cn/${locale}/prompts/${promptId}`,
     image: prompt.imageUrl ? [prompt.imageUrl] : undefined,
     inLanguage: isEnglish ? 'en' : 'zh-CN',
@@ -265,7 +269,7 @@ export default async function PromptDetailPage({ params }: PageProps) {
               <div className="mt-4 lg:mt-auto">
                 {prompt.platformUrl && (
                   <CopyGenerateButton 
-                    promptText={prompt.promptText}
+                    promptText={primaryPromptText}
                     platformUrl={prompt.platformUrl}
                     promptId={promptId}
                     isEnglish={isEnglish}

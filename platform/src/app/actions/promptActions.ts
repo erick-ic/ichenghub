@@ -23,6 +23,7 @@ export async function createPrompt(formData: FormData) {
   const platformUrl = (formData.get('platformUrl') as string | null)?.trim()
   const imageUrl = (formData.get('imageUrl') as string)?.trim()
   const promptText = (formData.get('promptText') as string)?.trim()
+  const promptTextEn = (formData.get('promptTextEn') as string | null)?.trim()
 
   if (!title || !category || !platform || !imageUrl || !promptText) {
     throw new Error('请填写完整的必填项')
@@ -47,6 +48,7 @@ export async function createPrompt(formData: FormData) {
       platformUrl: platformUrl || null,
       imageUrl,
       promptText,
+      promptTextEn: promptTextEn || null,
       sortOrder: newSortOrder,
       views: 0,
       likes: 0,
@@ -69,6 +71,7 @@ export async function updatePrompt(id: string, formData: FormData) {
   const platformUrl = (formData.get('platformUrl') as string | null)?.trim()
   const imageUrl = (formData.get('imageUrl') as string)?.trim()
   const promptText = (formData.get('promptText') as string)?.trim()
+  const promptTextEn = (formData.get('promptTextEn') as string | null)?.trim()
 
   if (!id || !title || !category || !platform || !imageUrl || !promptText) {
     throw new Error('请填写完整的必填项')
@@ -86,6 +89,7 @@ export async function updatePrompt(id: string, formData: FormData) {
       platformUrl: platformUrl || null,
       imageUrl,
       promptText,
+      promptTextEn: promptTextEn || null,
     },
   })
 

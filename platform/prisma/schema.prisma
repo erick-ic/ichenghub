@@ -44,9 +44,10 @@ model Prompt {
   id          String               @id @default(cuid())
   title       String
   category    String
-  imageUrl    String
-  promptText  String
-  views       Int                  @default(0)
+  imageUrl     String
+  promptText   String
+  promptTextEn String?
+  views        Int                  @default(0)
   likes       Int                  @default(0)
   comments    Int                  @default(0)
   status      Int                  @default(0)

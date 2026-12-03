@@ -15,6 +15,7 @@ export default async function PromptsPage({ searchParams }: { searchParams: { q?
             { category: { contains: query, mode: 'insensitive' } },
             { categoryEn: { contains: query, mode: 'insensitive' } },
             { promptText: { contains: query, mode: 'insensitive' } },
+            { promptTextEn: { contains: query, mode: 'insensitive' } },
           ],
         }
       : {},

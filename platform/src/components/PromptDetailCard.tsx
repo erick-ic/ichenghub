@@ -12,6 +12,7 @@ export interface PromptDetailData {
   title: string;
   titleEn: string | null;
   promptText: string;
+  promptTextEn?: string | null;
   description?: string;
   platformName?: string;
   platformUrl?: string;
@@ -30,8 +31,11 @@ export default function PromptDetailCard({ data, isEnglish = false, isPortrait =
   const locale = useLocale();
   const pathname = usePathname();
 
+  const displayedPromptText =
+    isEnglish && data.promptTextEn?.trim() ? data.promptTextEn : data.promptText;
+
   const handleCopy = async () => {
-    const success = await copyToClipboard(data.promptText);
+    const success = await copyToClipboard(displayedPromptText);
     if (success) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -73,7 +77,7 @@ export default function PromptDetailCard({ data, isEnglish = false, isPortrait =
           </div>
 
           <div className="p-4 font-mono text-xs leading-relaxed text-white/90 whitespace-pre-wrap break-all max-h-64 overflow-y-auto scrollbar-thin scrollbar-thumb-zinc-600 scrollbar-track-zinc-800">
-            {data.promptText}
+            {displayedPromptText}
           </div>
         </div>
       </div>
@@ -111,7 +115,7 @@ export default function PromptDetailCard({ data, isEnglish = false, isPortrait =
         </div>
 
         <div className="p-6 font-mono text-sm leading-relaxed text-zinc-700 whitespace-pre-wrap break-all max-h-96 overflow-y-auto scrollbar-thin scrollbar-thumb-zinc-300 scrollbar-track-zinc-100 bg-zinc-50">
-          {data.promptText}
+          {displayedPromptText}
         </div>
       </div>
 

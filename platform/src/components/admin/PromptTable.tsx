@@ -29,6 +29,7 @@ interface Prompt {
   platformUrl: string | null
   imageUrl: string
   promptText: string
+  promptTextEn: string | null
   views: number
   likes: number
   comments: number
@@ -281,9 +282,15 @@ export function PromptTable({ prompts }: PromptTableProps) {
                   <Label htmlFor="imageUrl">封面图 URL</Label>
                   <Input id="imageUrl" name="imageUrl" placeholder="例如: https://example.com/prompt-cover.jpg (支持 jpg, png, webp, svg 格式)" defaultValue={editingPrompt?.imageUrl || ''} required />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="promptText">提示词正文</Label>
-                  <Textarea id="promptText" name="promptText" rows={6} placeholder="输入完整的提示词..." defaultValue={editingPrompt?.promptText || ''} required />
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="promptText">提示词正文 (中文)</Label>
+                    <Textarea id="promptText" name="promptText" rows={6} placeholder="输入完整的中文提示词..." defaultValue={editingPrompt?.promptText || ''} required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="promptTextEn">提示词正文 (English，选填)</Label>
+                    <Textarea id="promptTextEn" name="promptTextEn" rows={6} placeholder="Enter English prompt text (optional)..." defaultValue={editingPrompt?.promptTextEn || ''} />
+                  </div>
                 </div>
               </div>
               <DialogFooter>
@@ -358,8 +365,13 @@ export function PromptTable({ prompts }: PromptTableProps) {
                   <TableCell className="truncate max-w-[100px]" title={prompt.category}>
                     {prompt.category}
                   </TableCell>
-                  <TableCell className="max-w-[300px] truncate" title={prompt.promptText}>
-                    {prompt.promptText}
+                  <TableCell className="max-w-[300px]" title={prompt.promptText}>
+                    <div className="truncate">{prompt.promptText}</div>
+                    {prompt.promptTextEn && (
+                      <div className="mt-0.5 truncate text-xs text-slate-400" title={prompt.promptTextEn}>
+                        EN: {prompt.promptTextEn}
+                      </div>
+                    )}
                   </TableCell>
                   <TableCell className="text-xs text-slate-500">
                     <div className="flex flex-col gap-0.5">
