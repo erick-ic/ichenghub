@@ -106,7 +106,7 @@ function CustomTooltip({
           <div className="text-[10px] text-slate-400">{prevLabel}</div>
           <div className="mt-0.5 text-sm font-semibold tabular-nums text-slate-700">
             {point.prevCount} 次{' '}
-            <span className={diff > 0 ? 'text-emerald-600' : diff < 0 ? 'text-blue-600' : 'text-slate-400'}>
+            <span className={diff > 0 ? 'text-red-600' : diff < 0 ? 'text-emerald-600' : 'text-slate-400'}>
               ({diffLabel})
             </span>
           </div>

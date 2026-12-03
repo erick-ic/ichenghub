@@ -667,9 +667,9 @@ function KpiCard({
 }) {
   const deltaClass =
     delta.tone === 'up'
-      ? 'bg-emerald-50 text-emerald-700'
+      ? 'bg-red-50 text-red-600'
       : delta.tone === 'down'
-        ? 'bg-red-50 text-red-600'
+        ? 'bg-emerald-50 text-emerald-700'
         : 'bg-slate-100 text-slate-500'
 
   return (

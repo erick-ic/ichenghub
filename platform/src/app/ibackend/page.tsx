@@ -278,7 +278,7 @@ export default async function AdminDashboard() {
               <div className="text-2xl font-bold tabular-nums text-slate-900 sm:text-3xl">
                 {totalUsers.toLocaleString('zh-CN')}
               </div>
-              <p className={`mt-2 text-xs font-medium ${newUsers7d > 0 ? 'text-emerald-600' : 'text-slate-400'}`}>
+              <p className={`mt-2 text-xs font-medium ${newUsers7d > 0 ? 'text-red-600' : 'text-slate-400'}`}>
                 近 7 天新增 +{newUsers7d}
               </p>
             </CardContent>
