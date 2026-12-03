@@ -26,7 +26,7 @@ export default async function PromptsPage({ searchParams }: { searchParams: { q?
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">提示词管理</h1>
-        <p className="text-slate-500 mt-1">管理所有提示词</p>
+        <p className="text-slate-500 mt-1">管理所有提示词 · 推荐排序直接控制前台「推荐」视图的展示顺序</p>
       </div>
       <PromptTable prompts={prompts} />
     </div>

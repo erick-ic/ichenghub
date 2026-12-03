@@ -18,6 +18,16 @@ interface RawLinkItem {
   category?: unknown
   categoryEn?: unknown
   status?: unknown
+  sortOrder?: unknown
+}
+
+function asOptionalSortOrder(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return Math.floor(value)
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number.parseInt(value.trim(), 10)
+    if (Number.isFinite(parsed)) return parsed
+  }
+  return null
 }
 
 function asTrimmed(value: unknown): string {
@@ -74,7 +84,14 @@ export async function POST(request: NextRequest) {
     const byId = new Map(existing.map((l) => [l.id, l]))
     const byUrl = new Map(existing.map((l) => [l.url.trim().toLowerCase(), l]))
     const byName = new Map(existing.map((l) => [l.name.trim().toLowerCase(), l]))
+    const isEmptyDb = existing.length === 0
     let nextSortOrder = existing.reduce((max, l) => Math.max(max, l.sortOrder), 0) + 1
+
+    const parsedOrders = rawItems.map((it) => asOptionalSortOrder(it?.sortOrder))
+    const hasUniquePositiveOrders =
+      parsedOrders.every((v): v is number => v !== null && v > 0) &&
+      new Set(parsedOrders).size === parsedOrders.length
+    const shouldPreserveSequence = mode === 'overwrite' || isEmptyDb
 
     let created = 0
     let updated = 0
@@ -105,6 +122,7 @@ export async function POST(request: NextRequest) {
       }
 
       const id = asOptional(item.id)
+      const sequenceSortOrder = hasUniquePositiveOrders ? (parsedOrders[i] as number) : i + 1
       const urlKey = url.toLowerCase()
       const nameKey = name.toLowerCase()
       const matched =
@@ -129,15 +147,25 @@ export async function POST(request: NextRequest) {
           skipped++
           continue
         }
-        await prisma.navLink.update({ where: { id: matched.id }, data })
+        await prisma.navLink.update({
+          where: { id: matched.id },
+          data: {
+            ...data,
+            sortOrder: sequenceSortOrder,
+          },
+        })
         byUrl.set(urlKey, { ...matched, name, url })
         byName.set(nameKey, { ...matched, name, url })
         updated++
       } else {
+        const resolvedSortOrder = shouldPreserveSequence ? sequenceSortOrder : nextSortOrder++
         const createdRecord = await prisma.navLink.create({
-          data: { ...data, sortOrder: nextSortOrder++ },
+          data: { ...data, sortOrder: resolvedSortOrder },
           select: { id: true, name: true, url: true, sortOrder: true },
         })
+        if (resolvedSortOrder >= nextSortOrder) {
+          nextSortOrder = resolvedSortOrder + 1
+        }
         byId.set(createdRecord.id, createdRecord)
         byUrl.set(urlKey, createdRecord)
         byName.set(nameKey, createdRecord)

@@ -177,6 +177,12 @@ export function parseAdminImportPayload(module: AdminIoModule, payload: unknown)
         break
       }
     }
+    if (!rawItems && obj.data && typeof obj.data === 'object' && !Array.isArray(obj.data)) {
+      const inner = obj.data as Record<string, unknown>
+      if (meta.requiredFields.some((f) => hasNonEmptyString(inner, f.key, f.altKey))) {
+        rawItems = [inner]
+      }
+    }
     if (!rawItems) {
       // 兼容单条对象 JSON
       const looksLikeSingle = meta.requiredFields.some((f) => hasNonEmptyString(obj, f.key, f.altKey))

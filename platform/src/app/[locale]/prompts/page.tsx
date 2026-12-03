@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
-import PromptCard, { PromptData } from '@/components/PromptCard';
+import { type PromptData } from '@/components/PromptCard';
+import PromptLibraryClient from '@/components/PromptLibraryClient';
 import PageViewTracker from '@/components/PageViewTracker';
 import prisma from '@/lib/prisma';
 
@@ -72,6 +73,7 @@ export default async function PromptsPage({ params }: PageProps) {
     views: prompt.views,
     likes: prompt.likes,
     comments: prompt.comments,
+    createdAt: prompt.createdAt.toISOString(),
   }));
 
   return (
@@ -96,11 +98,7 @@ export default async function PromptsPage({ params }: PageProps) {
           <p className="text-zinc-500">{isEnglish ? 'Please check back later' : '敬请期待更多精彩内容'}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {promptData.map((prompt) => (
-            <PromptCard key={prompt.id} data={prompt} />
-          ))}
-        </div>
+        <PromptLibraryClient prompts={promptData} isEnglish={isEnglish} />
       )}
     </section>
     </>

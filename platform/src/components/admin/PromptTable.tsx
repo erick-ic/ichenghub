@@ -320,56 +320,82 @@ export function PromptTable({ prompts }: PromptTableProps) {
       </div>
 
       <div className="overflow-x-auto max-sm:border-0 max-sm:bg-transparent sm:rounded-xl sm:border sm:bg-white">
-        <Table className="admin-card-table admin-prompts-table w-full md:min-w-0">
+        <Table className="admin-card-table admin-prompts-table w-full sm:table-fixed">
+          <colgroup>
+            <col className="w-[24%]" />
+            <col className="w-[96px]" />
+            <col />
+            <col className="w-[74px]" />
+            <col className="w-[68px]" />
+            <col className="w-[148px]" />
+            <col className="w-[104px]" />
+            <col className="w-[80px]" />
+          </colgroup>
           <TableHeader>
             <TableRow className="hover:bg-slate-50">
-              <TableHead className="w-16 whitespace-nowrap">封面</TableHead>
-              <TableHead className="w-28 whitespace-nowrap">标题</TableHead>
-              <TableHead className="w-28 whitespace-nowrap">英文标题</TableHead>
-              <TableHead className="w-20 whitespace-nowrap">分类</TableHead>
-              <TableHead className="w-auto min-w-[180px] max-w-[350px] whitespace-nowrap">提示词内容</TableHead>
-              <TableHead className="w-16 whitespace-nowrap">统计</TableHead>
-              <TableHead className="w-16 whitespace-nowrap">状态</TableHead>
-              <TableHead className="w-36 whitespace-nowrap">创建时间</TableHead>
-              <TableHead className="w-12 whitespace-nowrap">排序</TableHead>
-              <TableHead className="w-24 text-center whitespace-nowrap">操作</TableHead>
+              <TableHead className="whitespace-nowrap text-xs font-semibold text-slate-500">提示词</TableHead>
+              <TableHead className="whitespace-nowrap text-xs font-semibold text-slate-500">分类</TableHead>
+              <TableHead className="whitespace-nowrap text-xs font-semibold text-slate-500">提示词内容</TableHead>
+              <TableHead className="whitespace-nowrap text-xs font-semibold text-slate-500">统计</TableHead>
+              <TableHead className="whitespace-nowrap text-xs font-semibold text-slate-500">状态</TableHead>
+              <TableHead className="whitespace-nowrap text-xs font-semibold text-slate-500">创建时间</TableHead>
+              <TableHead
+                className="whitespace-nowrap text-center text-xs font-semibold text-slate-500"
+                title="控制前台提示词库「推荐」模式及详情页相关推荐的展示顺序"
+              >
+                推荐排序
+              </TableHead>
+              <TableHead className="whitespace-nowrap text-center text-xs font-semibold text-slate-500">操作</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filteredPrompts.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={10} className="text-center text-slate-500">
+                <TableCell colSpan={8} className="py-10 text-center text-slate-500">
                   暂无提示词数据
                 </TableCell>
               </TableRow>
             ) : (
               filteredPrompts.map((prompt) => (
-                <TableRow key={prompt.id} className="hover:bg-slate-50">
-                  <TableCell className="p-2">
-                    <div 
-                      className="relative h-8 w-8 rounded-lg overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
-                      onClick={() => setPreviewImage(prompt.imageUrl)}
-                    >
-                      <Image 
-                        src={prompt.imageUrl} 
-                        alt={prompt.title}
-                        fill
-                        className="object-cover"
-                        unoptimized={prompt.imageUrl?.startsWith('http')}
-                      />
+                <TableRow key={prompt.id}>
+                  <TableCell className="py-2.5">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <button
+                        type="button"
+                        className="relative h-11 w-8 shrink-0 overflow-hidden rounded-md bg-slate-100 ring-1 ring-slate-200/70 transition-transform hover:scale-105"
+                        onClick={() => setPreviewImage(prompt.imageUrl)}
+                        title="点击查看大图"
+                      >
+                        <Image
+                          src={prompt.imageUrl}
+                          alt={prompt.title}
+                          fill
+                          className="object-cover"
+                          unoptimized={prompt.imageUrl?.startsWith('http')}
+                        />
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-semibold text-slate-900" title={prompt.title}>
+                          {prompt.title}
+                        </div>
+                        {prompt.titleEn && (
+                          <div className="mt-0.5 truncate text-xs text-slate-400" title={prompt.titleEn}>
+                            {prompt.titleEn}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </TableCell>
-                  <TableCell className="font-medium truncate max-w-[120px]" title={prompt.title}>
-                    {prompt.title}
+                  <TableCell className="whitespace-nowrap">
+                    <span
+                      className="inline-block max-w-full truncate rounded-md bg-slate-100/90 px-2 py-0.5 text-xs font-medium text-slate-600"
+                      title={prompt.category}
+                    >
+                      {prompt.category}
+                    </span>
                   </TableCell>
-                  <TableCell className="text-slate-500 truncate max-w-[120px]" title={prompt.titleEn || '-'}>
-                    {prompt.titleEn || '-'}
-                  </TableCell>
-                  <TableCell className="truncate max-w-[100px]" title={prompt.category}>
-                    {prompt.category}
-                  </TableCell>
-                  <TableCell className="max-w-[300px]" title={prompt.promptText}>
-                    <div className="truncate">{prompt.promptText}</div>
+                  <TableCell className="min-w-0" title={prompt.promptText}>
+                    <div className="truncate text-sm text-slate-700">{prompt.promptText}</div>
                     {prompt.promptTextEn && (
                       <div className="mt-0.5 truncate text-xs text-slate-400" title={prompt.promptTextEn}>
                         EN: {prompt.promptTextEn}
@@ -377,17 +403,17 @@ export function PromptTable({ prompts }: PromptTableProps) {
                     )}
                   </TableCell>
                   <TableCell className="text-xs text-slate-500">
-                    <div className="flex flex-col gap-0.5">
+                    <div className="flex flex-col gap-0.5 tabular-nums">
                       <span className="flex items-center gap-1" title="浏览">
-                        <Eye className="h-2.5 w-2.5" />
+                        <Eye className="h-3 w-3 text-slate-400" />
                         {prompt.views}
                       </span>
                       <span className="flex items-center gap-1" title="点赞">
-                        <Heart className="h-2.5 w-2.5" />
+                        <Heart className="h-3 w-3 text-slate-400" />
                         {prompt.likes}
                       </span>
                       <span className="flex items-center gap-1" title="评论">
-                        <MessageSquare className="h-2.5 w-2.5" />
+                        <MessageSquare className="h-3 w-3 text-slate-400" />
                         {prompt.comments}
                       </span>
                     </div>
@@ -407,48 +433,50 @@ export function PromptTable({ prompts }: PromptTableProps) {
                       />
                     </button>
                   </TableCell>
-                  <TableCell className="text-slate-500 font-mono text-xs whitespace-nowrap">
+                  <TableCell className="whitespace-nowrap font-mono text-xs tabular-nums text-slate-400">
                     {formatDate(prompt.createdAt)}
                   </TableCell>
-                  <TableCell className="flex flex-col gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleMoveToTop(prompt)}
-                      disabled={loadingId === prompt.id}
-                      className="h-6 w-6 p-0 hover:bg-orange-50 hover:text-orange-600 transition-all duration-200"
-                      title="置顶"
-                    >
-                      <ArrowUpToLine className="h-3 w-3" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleMoveUp(prompt)}
-                      disabled={loadingId === prompt.id || prompts.indexOf(prompt) === 0}
-                      className={`h-6 w-6 p-0 transition-all duration-200 ${prompts.indexOf(prompt) === 0 ? 'opacity-30 cursor-not-allowed' : 'hover:bg-blue-50 hover:text-blue-600'}`}
-                      title="上移"
-                    >
-                      <ChevronUp className="h-3 w-3" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleMoveDown(prompt)}
-                      disabled={loadingId === prompt.id || prompts.indexOf(prompt) === prompts.length - 1}
-                      className={`h-6 w-6 p-0 transition-all duration-200 ${prompts.indexOf(prompt) === prompts.length - 1 ? 'opacity-30 cursor-not-allowed' : 'hover:bg-blue-50 hover:text-blue-600'}`}
-                      title="下移"
-                    >
-                      <ChevronDown className="h-3 w-3" />
-                    </Button>
+                  <TableCell className="whitespace-nowrap">
+                    <div className="flex items-center justify-center gap-0.5">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleMoveToTop(prompt)}
+                        disabled={loadingId === prompt.id}
+                        className="h-7 w-7 p-0 text-slate-500 transition-colors hover:bg-orange-50 hover:text-orange-600"
+                        title="置顶"
+                      >
+                        <ArrowUpToLine className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleMoveUp(prompt)}
+                        disabled={loadingId === prompt.id || prompts.indexOf(prompt) === 0}
+                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${prompts.indexOf(prompt) === 0 ? 'cursor-not-allowed opacity-30' : 'hover:bg-blue-50 hover:text-blue-600'}`}
+                        title="上移"
+                      >
+                        <ChevronUp className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleMoveDown(prompt)}
+                        disabled={loadingId === prompt.id || prompts.indexOf(prompt) === prompts.length - 1}
+                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${prompts.indexOf(prompt) === prompts.length - 1 ? 'cursor-not-allowed opacity-30' : 'hover:bg-blue-50 hover:text-blue-600'}`}
+                        title="下移"
+                      >
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
                   </TableCell>
-                  <TableCell className="text-center whitespace-nowrap">
-                    <div className="flex flex-row gap-2">
+                  <TableCell className="whitespace-nowrap text-center">
+                    <div className="flex items-center justify-center gap-1">
                       <Button
                         variant="ghost"
                         size="icon"
                         onClick={() => openEditDialog(prompt)}
-                        className="h-7 w-7 p-0 transition-all duration-200 hover:text-blue-600 hover:bg-blue-50"
+                        className="h-7 w-7 p-0 text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-600"
                         title="编辑"
                       >
                         <Pencil className="h-4 w-4" />
@@ -457,7 +485,7 @@ export function PromptTable({ prompts }: PromptTableProps) {
                         variant="ghost"
                         size="icon"
                         onClick={() => openDeleteDialog(prompt)}
-                        className="h-7 w-7 p-0 text-red-600 transition-all duration-200 hover:bg-red-50"
+                        className="h-7 w-7 p-0 text-red-600 transition-colors hover:bg-red-50"
                         title="删除"
                       >
                         <Trash2 className="h-4 w-4" />

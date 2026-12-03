@@ -20,6 +20,16 @@ interface RawPromptItem {
   promptText?: unknown
   promptTextEn?: unknown
   status?: unknown
+  sortOrder?: unknown
+}
+
+function asOptionalSortOrder(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return Math.floor(value)
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number.parseInt(value.trim(), 10)
+    if (Number.isFinite(parsed)) return parsed
+  }
+  return null
 }
 
 function asTrimmedString(value: unknown): string {
@@ -84,7 +94,16 @@ export async function POST(request: NextRequest) {
     })
     const existingById = new Map(existingPrompts.map((p) => [p.id, p]))
     const existingByTitle = new Map(existingPrompts.map((p) => [p.title.trim().toLowerCase(), p]))
+    const isEmptyDb = existingPrompts.length === 0
     let nextSortOrder = existingPrompts.reduce((max, p) => Math.max(max, p.sortOrder), 0) + 1
+
+    // 若 JSON 中的 sortOrder 全为正整数且无重复，则保留原值；否则按数组顺序重编 1..N，
+    // 防止历史数据 sortOrder 全为 0 时因入库 createdAt 递增而导致 createdAt desc 展示倒序
+    const parsedOrders = rawItems.map((it) => asOptionalSortOrder(it?.sortOrder))
+    const hasUniquePositiveOrders =
+      parsedOrders.every((v): v is number => v !== null && v > 0) &&
+      new Set(parsedOrders).size === parsedOrders.length
+    const shouldPreserveSequence = mode === 'overwrite' || isEmptyDb
 
     let created = 0
     let updated = 0
@@ -117,6 +136,7 @@ export async function POST(request: NextRequest) {
       }
 
       const id = asOptionalString(item.id)
+      const sequenceSortOrder = hasUniquePositiveOrders ? (parsedOrders[i] as number) : i + 1
       const titleKey = title.toLowerCase()
       const matched = (id ? existingById.get(id) : undefined) ?? existingByTitle.get(titleKey)
 
@@ -141,21 +161,28 @@ export async function POST(request: NextRequest) {
         }
         await prisma.prompt.update({
           where: { id: matched.id },
-          data: normalizedData,
+          data: {
+            ...normalizedData,
+            sortOrder: sequenceSortOrder,
+          },
         })
         existingByTitle.set(titleKey, { ...matched, title })
         updated++
       } else {
+        const resolvedSortOrder = shouldPreserveSequence ? sequenceSortOrder : nextSortOrder++
         const createdRecord = await prisma.prompt.create({
           data: {
             ...normalizedData,
-            sortOrder: nextSortOrder++,
+            sortOrder: resolvedSortOrder,
             views: 0,
             likes: 0,
             comments: 0,
           },
           select: { id: true, title: true, sortOrder: true },
         })
+        if (resolvedSortOrder >= nextSortOrder) {
+          nextSortOrder = resolvedSortOrder + 1
+        }
         existingById.set(createdRecord.id, createdRecord)
         existingByTitle.set(titleKey, createdRecord)
         created++

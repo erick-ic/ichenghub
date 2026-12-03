@@ -20,6 +20,16 @@ interface RawBlogItem {
   contentZh?: unknown
   contentEn?: unknown
   status?: unknown
+  sortOrder?: unknown
+}
+
+function asOptionalSortOrder(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return Math.floor(value)
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number.parseInt(value.trim(), 10)
+    if (Number.isFinite(parsed)) return parsed
+  }
+  return null
 }
 
 function asTrimmed(value: unknown): string {
@@ -37,6 +47,9 @@ function extractItems(payload: unknown): RawBlogItem[] | null {
     const obj = payload as Record<string, unknown>
     if (Array.isArray(obj.blogs)) return obj.blogs as RawBlogItem[]
     if (Array.isArray(obj.items)) return obj.items as RawBlogItem[]
+    if (obj.data && typeof obj.data === 'object' && !Array.isArray(obj.data)) {
+      return [obj.data as RawBlogItem]
+    }
     if (typeof obj.titleZh === 'string' || typeof obj.contentZh === 'string') {
       return [obj as RawBlogItem]
     }
@@ -77,7 +90,14 @@ export async function POST(request: NextRequest) {
     })
     const byId = new Map(existing.map((b) => [b.id, b]))
     const byTitleZh = new Map(existing.map((b) => [b.titleZh.trim().toLowerCase(), b]))
+    const isEmptyDb = existing.length === 0
     let nextSortOrder = existing.reduce((max, b) => Math.max(max, b.sortOrder), 0) + 1
+
+    const parsedOrders = rawItems.map((it) => asOptionalSortOrder(it?.sortOrder))
+    const hasUniquePositiveOrders =
+      parsedOrders.every((v): v is number => v !== null && v > 0) &&
+      new Set(parsedOrders).size === parsedOrders.length
+    const shouldPreserveSequence = mode === 'overwrite' || isEmptyDb
 
     let created = 0
     let updated = 0
@@ -108,6 +128,7 @@ export async function POST(request: NextRequest) {
       }
 
       const id = asOptional(item.id)
+      const sequenceSortOrder = hasUniquePositiveOrders ? (parsedOrders[i] as number) : i + 1
       const titleKey = titleZh.toLowerCase()
       const matched = (id ? byId.get(id) : undefined) ?? byTitleZh.get(titleKey)
 
@@ -128,14 +149,24 @@ export async function POST(request: NextRequest) {
           skipped++
           continue
         }
-        await prisma.blog.update({ where: { id: matched.id }, data })
+        await prisma.blog.update({
+          where: { id: matched.id },
+          data: {
+            ...data,
+            sortOrder: sequenceSortOrder,
+          },
+        })
         byTitleZh.set(titleKey, { ...matched, titleZh })
         updated++
       } else {
+        const resolvedSortOrder = shouldPreserveSequence ? sequenceSortOrder : nextSortOrder++
         const createdRecord = await prisma.blog.create({
-          data: { ...data, sortOrder: nextSortOrder++ },
+          data: { ...data, sortOrder: resolvedSortOrder },
           select: { id: true, titleZh: true, sortOrder: true },
         })
+        if (resolvedSortOrder >= nextSortOrder) {
+          nextSortOrder = resolvedSortOrder + 1
+        }
         byId.set(createdRecord.id, createdRecord)
         byTitleZh.set(titleKey, createdRecord)
         created++

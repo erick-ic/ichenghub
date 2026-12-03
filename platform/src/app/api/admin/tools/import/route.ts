@@ -18,6 +18,16 @@ interface RawToolItem {
   category?: unknown
   categoryEn?: unknown
   status?: unknown
+  sortOrder?: unknown
+}
+
+function asOptionalSortOrder(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return Math.floor(value)
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number.parseInt(value.trim(), 10)
+    if (Number.isFinite(parsed)) return parsed
+  }
+  return null
 }
 
 function asTrimmed(value: unknown): string {
@@ -74,7 +84,14 @@ export async function POST(request: NextRequest) {
     const byId = new Map(existing.map((t) => [t.id, t]))
     const byUrl = new Map(existing.filter((t) => t.url).map((t) => [t.url!.trim().toLowerCase(), t]))
     const byName = new Map(existing.map((t) => [t.name.trim().toLowerCase(), t]))
+    const isEmptyDb = existing.length === 0
     let nextSortOrder = existing.reduce((max, t) => Math.max(max, t.sortOrder), 0) + 1
+
+    const parsedOrders = rawItems.map((it) => asOptionalSortOrder(it?.sortOrder))
+    const hasUniquePositiveOrders =
+      parsedOrders.every((v): v is number => v !== null && v > 0) &&
+      new Set(parsedOrders).size === parsedOrders.length
+    const shouldPreserveSequence = mode === 'overwrite' || isEmptyDb
 
     let created = 0
     let updated = 0
@@ -106,6 +123,7 @@ export async function POST(request: NextRequest) {
       }
 
       const id = asOptional(item.id)
+      const sequenceSortOrder = hasUniquePositiveOrders ? (parsedOrders[i] as number) : i + 1
       const urlKey = url ? url.toLowerCase() : null
       const nameKey = name.toLowerCase()
       const matched =
@@ -130,15 +148,25 @@ export async function POST(request: NextRequest) {
           skipped++
           continue
         }
-        await prisma.toolCard.update({ where: { id: matched.id }, data })
+        await prisma.toolCard.update({
+          where: { id: matched.id },
+          data: {
+            ...data,
+            sortOrder: sequenceSortOrder,
+          },
+        })
         byName.set(nameKey, { ...matched, name, url })
         if (urlKey) byUrl.set(urlKey, { ...matched, name, url })
         updated++
       } else {
+        const resolvedSortOrder = shouldPreserveSequence ? sequenceSortOrder : nextSortOrder++
         const createdRecord = await prisma.toolCard.create({
-          data: { ...data, sortOrder: nextSortOrder++ },
+          data: { ...data, sortOrder: resolvedSortOrder },
           select: { id: true, name: true, url: true, sortOrder: true },
         })
+        if (resolvedSortOrder >= nextSortOrder) {
+          nextSortOrder = resolvedSortOrder + 1
+        }
         byId.set(createdRecord.id, createdRecord)
         byName.set(nameKey, createdRecord)
         if (urlKey) byUrl.set(urlKey, createdRecord)

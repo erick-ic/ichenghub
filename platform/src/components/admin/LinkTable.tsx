@@ -421,100 +421,124 @@ export function LinkTable({ links }: LinkTableProps) {
       </div>
 
       <div className="overflow-x-auto max-sm:border-0 max-sm:bg-transparent sm:rounded-xl sm:border sm:bg-white">
-        <Table className="admin-card-table admin-links-table w-full md:min-w-0">
+        <Table className="admin-card-table admin-links-table w-full sm:table-fixed">
+          <colgroup>
+            <col className="w-[24%]" />
+            <col className="w-[104px]" />
+            <col />
+            <col className="w-[68px]" />
+            <col className="w-[148px]" />
+            <col className="w-[104px]" />
+            <col className="w-[80px]" />
+          </colgroup>
           <TableHeader>
             <TableRow className="hover:bg-slate-50">
-              <TableHead className="w-16 whitespace-nowrap">Logo</TableHead>
-              <TableHead className="w-28 whitespace-nowrap">链接名称</TableHead>
-              <TableHead className="w-20 whitespace-nowrap">分类</TableHead>
-              <TableHead className="w-[30%] whitespace-nowrap">描述</TableHead>
-              <TableHead className="w-24 whitespace-nowrap">状态</TableHead>
-              <TableHead className="w-40 whitespace-nowrap">创建时间</TableHead>
-              <TableHead className="w-12 whitespace-nowrap">排序</TableHead>
-              <TableHead className="w-24 whitespace-nowrap text-center">操作</TableHead>
+              <TableHead className="whitespace-nowrap text-xs font-semibold text-slate-500">导航站点</TableHead>
+              <TableHead className="whitespace-nowrap text-xs font-semibold text-slate-500">分类</TableHead>
+              <TableHead className="whitespace-nowrap text-xs font-semibold text-slate-500">描述</TableHead>
+              <TableHead className="whitespace-nowrap text-xs font-semibold text-slate-500">状态</TableHead>
+              <TableHead className="whitespace-nowrap text-xs font-semibold text-slate-500">创建时间</TableHead>
+              <TableHead className="whitespace-nowrap text-center text-xs font-semibold text-slate-500">排序</TableHead>
+              <TableHead className="whitespace-nowrap text-center text-xs font-semibold text-slate-500">操作</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filteredLinks.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center text-slate-500">
+                <TableCell colSpan={7} className="py-10 text-center text-slate-500">
                   暂无链接数据
                 </TableCell>
               </TableRow>
             ) : (
               filteredLinks.map((link) => (
-                <TableRow key={link.id} className="hover:bg-slate-50">
-                  <TableCell>
-                    <div className="flex items-center">
-                      <ToolIcon url={link.url} title={link.name} iconUrl={link.iconUrl || undefined} />
+                <TableRow key={link.id}>
+                  <TableCell className="py-2.5">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="shrink-0">
+                        <ToolIcon url={link.url} title={link.name} iconUrl={link.iconUrl || undefined} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-semibold text-slate-900" title={link.name}>
+                          {link.name}
+                        </div>
+                        {link.nameEn && (
+                          <div className="mt-0.5 truncate text-xs text-slate-400" title={link.nameEn}>
+                            {link.nameEn}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </TableCell>
-                  <TableCell className="max-w-[120px] truncate whitespace-nowrap font-medium" title={link.name}>
-                    {link.name}
+                  <TableCell className="whitespace-nowrap">
+                    <span
+                      className="inline-block max-w-[100px] truncate rounded-md bg-slate-100/90 px-2 py-0.5 text-xs font-medium text-slate-600"
+                      title={link.category}
+                    >
+                      {link.category}
+                    </span>
                   </TableCell>
-                  <TableCell className="max-w-[100px] truncate whitespace-nowrap" title={link.category}>
-                    {link.category}
-                  </TableCell>
-                  <TableCell className="w-[30%] max-w-xs truncate" title={link.desc}>
+                  <TableCell className="max-w-xs truncate text-sm text-slate-600" title={link.desc}>
                     {link.desc}
                   </TableCell>
                   <TableCell>
                     <button
                       onClick={() => handleToggleStatus(link)}
                       disabled={loadingId === link.id}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 focus:outline-none ${
+                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-200 focus:outline-none ${
                         link.status === 1 ? 'bg-green-500' : 'bg-slate-300'
                       } ${loadingId === link.id ? 'opacity-50 cursor-not-allowed' : ''}`}
                     >
                       <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200 ${
-                          link.status === 1 ? 'translate-x-6' : 'translate-x-1'
+                        className={`inline-block h-3 w-3 transform rounded-full bg-white shadow transition-transform duration-200 ${
+                          link.status === 1 ? 'translate-x-5' : 'translate-x-1'
                         }`}
                       />
                     </button>
                   </TableCell>
-                  <TableCell className="text-slate-500 font-mono text-sm whitespace-nowrap">
+                  <TableCell className="whitespace-nowrap font-mono text-xs tabular-nums text-slate-400">
                     {formatBeijingDateTime(link.createdAt)}
                   </TableCell>
-                  <TableCell className="flex flex-col gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleMoveToTop(link)}
-                      disabled={loadingId === link.id}
-                      className="h-7 w-7 p-0 hover:bg-orange-50 hover:text-orange-600"
-                      title="置顶"
-                    >
-                      <ArrowUpToLine className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleMoveUp(link)}
-                      disabled={loadingId === link.id || links.indexOf(link) === 0}
-                      className={`h-7 w-7 p-0 ${links.indexOf(link) === 0 ? 'opacity-30 cursor-not-allowed' : 'hover:bg-blue-50 hover:text-blue-600'}`}
-                      title="上移"
-                    >
-                      <ChevronUp className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleMoveDown(link)}
-                      disabled={loadingId === link.id || links.indexOf(link) === links.length - 1}
-                      className={`h-7 w-7 p-0 ${links.indexOf(link) === links.length - 1 ? 'opacity-30 cursor-not-allowed' : 'hover:bg-blue-50 hover:text-blue-600'}`}
-                      title="下移"
-                    >
-                      <ChevronDown className="h-4 w-4" />
-                    </Button>
+                  <TableCell className="whitespace-nowrap">
+                    <div className="flex items-center justify-center gap-0.5">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleMoveToTop(link)}
+                        disabled={loadingId === link.id}
+                        className="h-7 w-7 p-0 text-slate-500 transition-colors hover:bg-orange-50 hover:text-orange-600"
+                        title="置顶"
+                      >
+                        <ArrowUpToLine className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleMoveUp(link)}
+                        disabled={loadingId === link.id || links.indexOf(link) === 0}
+                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${links.indexOf(link) === 0 ? 'cursor-not-allowed opacity-30' : 'hover:bg-blue-50 hover:text-blue-600'}`}
+                        title="上移"
+                      >
+                        <ChevronUp className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleMoveDown(link)}
+                        disabled={loadingId === link.id || links.indexOf(link) === links.length - 1}
+                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${links.indexOf(link) === links.length - 1 ? 'cursor-not-allowed opacity-30' : 'hover:bg-blue-50 hover:text-blue-600'}`}
+                        title="下移"
+                      >
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
                   </TableCell>
-                  <TableCell className="text-center whitespace-nowrap">
-                    <div className="flex flex-row gap-2">
+                  <TableCell className="whitespace-nowrap text-center">
+                    <div className="flex items-center justify-center gap-1">
                       <Button
                         variant="ghost"
                         size="icon"
                         onClick={() => openEditDialog(link)}
-                        className="h-7 w-7 p-0 transition-all duration-200 hover:text-blue-600 hover:bg-blue-50"
+                        className="h-7 w-7 p-0 text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-600"
                         title="编辑"
                       >
                         <Pencil className="h-4 w-4" />
@@ -523,7 +547,7 @@ export function LinkTable({ links }: LinkTableProps) {
                         variant="ghost"
                         size="icon"
                         onClick={() => openDeleteDialog(link)}
-                        className="h-7 w-7 p-0 text-red-600 transition-all duration-200 hover:bg-red-50"
+                        className="h-7 w-7 p-0 text-red-600 transition-colors hover:bg-red-50"
                         title="删除"
                       >
                         <Trash2 className="h-4 w-4" />
