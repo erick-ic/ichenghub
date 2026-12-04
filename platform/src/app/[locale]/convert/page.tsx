@@ -312,8 +312,8 @@ export default async function ImageConvertHubPage({ params }: Props) {
                   </div>
                   <p className="text-xs text-zinc-500 mt-0.5">
                     {isEn
-                      ? 'Split images into custom grid tiles or 3×3 grids with one-click ZIP download.'
-                      : '自定义行列与九宫格实时切图，支持单张预览下载与一键 ZIP 打包。'}
+                      ? 'Split images into 3×3 grids or drag custom split lines with one-click ZIP download.'
+                      : '支持九宫格与拖动自定义分割线不等分切图，高清预览并一键 ZIP 打包。'}
                   </p>
                 </div>
                 <ArrowRight className="w-4 h-4 text-zinc-400 group-hover:text-[#e52129] shrink-0" />

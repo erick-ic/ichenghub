@@ -357,7 +357,7 @@ const GUIDES_DATA: Record<'zh' | 'en', GuideArticle[]> = {
       category: '图片与媒体优化',
       title: '九宫格切图与长图分割实战指南：朋友圈、小红书与游戏素材切图避坑',
       summary:
-        '详解如何用浏览器本地网格切图制作 3×3 朋友圈/Instagram 九宫格、避免长图发社媒被压缩发糊，以及精灵图集切片、PNG/WebP/JPG 格式选择与 ZIP 顺序命名技巧。',
+        '详解如何用浏览器本地网格切图制作 3×3 朋友圈/Instagram 九宫格、拖动自定义分割线拆解不等宽拼图、避免长图发社媒被压缩发糊，以及 PNG/WebP/JPG 格式选择与 ZIP 顺序命名技巧。',
       audience: '自媒体运营、设计师、独立游戏开发者与需要制作拼图素材的创作者',
       readingTime: '5 分钟阅读',
       publishedAt: '2026-12-04',
@@ -387,6 +387,7 @@ const GUIDES_DATA: Record<'zh' | 'en', GuideArticle[]> = {
           paragraphs: [
             '很多简易切图脚本会直接用 `Math.floor(width / cols)` 计算单块宽度，结果如果原图宽 `1000px` 切成 3 列，每块取 `333px`，最后会凭空丢掉最右侧 `1px`，拼接时就会出现肉眼可见的错位或黑/白缝隙。',
             '本站的本地图片分割器采用连续边界取整算法（第 `i` 块起止坐标严格衔接），保证所有分块无缝拼接且总像素宽高与原图 100% 相等，不丢失任何边缘像素。',
+            '遇到各子图宽窄不一的拼图（例如 4 联写真拼图或不等高海报）时，还可以点击「自定义」或直接拖动左侧原图上的红色分割线，对照实时显示的像素坐标贴合真实拼图接缝；如需恢复标准网格，点一下「恢复均分」即可重置。',
           ],
         },
         {
@@ -752,7 +753,7 @@ const GUIDES_DATA: Record<'zh' | 'en', GuideArticle[]> = {
       category: 'Image & Media',
       title: 'Grid Image Splitting Guide: 3×3 Social Grids, Long Strips & Sprite Sheets Without Quality Loss',
       summary:
-        'Learn how to split images into pixel-exact 3×3 Instagram grids, crisp vertical long-image slices, and sprite-sheet tiles right in your browser with PNG/WebP/JPG format tips and ordered ZIP export.',
+        'Learn how to split images into pixel-exact 3×3 Instagram grids, drag custom split lines for unequal photo collages, slice crisp vertical long images, and export ordered ZIP archives right in your browser.',
       audience: 'Social media creators, designers, indie game developers, and educators',
       readingTime: '5 min read',
       publishedAt: '2026-12-04',
@@ -782,6 +783,7 @@ const GUIDES_DATA: Record<'zh' | 'en', GuideArticle[]> = {
           paragraphs: [
             'Naive splitters floor `width / cols` for every tile—turning a 1000 px wide image split into 3 columns into three 333 px tiles and silently dropping the final 1 px column, which introduces visible seams when stitched back together.',
             'Our Local Image Splitter computes continuous rounded boundary coordinates across the full width and height so adjacent tiles align pixel-for-pixel and sum to the exact original dimensions.',
+            'For photo collages or posters whose panels are not equally sized, switch to Custom or simply drag any horizontal or vertical red split line directly on the source image using the live pixel readout—and click Reset Equal anytime to restore uniform spacing.',
           ],
         },
         {

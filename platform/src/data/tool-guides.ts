@@ -320,25 +320,25 @@ const TOOL_GUIDES: Record<'zh' | 'en', Record<ToolGuideContent['slug'], ToolGuid
       path: '/imgsplit',
       name: '本地图片分割器',
       applicationCategory: 'MultimediaApplication',
-      overviewTitle: '一键将大图精准切分为网格拼图与九宫格',
+      overviewTitle: '一键将大图精准切分为等分网格或自定义不等分拼图',
       overview:
-        '无需上传任何图片，在浏览器本地即可按自定义行数与列数将图片无损分割为多张小图，支持朋友圈/小红书九宫格、长图切分、实时预览、单张下载与一键 ZIP 打包。',
+        '无需上传任何图片，在浏览器本地即可按预设九宫格、自定义行列数或直接拖动红线不等分拆解拼图，支持原图与分块高清放大预览、单张下载与一键 ZIP 打包。',
       features: [
         {
-          title: '自定义行列与快捷预设',
-          desc: '自由调节 1~12 行与 1~12 列（最多 144 块），内置 3×3 九宫格、2×2 四宫格、横向/竖向 3 图与 4×4 等常用预设。',
+          title: '快捷预设与自定义行列',
+          desc: '自由调节 1~12 行与 1~12 列（最多 144 块），内置 2×2、3×3 九宫格、4×4 及横向/竖向 3 图预设，也支持切换到「自定义」模式。',
         },
         {
-          title: '实时网格与分块预览',
-          desc: '拖动滑块即时查看原图分割线与切块排布，自动计算总块数与单块像素尺寸，所见即所得。',
+          title: '拖动分割线自由不等分切图',
+          desc: '针对各子图宽窄不一的拼图或海报，可直接拖动原图上的水平/垂直红线微调切分位置，实时显示精确像素坐标并支持一键「恢复均分」。',
         },
         {
-          title: '单张下载与 ZIP 批量打包',
-          desc: '悬停任意切块即可单独下载，或一键将全部切图按行列顺序编号打包为 ZIP 文件，避免浏览器拦截多文件下载。',
+          title: '原图与分块高清放大预览',
+          desc: '拖动切线或滑块即时刷新右侧按比例排布的切块预览；点击原图或任意分块均可打开高清放大弹窗核对细节。',
         },
         {
-          title: '多格式与画质灵活可控',
-          desc: '支持导出无损 PNG、高压缩 WebP 以及自定义质量 JPG（透明区域自动补白，杜绝黑底问题）。',
+          title: '多格式导出与 ZIP 顺序打包',
+          desc: '支持无损 PNG、高压缩 WebP 及自定义质量 JPG（透明区域自动补白），支持单张下载或按行列编号一键打包为 ZIP。',
         },
       ],
       howToTitle: '如何使用本地图片分割器',
@@ -348,16 +348,16 @@ const TOOL_GUIDES: Record<'zh' | 'en', Record<ToolGuideContent['slug'], ToolGuid
           desc: '点击上传区域、拖拽图片文件或直接使用 Ctrl+V / Cmd+V 粘贴剪贴板图片（支持 JPG、PNG、WebP、GIF、BMP、HEIC）。',
         },
         {
-          title: '设置行列数或选择预设',
-          desc: '通过快捷预设一键切换九宫格/长图切分，或拖动行数、列数滑块自定义网格，左侧会同步叠加参考线。',
+          title: '选择预设、调行列或拖动自定义分割线',
+          desc: '通过顶部预设一键套用 2×2 / 3×3 / 4×4 等网格，或微调行数/列数；若拼图并非完全均分，可直接拖动左侧原图上的红线对齐真实接缝（随时可点「恢复均分」）。',
         },
         {
-          title: '预览分割效果与输出格式',
-          desc: '在右侧实时检查每一块的构图，按需选择 PNG、WebP 或 JPG 格式并调整输出质量。',
+          title: '放大核对细节并选择输出格式',
+          desc: '点击原图或右侧任意分块放大检查切线是否精准，在顶部右侧选择 PNG、WebP 或 JPG 并按需调节压缩质量。',
         },
         {
           title: '单张保存或打包下载全部',
-          desc: '点击单个分块即可单独保存，点击「打包下载全部」可一键获取按顺序命名的 ZIP 压缩包。',
+          desc: '通过分块右下角图标或放大弹窗内的按钮单独保存单张，或点击「打包下载全部」一键获取按顺序命名的 ZIP 压缩包。',
         },
       ],
       comparison: {
@@ -944,25 +944,25 @@ const TOOL_GUIDES: Record<'zh' | 'en', Record<ToolGuideContent['slug'], ToolGuid
       path: '/imgsplit',
       name: 'Local Image Splitter',
       applicationCategory: 'MultimediaApplication',
-      overviewTitle: 'Split Any Image into Precision Grid Tiles Locally',
+      overviewTitle: 'Split Images into Equal Grids or Drag Custom Cut Lines Locally',
       overview:
-        'Divide large images into custom rows and columns right inside your browser—ideal for 3×3 social grids, long-image slices, sprite sheets, and print tiling with live preview and one-click ZIP export.',
+        'Divide photos into equal grids, 3×3 social layouts, or drag custom split lines for unequal collages right inside your browser—with full-size zoom inspection, single-tile saving, and one-click ZIP export.',
       features: [
         {
-          title: 'Custom Grid & Quick Presets',
-          desc: 'Configure anywhere from 1×1 up to 12×12 (144 tiles), or pick one-click presets like 3×3, 2×2, 1×3 panorama, 3×1 vertical, and 4×4.',
+          title: 'Quick Presets & Custom Rows/Columns',
+          desc: 'Configure anywhere from 1×1 up to 12×12 (144 tiles), pick 2×2, 3×3, 4×4, 1×3, or 3×1 presets, or switch to Custom mode.',
         },
         {
-          title: 'Instant Grid & Tile Preview',
-          desc: 'Drag sliders smoothly with real-time grid lines on the source photo and instant tile layout preview, complete with tile count and pixel dimensions.',
+          title: 'Draggable Split Lines for Unequal Collages',
+          desc: 'Grab any horizontal or vertical red line on the source image to adjust cut positions freely with live pixel readouts—plus one-click Reset Equal.',
         },
         {
-          title: 'Single Tile or Batch ZIP Download',
-          desc: 'Hover any tile to save it individually, or download all numbered tiles in a single ZIP archive without triggering browser multi-download blockers.',
+          title: 'Full-Resolution Source & Tile Zoom Preview',
+          desc: 'Inspect proportional split tiles in real time, and click either the source grid or any tile to open a high-resolution lightbox modal.',
         },
         {
-          title: 'Flexible Output Formats & Quality',
-          desc: 'Export as lossless PNG, compact WebP, or adjustable-quality JPG (with automatic white background fill for transparent images).',
+          title: 'Flexible Formats & Ordered ZIP Export',
+          desc: 'Export as lossless PNG, compact WebP, or adjustable-quality JPG (with white fill for transparency), individually or bundled in a sequentially named ZIP.',
         },
       ],
       howToTitle: 'How to Use the Local Image Splitter',
@@ -972,16 +972,16 @@ const TOOL_GUIDES: Record<'zh' | 'en', Record<ToolGuideContent['slug'], ToolGuid
           desc: 'Drop a file, browse your device, or press Ctrl+V / Cmd+V to paste directly from the clipboard (JPG, PNG, WebP, GIF, BMP, HEIC).',
         },
         {
-          title: 'Set Rows & Columns',
-          desc: 'Choose a preset such as 3×3 Grid or fine-tune the row and column sliders while inspecting the live grid overlay.',
+          title: 'Pick a Preset or Drag Custom Split Lines',
+          desc: 'Choose 2×2, 3×3, 4×4, or strip presets and adjust rows/columns; for unequal collages, drag the red split lines directly on the source photo (or click Reset Equal anytime).',
         },
         {
-          title: 'Pick Format & Quality',
-          desc: 'Select PNG, WebP, or JPG in the download card and optionally adjust compression quality for JPG or WebP.',
+          title: 'Zoom-Inspect & Choose Format',
+          desc: 'Click the source grid or any preview tile to inspect edges up close, then pick PNG, WebP, or JPG and quality settings.',
         },
         {
           title: 'Download Individual Tiles or All as ZIP',
-          desc: 'Click any tile in the preview to download it alone, or click Download All to bundle every tile into a sequentially named ZIP archive.',
+          desc: 'Save a single tile via its corner icon or preview modal, or click Download All to bundle every tile into a sequentially named ZIP archive.',
         },
       ],
       comparison: {

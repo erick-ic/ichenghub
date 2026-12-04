@@ -26,6 +26,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       '小红书切图',
       '长图分割',
       '网格切图',
+      '自定义分割线',
+      '不等分切图',
+      '拼图拆分',
       '批量下载',
       '本地处理',
       'image splitter',
@@ -33,6 +36,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       'split image online',
       '3x3 grid maker',
       'instagram grid splitter',
+      'custom split lines',
+      'collage splitter',
       'tile image splitter',
     ],
     alternates: {
