@@ -13,15 +13,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const isEn = locale === 'en';
   const title = isEn ? 'Practical Guides & Privacy Insights' : '实用指南与隐私技术解读';
   const description = isEn
-    ? 'Step-by-step guides on browser-based file processing, image compression formats, shape cropping, static QR codes, and managing AI usage limits privately.'
-    : '围绕浏览器本地处理、图片格式与压缩、形状裁剪透明导出、静态二维码与 AI 额度管理的原创实战指南。';
+    ? 'Step-by-step guides on browser-based file processing, image format conversion, image compression, shape cropping, static QR codes, and managing AI usage limits privately.'
+    : '围绕浏览器本地处理、图片格式转换与压缩、形状裁剪透明导出、静态二维码与 AI 额度管理的原创实战指南。';
 
   return {
     title,
     description,
     keywords: isEn
-      ? ['browser-based processing', 'image compression guide', 'WebP vs PNG', 'static QR code', 'AI quota management']
-      : ['浏览器本地处理', '图片压缩指南', 'WebP对比PNG', '静态二维码', 'AI额度管理'],
+      ? ['browser-based processing', 'image format conversion', 'image compression guide', 'WebP vs PNG', 'static QR code', 'AI quota management']
+      : ['浏览器本地处理', '图片格式转换', '图片压缩指南', 'WebP对比PNG', '静态二维码', 'AI额度管理'],
     alternates: {
       canonical: `/${locale}/guides`,
       languages: {
