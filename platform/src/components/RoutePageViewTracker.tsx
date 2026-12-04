@@ -18,6 +18,7 @@ const DEDICATED_TRACKED_PATTERNS: RegExp[] = [
   /^\/blog\/[^/]+$/,
   /^\/prompts\/[^/]+$/,
   /^\/qrcode$/,
+  /^\/barcode$/,
   /^\/imgcompress$/,
   /^\/imgcrop$/,
   /^\/imgsplit$/,

@@ -33,7 +33,7 @@ export interface RelatedGuideLink {
 }
 
 export interface ToolGuideContent {
-  slug: 'imgcompress' | 'imgcrop' | 'imgsplit' | 'qrcode' | 'aiquota';
+  slug: 'imgcompress' | 'imgcrop' | 'imgsplit' | 'qrcode' | 'barcode' | 'aiquota';
   path: string;
   name: string;
   applicationCategory: string;
@@ -535,6 +535,11 @@ const TOOL_GUIDES: Record<'zh' | 'en', Record<ToolGuideContent['slug'], ToolGuid
       ],
       relatedTools: [
         {
+          name: '本地条形码生成器',
+          desc: '纯浏览器本地生成 CODE128、EAN-13、UPC-A、ITF-14 等 20 种标准条形码。',
+          href: '/barcode',
+        },
+        {
           name: '本地图片压缩器',
           desc: '在浏览器本地压缩 JPG、PNG、WebP 与 HEIC 图片。',
           href: '/imgcompress',
@@ -674,6 +679,132 @@ const TOOL_GUIDES: Record<'zh' | 'en', Record<ToolGuideContent['slug'], ToolGuid
         {
           title: '浏览器本地文件处理是如何工作的？',
           desc: '了解 localStorage 与前端本地存储的隐私边界及备份建议。',
+          href: '/guides/browser-based-file-processing',
+        },
+      ],
+    },
+    barcode: {
+      slug: 'barcode',
+      path: '/barcode',
+      name: '本地条形码生成器',
+      applicationCategory: 'UtilitiesApplication',
+      overviewTitle: '浏览器本地生成专业、可印刷的标准条形码',
+      overview:
+        '无需注册与上传数据，直接在浏览器本地生成 CODE128、EAN-13、UPC-A、CODE39、ITF-14、MSI 等 20 种标准一维条形码，支持自定义宽高、边距与配色，并可一键导出高清 PNG、矢量 SVG 或复制到剪贴板。',
+      features: [
+        {
+          title: '20 种行业标准条码格式',
+          desc: '覆盖 CODE128（含 A/B/C 子集）、CODE39、EAN-13/8/5/2、UPC-A/E、ITF-14、MSI、Pharmacode 与 Codabar，满足零售、仓储与物流场景。',
+        },
+        {
+          title: '实时预览与外观全自定义',
+          desc: '可精细调节线条宽度、条码高度、文本显示开关、字体大小、静默区边距以及背景与线条配色，所见即所得。',
+        },
+        {
+          title: '高清 PNG、矢量 SVG 与一键复制',
+          desc: '导出 2x 锐利边缘 PNG 用于文档与标签打印，同时提供无损矢量 SVG 与剪贴板直接复制图片能力。',
+        },
+        {
+          title: '格式规则校验与对比度提醒',
+          desc: '输入不符合当前格式字符集或长度时给出清晰指引；配色对比度过低时主动提示，减少打印后无法扫码的返工风险。',
+        },
+      ],
+      howToTitle: '条形码生成器使用步骤',
+      steps: [
+        {
+          title: '输入编码内容',
+          desc: '在左侧输入需要编码的文本、数字或产品 ID，也可以直接点击「快速示例」快速体验不同标准格式。',
+        },
+        {
+          title: '选择条形码格式',
+          desc: '根据使用场景挑选合适格式：通用编号选 CODE128，零售商品选 EAN-13 / UPC-A，物流外箱选 ITF-14。',
+        },
+        {
+          title: '调整尺寸与配色',
+          desc: '按打印标签规格调整条宽、高度、字体大小与静默区留白，建议使用白底黑条保持高对比度。',
+        },
+        {
+          title: '导出或复制使用',
+          desc: '点击「下载 PNG」「下载 SVG」或「复制图片」，即可直接粘贴进 Word、Excel、标签排版或库存管理系统。',
+        },
+      ],
+      comparison: {
+        title: '常见条形码格式适用场景对比',
+        description: '不同条码标准对字符集、长度与校验位有各自规范，按业务场景选择可避免扫码枪不兼容：',
+        headers: ['格式', '支持字符与长度', '典型应用场景'],
+        rows: [
+          ['CODE128', '全部标准 ASCII 字符，变长高密度', '企业内部库存管理、资产标签、快递单号与通用编号'],
+          ['EAN-13', '12 或 13 位纯数字（自动算校验位）', '全球零售商品包装、超市收银 POS 系统'],
+          ['UPC-A', '11 或 12 位纯数字（自动算校验位）', '北美地区零售商品条码标准'],
+          ['CODE39', '数字、大写字母 A-Z 与部分符号', '文档归档、表单追踪、工业零件与医疗内部标识'],
+          ['ITF-14', '13 或 14 位纯数字', '物流运输外箱、托盘与仓储大包装'],
+        ],
+      },
+      howItWorksTitle: '纯前端矢量编码与高清栅格化原理',
+      howItWorksParagraphs: [
+        '你在左侧修改文本或参数时，浏览器本地的 JsBarcode 编码器会按照对应条码国际标准计算条空宽度序列与校验位，并直接生成带 crispEdges 锐利渲染属性的矢量 SVG。',
+        '导出 PNG 或复制图片时，工具会将同一份 SVG 在浏览器离屏 Canvas 上按 2 倍分辨率 1:1 栅格化并关闭抗锯齿平滑，确保条纹边缘清晰锐利，适合标签机打印与各类扫码设备识别。',
+      ],
+      privacyTitle: '零上传、全本地处理承诺',
+      privacyPoints: [
+        '所有条码编码、预览渲染、PNG/SVG 导出与剪贴板复制均在当前设备浏览器内存中完成。',
+        '你的商品 SKU、内部编号或单据文本不会通过网络发送到任何后端服务器。',
+        '免费开放且无需登录，生成的条形码不加水印，可用于个人与商业标签制作。',
+      ],
+      useCases: [
+        '零售商品标签：为产品外包装、货架价签与收银系统制作标准 EAN-13 或 UPC-A 条码。',
+        '仓储与库存管理：生成高密度 CODE128 条码，用于入库扫描、固定资产盘点与货位管理。',
+        '物流运输外箱：为运输纸箱与批量包装生成 ITF-14 条码，适配自动化分拣设备。',
+        '文档与表单追踪：为合同、档案袋、化验单或工单添加 CODE39 条码，快速扫码归档。',
+      ],
+      limitations: [
+        '本工具专注于一维条形码（1D Barcode），如需生成网址或中文文本二维码，请使用本站「本地二维码生成器」。',
+        '零售商品若需进入商超或电商平台正规流通，请先向 GS1（中国物品编码中心）注册合法厂商前缀后再生成 EAN-13。',
+        '批量打印前请务必预留充足的静默区边距（建议 ≥ 10px），并使用白底黑条高对比度配色后用实际扫码枪实测。',
+      ],
+      faqs: [
+        {
+          question: '我应该选择哪种条形码格式？',
+          answer:
+            '通用文本或内部编号优先选 CODE128；全球零售商品选 EAN-13（13 位数字）；北美零售商品选 UPC-A（12 位数字）；文档/工单编号常用 CODE39；物流外箱推荐 ITF-14（14 位数字）。',
+        },
+        {
+          question: '生成的条形码可以用于商业用途吗？',
+          answer:
+            '可以。所有通过本工具生成的条形码均无水印、无使用次数限制，可免费用于个人与商业印刷或系统集成。',
+        },
+        {
+          question: '为什么输入数字后提示无法按 EAN-13 或 UPC 生成？',
+          answer:
+            'EAN-13、UPC-A、ITF-14 等格式有严格的长度与校验位要求（例如 EAN-13 必须为 12 位纯数字，或第 13 位校验位正确的 13 位数字）。你可以输入 12 位让工具自动补全校验位，或先点击「快速示例」查看合法格式。',
+        },
+        {
+          question: 'PNG 和 SVG 导出应该怎么选？',
+          answer:
+            '如果直接插入文档、表格或发送给同事，选「下载 PNG」或「复制图片」最方便；如果需要交付印刷厂或在 AI/Illustrator 等设计软件中无损缩放，建议选择「下载 SVG」。',
+        },
+      ],
+      relatedTools: [
+        {
+          name: '本地二维码生成器',
+          desc: '离线生成永不过期的静态二维码，支持中文文本与网址，导出高清 PNG 与矢量 SVG。',
+          href: '/qrcode',
+        },
+        {
+          name: '本地图片压缩器',
+          desc: '纯浏览器本地压缩 JPG、PNG、WebP 与 HEIC 图片，无上传风险。',
+          href: '/imgcompress',
+        },
+      ],
+      relatedGuides: [
+        {
+          title: '条形码格式选型与打印实战指南：CODE128、EAN-13、UPC-A 与 ITF-14 避坑',
+          desc: '系统梳理主流条码标准、校验位规则、静默区留白与印刷清晰度要点。',
+          href: '/guides/barcode-formats-and-printing-guide',
+        },
+        {
+          title: '浏览器本地文件处理是如何工作的？',
+          desc: '了解 Canvas 离屏渲染与纯前端零上传隐私保护机制。',
           href: '/guides/browser-based-file-processing',
         },
       ],
@@ -1159,6 +1290,11 @@ const TOOL_GUIDES: Record<'zh' | 'en', Record<ToolGuideContent['slug'], ToolGuid
       ],
       relatedTools: [
         {
+          name: 'Local Barcode Generator',
+          desc: 'Generate 20 standard 1D barcode formats (CODE128, EAN-13, UPC-A, ITF-14) locally in your browser.',
+          href: '/barcode',
+        },
+        {
           name: 'Local Image Compressor',
           desc: 'Compress JPG, PNG, WebP, and HEIC images locally in your browser.',
           href: '/imgcompress',
@@ -1298,6 +1434,132 @@ const TOOL_GUIDES: Record<'zh' | 'en', Record<ToolGuideContent['slug'], ToolGuid
         {
           title: 'How Browser-Based File Processing Works',
           desc: 'Understand localStorage privacy boundaries and when to back up browser data.',
+          href: '/guides/browser-based-file-processing',
+        },
+      ],
+    },
+    barcode: {
+      slug: 'barcode',
+      path: '/barcode',
+      name: 'Local Barcode Generator',
+      applicationCategory: 'UtilitiesApplication',
+      overviewTitle: 'Create Print-Ready Standard Barcodes Locally in Your Browser',
+      overview:
+        'Generate 20 standard 1D barcode formats—including CODE128, EAN-13, UPC-A, CODE39, ITF-14, and MSI—entirely in your browser with zero uploads. Customize dimensions, margins, and colors, then export crisp PNG/SVG or copy directly to your clipboard.',
+      features: [
+        {
+          title: '20 Industry-Standard Formats',
+          desc: 'Covers CODE128 (A/B/C), CODE39, EAN-13/8/5/2, UPC-A/E, ITF-14, ITF, MSI variants, Pharmacode, and Codabar for retail, warehouse, and logistics.',
+        },
+        {
+          title: 'Live Preview & Full Style Control',
+          desc: 'Fine-tune bar width, height, human-readable text toggle, font size, quiet-zone margin, and background/line colors with instant visual feedback.',
+        },
+        {
+          title: 'Crisp PNG, Vector SVG & One-Click Copy',
+          desc: 'Export 2x sharp-edged PNGs for documents and labels, download lossless vector SVGs for print design, or copy PNG directly to your clipboard.',
+        },
+        {
+          title: 'Built-In Validation & Contrast Checks',
+          desc: 'Real-time format validation explains exact character and length rules, while contrast checks warn you before printing hard-to-scan color combinations.',
+        },
+      ],
+      howToTitle: 'How to Create a Barcode',
+      steps: [
+        {
+          title: 'Enter Content to Encode',
+          desc: 'Type the text, numeric code, or product ID you want to encode—or click a Quick Example pill to load a valid sample immediately.',
+        },
+        {
+          title: 'Choose the Barcode Format',
+          desc: 'Pick the standard that fits your workflow: CODE128 for general use, EAN-13 / UPC-A for retail items, or ITF-14 for shipping cartons.',
+        },
+        {
+          title: 'Customize Appearance',
+          desc: 'Adjust bar width, height, font size, quiet zone margin, and colors to match your label size and printer specifications.',
+        },
+        {
+          title: 'Download or Copy',
+          desc: 'Export as high-resolution PNG or vector SVG, or copy the image to your clipboard for direct pasting into documents and inventory tools.',
+        },
+      ],
+      comparison: {
+        title: 'Common Barcode Formats at a Glance',
+        description: 'Each barcode standard enforces specific character sets and lengths. Pick the right one for your scanner and workflow:',
+        headers: ['Format', 'Allowed Characters & Length', 'Typical Use Cases'],
+        rows: [
+          ['CODE128', 'All standard ASCII characters, variable length', 'Inventory tracking, internal asset tags, shipping labels'],
+          ['EAN-13', '12 or 13 digits (auto check digit for 12)', 'Global retail packaging and POS checkout systems'],
+          ['UPC-A', '11 or 12 digits (auto check digit for 11)', 'North American retail product barcodes'],
+          ['CODE39', 'Digits, uppercase A-Z, and basic symbols', 'Document archiving, forms, industrial & healthcare labels'],
+          ['ITF-14', '13 or 14 digits', 'Outer shipping cartons, pallets, and warehouse logistics'],
+        ],
+      },
+      howItWorksTitle: 'Client-Side Vector Encoding & Sharp Rasterization',
+      howItWorksParagraphs: [
+        'As you edit the input or sliders, the local JsBarcode engine calculates bar/space patterns and check digits directly in your browser and outputs a crisp vector SVG with sharp edge rendering.',
+        'When you click Download PNG or Copy Image, the same SVG is rasterized onto an offscreen 2x HTML5 Canvas with image smoothing disabled so bar edges stay razor-sharp for thermal and laser printers.',
+      ],
+      privacyTitle: 'Zero Uploads, 100% Browser-Local',
+      privacyPoints: [
+        'All encoding, preview rendering, PNG/SVG generation, and clipboard operations happen strictly in your browser memory.',
+        'Your product SKUs, asset IDs, or tracking numbers are never sent to any remote server.',
+        'Free for both personal and commercial use with no watermarks, signup, or usage caps.',
+      ],
+      useCases: [
+        'Retail packaging: create standard EAN-13 or UPC-A labels for store shelves and POS checkout.',
+        'Inventory & asset management: generate compact CODE128 labels for stockrooms and equipment.',
+        'Shipping & logistics: produce ITF-14 barcodes for outer cartons and automated warehouse sorting.',
+        'Document & form tracking: add CODE39 barcodes to invoices, folders, and lab sheets.',
+      ],
+      limitations: [
+        'This tool generates 1D linear barcodes. For URLs or Unicode/Chinese text QR codes, use our Local QR Code Generator instead.',
+        'For official retail distribution, always register your GS1 company prefix before generating commercial EAN-13 or UPC-A codes.',
+        'Before mass printing, keep a sufficient quiet zone margin (at least 10px), use high-contrast black-on-white colors, and test with your target scanner.',
+      ],
+      faqs: [
+        {
+          question: 'Which barcode format should I use?',
+          answer:
+            'Use CODE128 for general text or internal IDs, EAN-13 (13 digits) for global retail, UPC-A (12 digits) for North American retail, CODE39 for alphanumeric forms/documents, and ITF-14 (14 digits) for shipping cartons.',
+        },
+        {
+          question: 'Can I use these barcodes commercially?',
+          answer:
+            'Yes. Every barcode generated here is watermark-free and free to use for both personal and commercial projects.',
+        },
+        {
+          question: 'Why does EAN-13 or UPC-A say my input is invalid?',
+          answer:
+            'Retail standards require exact digit counts and valid check digits (e.g., 12 digits for EAN-13 so the check digit is computed automatically, or 13 digits with a valid final check digit). Click a Quick Example to test a valid code.',
+        },
+        {
+          question: 'Should I download PNG or SVG?',
+          answer:
+            'Choose PNG or Copy Image for spreadsheets, Word docs, and quick sharing. Choose SVG when sending artwork to a print shop or scaling freely in vector editors like Illustrator or Figma.',
+        },
+      ],
+      relatedTools: [
+        {
+          name: 'Local QR Code Generator',
+          desc: 'Create permanent offline static QR codes in SVG and 1024px PNG with zero tracking.',
+          href: '/qrcode',
+        },
+        {
+          name: 'Local Image Compressor',
+          desc: 'Compress JPG, PNG, WebP, and HEIC images locally in your browser without uploads.',
+          href: '/imgcompress',
+        },
+      ],
+      relatedGuides: [
+        {
+          title: 'Barcode Format Selection & Printing Guide: CODE128, EAN-13, UPC-A & ITF-14',
+          desc: 'Learn 1D barcode standards, check digits, quiet-zone margins, and PNG vs SVG print tips.',
+          href: '/guides/barcode-formats-and-printing-guide',
+        },
+        {
+          title: 'How Browser-Based File Processing Works',
+          desc: 'Understand offscreen Canvas rendering and browser-local privacy guarantees.',
           href: '/guides/browser-based-file-processing',
         },
       ],

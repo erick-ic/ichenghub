@@ -94,6 +94,12 @@ function getActionIcon(actionType: string) {
       return <Download className="w-3 h-3 text-amber-500" />
     case 'QR_DOWNLOAD_PNG':
       return <Download className="w-3 h-3 text-amber-500" />
+    // Barcode actions
+    case 'BARCODE_DOWNLOAD_SVG':
+    case 'BARCODE_DOWNLOAD_PNG':
+      return <Download className="w-3 h-3 text-amber-500" />
+    case 'BARCODE_COPY_PNG':
+      return <Copy className="w-3 h-3 text-green-500" />
     // Image compressor actions
     case 'IMAGE_COMPRESS_SUCCESS':
       return <FileImage className="w-3 h-3 text-emerald-500" />

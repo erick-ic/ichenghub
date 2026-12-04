@@ -571,6 +571,12 @@ export default async function ImageConversionDetailPage({ params }: Props) {
             >
               {isEn ? 'Offline QR Code Generator' : '静态二维码生成器'}
             </Link>
+            <Link
+              href="/barcode"
+              className="rounded-full border border-zinc-200 bg-white/80 px-3.5 py-1.5 font-medium text-zinc-700 hover:border-[#e52129] hover:text-[#e52129] transition-colors"
+            >
+              {isEn ? 'Local Barcode Generator' : '本地条形码生成器'}
+            </Link>
           </div>
         </section>
         </div>

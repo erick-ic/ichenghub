@@ -342,6 +342,57 @@
     "privacy": "隐私声明：本工具所有二维码生成、预览与导出均在浏览器本地完成，二维码内容不会上传至服务器。",
     "generating": "生成中..."
   },
+  "Barcode": {
+    "title": "本地条形码生成器",
+    "description": "浏览器本地生成标准条形码，支持 CODE128、EAN-13 等 20 种格式与高清 PNG/SVG 导出。",
+    "metaTitle": "在线条形码生成器 - 支持 CODE128 / EAN13 / UPC，纯本地零上传",
+    "metaDescription": "免费在线条形码生成器，纯浏览器本地渲染不上传数据，支持 CODE128、CODE39、EAN-13、UPC-A、ITF-14、MSI 等 20 种条码格式，可自定义宽高边距与配色，一键下载高清 PNG/SVG 或复制图片。",
+    "config": {
+      "title": "配置选项",
+      "subtitle": "设置条形码的内容、格式与外观样式",
+      "resetStyle": "重置样式",
+      "appearanceTitle": "外观与样式设置",
+      "textLabel": "要编码的文本",
+      "textPlaceholder": "输入要生成条形码的文本、数字或产品编号",
+      "formatLabel": "条形码格式",
+      "quickExamples": "快速示例",
+      "lineWidth": "线条宽度",
+      "height": "条形码高度",
+      "displayValue": "显示文本",
+      "fontSize": "字体大小",
+      "margin": "边距（静默区）",
+      "backgroundColor": "背景颜色",
+      "lineColor": "线条颜色"
+    },
+    "preview": {
+      "title": "预览",
+      "subtitle": "条形码实时预览、导出与复制",
+      "empty": "输入编码内容后将在此实时预览条形码",
+      "invalidPlaceholder": "当前输入不符合所选格式的编码规范"
+    },
+    "actions": {
+      "downloadPng": "下载 PNG",
+      "downloadSvg": "下载 SVG",
+      "copyImage": "复制图片",
+      "copied": "已复制"
+    },
+    "errors": {
+      "invalidFormat": "无法按 {format} 格式生成条形码",
+      "copyFailed": "当前浏览器限制了剪贴板图片写入，请点击「下载 PNG」保存后使用。"
+    },
+    "warnings": {
+      "lowContrast": "当前前景色与背景色对比度较低，可能导致扫码枪难以识别，建议使用白底黑条等高对比度配色。"
+    },
+    "formatNotes": {
+      "title": "常用格式说明",
+      "code128": "支持所有 ASCII 字符，高密度，适合仓储与内部资产管理",
+      "code39": "支持数字、大写字母与部分符号，常用于文档与表单追踪",
+      "ean13": "13 位数字，全球零售商品通用条码标准",
+      "upc": "12 位数字，北美地区零售商品标准",
+      "itf14": "14 位数字，常用于物流外箱与运输包装"
+    },
+    "privacy": "隐私声明：本工具所有条形码编码、预览、导出与复制均在浏览器本地完成，条码数据不会上传至服务器。"
+  },
   "AiQuota": {
     "indicatorType": "指标类型",
     "usageType": "额度消耗",

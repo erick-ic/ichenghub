@@ -45,7 +45,7 @@ export default async function PrivacyPolicyPage({ params }: Props) {
             {isEn ? 'Privacy Policy' : '隐私政策'}
           </h1>
           <p className="text-sm text-zinc-500">
-            {isEn ? 'Last updated: December 4, 2026' : '最后更新日期：2026 年 12 月 4 日'}
+            {isEn ? 'Last updated: December 5, 2026' : '最后更新日期：2026 年 12 月 5 日'}
           </p>
         </header>
 
@@ -62,11 +62,11 @@ export default async function PrivacyPolicyPage({ params }: Props) {
               <section className="space-y-3">
                 <h2 className="text-xl font-bold text-zinc-900">2. Browser-Local Tools (No File Uploads)</h2>
                 <p>
-                  Our self-developed browser utilities—including the Image Format Converter, Image Compressor, Image Shape Cropper, Image Splitter, QR Code Generator, and AI Quota Tracker—process your inputs locally inside your browser:
+                  Our self-developed browser utilities—including the Image Format Converter, Image Compressor, Image Shape Cropper, Image Splitter, QR Code Generator, Barcode Generator, and AI Quota Tracker—process your inputs locally inside your browser:
                 </p>
                 <ul className="list-disc pl-6 space-y-2">
                   <li>Images selected for format conversion, compression, cropping, or grid splitting are processed in browser memory via Canvas, WebAssembly, and Web Workers and are never uploaded to iChengHub servers. When you hand off a converted file directly to the Image Compressor, it is temporarily passed via browser-local <code>IndexedDB</code> and deleted immediately after loading.</li>
-                  <li>Text or URLs entered into the QR Code Generator are encoded locally and never transmitted to our backend.</li>
+                  <li>Text, URLs, or product IDs entered into the QR Code Generator or Barcode Generator are encoded locally and never transmitted to our backend.</li>
                   <li>AI Quota Tracker configurations and daily check-in records are stored strictly in your browser&apos;s <code>localStorage</code> under the key <code>ichenghub_ai_quotas</code>.</li>
                 </ul>
               </section>
@@ -81,7 +81,7 @@ export default async function PrivacyPolicyPage({ params }: Props) {
               <section className="space-y-3">
                 <h2 className="text-xl font-bold text-zinc-900">4. Site Analytics & Access Logs</h2>
                 <p>
-                  To understand which tools and articles are helpful and keep the platform reliable, we record lightweight, anonymized usage events (such as page paths, tool action counts, hashed IP addresses, and basic user-agent metadata). We never log uploaded image contents, QR payloads, or clipboard text.
+                  To understand which tools and articles are helpful and keep the platform reliable, we record lightweight, anonymized usage events (such as page paths, tool action counts, hashed IP addresses, and basic user-agent metadata). We never log uploaded image contents, QR/barcode payloads, or clipboard text.
                 </p>
               </section>
 
@@ -128,11 +128,11 @@ export default async function PrivacyPolicyPage({ params }: Props) {
               <section className="space-y-3">
                 <h2 className="text-xl font-bold text-zinc-900">二、自研浏览器工具的数据处理（本地运行）</h2>
                 <p>
-                  本站提供的自研在线工具（包括图片格式转换器、图片压缩器、形状裁剪器、图片分割器、二维码生成器与 AI 额度追踪器）均优先在浏览器本地完成核心计算：
+                  本站提供的自研在线工具（包括图片格式转换器、图片压缩器、形状裁剪器、图片分割器、二维码生成器、条形码生成器与 AI 额度追踪器）均优先在浏览器本地完成核心计算：
                 </p>
                 <ul className="list-disc pl-6 space-y-2">
                   <li>图片格式转换、压缩、形状裁剪与网格分割均通过浏览器 Canvas、WebAssembly 与 Web Worker 在本地内存中处理，不会将你的图片文件上传至 iChengHub 服务器；跨工具一键接力（如转换后直接压缩）仅在本地 <code>IndexedDB</code> 临时中转并在读取后立即清除。</li>
-                  <li>二维码生成器在本地完成 UTF-8 编码与 SVG/PNG 导出，不会向服务端发送你输入的文本或网址。</li>
+                  <li>二维码生成器与条形码生成器均在本地完成编码与 SVG/PNG 导出，不会向服务端发送你输入的文本、网址或商品编号。</li>
                   <li>AI 额度追踪器的平台配置与签到记录仅保存在你当前浏览器的 <code>localStorage</code>（键名 <code>ichenghub_ai_quotas</code>）中，不上传云端。</li>
                 </ul>
               </section>
@@ -147,7 +147,7 @@ export default async function PrivacyPolicyPage({ params }: Props) {
               <section className="space-y-3">
                 <h2 className="text-xl font-bold text-zinc-900">四、站点访问日志与匿名统计</h2>
                 <p>
-                  为了保障服务稳定性并了解工具和文章的受欢迎程度，本站会记录轻量级的匿名访问与操作事件（包括访问路径、按钮触发类型、经哈希脱敏的 IP 以及基础浏览器 User-Agent）。我们绝不记录上传的图片内容、二维码文本内容或剪贴板数据。
+                  为了保障服务稳定性并了解工具和文章的受欢迎程度，本站会记录轻量级的匿名访问与操作事件（包括访问路径、按钮触发类型、经哈希脱敏的 IP 以及基础浏览器 User-Agent）。我们绝不记录上传的图片内容、二维码/条形码编码内容或剪贴板数据。
                 </p>
               </section>
 

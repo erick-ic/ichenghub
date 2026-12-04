@@ -421,6 +421,64 @@ const GUIDES_DATA: Record<'zh' | 'en', GuideArticle[]> = {
         '保留透明或设计素材选 PNG / WebP，社媒发图选 90% 左右质量的 JPG 并用 ZIP 一次性按序保存。',
       ],
     },
+    {
+      slug: 'barcode-formats-and-printing-guide',
+      category: '效率工作流',
+      title: '条形码格式选型与打印实战指南：CODE128、EAN-13、UPC-A 与 ITF-14 避坑',
+      summary:
+        '系统梳理 CODE128、EAN-13、UPC-A、CODE39 与 ITF-14 的适用场景、校验位规则、静默区留白与印刷清晰度要点，避免印出扫不出来的废标。',
+      audience: '电商运营、仓储与物流管理员、包装设计师与独立开发者',
+      readingTime: '6 分钟阅读',
+      publishedAt: '2026-12-05',
+      updatedAt: '2026-12-05',
+      relatedToolHref: '/barcode',
+      relatedToolLabel: '打开本地条形码生成器',
+      sections: [
+        {
+          id: 'choose-right-format',
+          heading: '一、五种最常见一维条形码该怎么选？',
+          paragraphs: [
+            '一维条形码并非“随便选一种能扫就行”，不同行业与扫码系统对字符集和长度有严格约定。按场景对号入座可以省去绝大多数对接返工：',
+          ],
+          bullets: [
+            'CODE128（全能首选）：支持全部标准 ASCII 字符且编码密度最高，适合企业内部 SKU、资产编号、快递单号与仓储货位标签。',
+            'EAN-13（全球零售标准）：固定 13 位纯数字（输入 12 位时末位校验码自动计算），用于商超零售商品包装与 POS 收银系统。',
+            'UPC-A（北美零售标准）：固定 12 位纯数字，主要面向美国、加拿大等北美零售渠道。',
+            'CODE39（文档与工业表单）：支持数字、大写字母 A-Z 与少量符号，无需校验位即可工作，常见于档案袋、工单与医疗表单追踪。',
+            'ITF-14（物流外箱专用）：固定 14 位数字，条纹粗大耐脏污，专为瓦楞纸箱直接喷码或物流外箱大标签设计。',
+          ],
+        },
+        {
+          id: 'quiet-zone-and-contrast',
+          heading: '二、为什么条码在屏幕上能扫，印出来却扫不动？',
+          paragraphs: [
+            '条形码识别失败 90% 不是编码错误，而是排版或印刷破坏了光学扫码器的判定边界：',
+          ],
+          bullets: [
+            '静默区（Quiet Zone）不足：条码左右两侧必须保留足够空白（建议边距 ≥ 10px），紧贴文字、边框或色块会导致扫码枪找不到起始符。',
+            '对比度过低或反色印刷：红光激光扫码枪对红色系条纹几乎“失明”。请坚持白底黑条或深蓝/深绿配浅白底，避免浅灰、黄色或渐变背景。',
+            '热敏标签纸缩放发糊：不要把低分辨率截图强行拉大；普通文档用 2x 锐利 PNG，专业包装与不干胶批量印刷务必导出矢量 SVG。',
+          ],
+        },
+        {
+          id: 'retail-compliance',
+          heading: '三、零售商品条码的合规与校验位提醒',
+          paragraphs: [
+            '在本地条形码生成器中，输入 12 位数字选择 EAN-13（或 11 位选择 UPC-A）时，编码器会自动计算最后一位 Modulo 10 校验位；如果手动输入完整 13 位但末位校验位不匹配，系统会拦截并提示格式错误，防止生成无效码。',
+            '需要特别注意的是：工具负责按国际标准生成可扫描图案，但零售商品若要进入正规商超或主流电商平台，仍需先向 GS1（中国物品编码中心）申请本企业的合法厂商识别代码，切勿随意编造他人商品编号。',
+          ],
+        },
+      ],
+      limitations: [
+        '一维条形码仅适合短编号与 ASCII 字符；如需承载中文说明或较长网址，请改用二维静态二维码。',
+        '不同激光扫码枪与手机摄像头的最小识别条宽不同，批量印刷前请务必先打印一张样张并用目标设备实测。',
+      ],
+      keyTakeaways: [
+        '内部仓储与通用编号选 CODE128，零售包装选 EAN-13 / UPC-A，物流外箱选 ITF-14。',
+        '保留充足静默区留白 + 白底黑条高对比度 + 印刷用 SVG，是保证 100% 扫码成功率的三要素。',
+        '使用纯浏览器本地工具生成条码，可避免内部 SKU 与单据编号上传至第三方服务器。',
+      ],
+    },
   ],
   en: [
     {
@@ -815,6 +873,64 @@ const GUIDES_DATA: Record<'zh' | 'en', GuideArticle[]> = {
         'Use 1:1 images for 3×3 social grids and vertical N×1 slices to keep long infographic text sharp on mobile feeds.',
         'Zoom-check the source grid overlay before exporting to confirm no faces or labels sit on a cut line.',
         'Choose PNG/WebP for transparent or design assets, JPG (~90% quality) for social photo grids, and ZIP export for reliable ordered saving.',
+      ],
+    },
+    {
+      slug: 'barcode-formats-and-printing-guide',
+      category: 'Productivity Workflows',
+      title: 'Barcode Format Selection & Printing Guide: CODE128, EAN-13, UPC-A & ITF-14',
+      summary:
+        'A practical walkthrough of 1D barcode standards, check-digit validation, quiet-zone margins, color contrast, and PNG vs SVG print exports.',
+      audience: 'E-commerce operators, warehouse & logistics teams, packaging designers, and developers',
+      readingTime: '6 min read',
+      publishedAt: '2026-12-05',
+      updatedAt: '2026-12-05',
+      relatedToolHref: '/barcode',
+      relatedToolLabel: 'Open Local Barcode Generator',
+      sections: [
+        {
+          id: 'choose-right-format',
+          heading: '1. Picking the Right 1D Barcode Standard',
+          paragraphs: [
+            'Every barcode standard defines strict character sets and lengths tailored to specific scanners and industries. Choosing the right one up front prevents costly relabeling:',
+          ],
+          bullets: [
+            'CODE128 (Best all-rounder): Encodes all standard ASCII characters at high density—ideal for internal SKUs, asset tags, shipping labels, and warehouse bins.',
+            'EAN-13 (Global retail): Fixed 13 numeric digits (enter 12 digits to auto-compute the check digit), standard for worldwide retail POS checkout.',
+            'UPC-A (North American retail): Fixed 12 numeric digits, standard across US and Canadian retail packaging.',
+            'CODE39 (Documents & forms): Supports digits, uppercase A–Z, and basic symbols; widely used for archiving, work orders, and healthcare labels.',
+            'ITF-14 (Shipping cartons): Fixed 14 numeric digits with thick bars designed to survive corrugated cardboard printing and warehouse handling.',
+          ],
+        },
+        {
+          id: 'quiet-zone-and-contrast',
+          heading: '2. Why a Barcode Scans on Screen but Fails on Paper',
+          paragraphs: [
+            'Most scan failures come from layout or print contrast issues rather than encoding bugs:',
+          ],
+          bullets: [
+            'Missing quiet zone: Leave clear blank margins on both sides (at least 10px) so scanners can detect the start and stop patterns reliably.',
+            'Low contrast or red-on-white bars: Red-laser scanners cannot read red bars against white paper. Stick to dark black bars on a solid white background.',
+            'Blurry raster scaling: Use crisp 2x PNG exports for spreadsheets and documents, and always deliver vector SVG files for commercial label or packaging print runs.',
+          ],
+        },
+        {
+          id: 'retail-compliance',
+          heading: '3. Check Digits & Commercial Retail Compliance',
+          paragraphs: [
+            'When you enter 12 digits for EAN-13 (or 11 for UPC-A), our browser-local generator automatically computes the Modulo 10 check digit. If you type a full 13-digit number with an incorrect final digit, the validator flags it immediately.',
+            'Remember that while our tool generates compliant graphics, products entering official retail stores or major marketplaces must use a company prefix registered with GS1.',
+          ],
+        },
+      ],
+      limitations: [
+        '1D barcodes are designed for compact IDs and ASCII strings; for URLs or Unicode/Chinese text, use a static QR code instead.',
+        'Minimum scannable bar width varies by printer DPI and scanner type—always test a printed sample with your target scanner before mass production.',
+      ],
+      keyTakeaways: [
+        'Use CODE128 for internal inventory, EAN-13 / UPC-A for retail packaging, and ITF-14 for outer shipping cartons.',
+        'Ample quiet-zone margins, black-on-white contrast, and SVG exports for print are the three pillars of reliable scanning.',
+        'Generating barcodes locally in your browser keeps internal SKUs and tracking numbers off third-party servers.',
       ],
     },
   ],

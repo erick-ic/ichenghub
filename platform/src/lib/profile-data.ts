@@ -9,6 +9,9 @@ export const TOOL_OVERVIEW_ACTIONS = [
   'VIEW',
   'CLICK',
   'QR_GENERATE_SUCCESS',
+  'BARCODE_DOWNLOAD_PNG',
+  'BARCODE_DOWNLOAD_SVG',
+  'BARCODE_COPY_PNG',
   'IMAGE_COMPRESS_SUCCESS',
 ] as const;
 
@@ -125,6 +128,7 @@ function distinctResourceIds(
 // ToolCard.id 标准化留到第二阶段，本文件不改变任何埋点结果，只做读取侧解析。
 const STATIC_TOOL_NAME_MAP: Record<string, string> = {
   '/qrcode': '极简二维码生成器',
+  '/barcode': '本地条形码生成器',
   '/imgcompress': '图片压缩器',
   '/imgcrop': '图片裁剪工坊',
   '/imgsplit': '本地图片分割器',
@@ -135,6 +139,7 @@ const STATIC_TOOL_NAME_MAP: Record<string, string> = {
 // 静态工具名对应的实际站内路由
 const STATIC_TOOL_CANONICAL_URL: Record<string, string> = {
   极简二维码生成器: '/qrcode',
+  本地条形码生成器: '/barcode',
   图片压缩器: '/imgcompress',
   图片裁剪工坊: '/imgcrop',
   本地图片分割器: '/imgsplit',

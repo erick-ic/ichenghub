@@ -44,7 +44,7 @@ export default async function TermsPage({ params }: Props) {
             {isEn ? 'Terms of Service' : '服务条款'}
           </h1>
           <p className="text-sm text-zinc-500">
-            {isEn ? 'Last updated: December 4, 2026' : '最后更新日期：2026 年 12 月 4 日'}
+            {isEn ? 'Last updated: December 5, 2026' : '最后更新日期：2026 年 12 月 5 日'}
           </p>
         </header>
 
@@ -61,7 +61,7 @@ export default async function TermsPage({ params }: Props) {
               <section className="space-y-3">
                 <h2 className="text-xl font-bold text-zinc-900">2. Use of Online Tools & Output Responsibility</h2>
                 <p>
-                  Our browser-based tools (Image Format Converter, Image Compressor, Shape Cropper, Image Splitter, QR Code Generator, and AI Quota Tracker) are provided &quot;as is&quot; for lawful personal and commercial productivity use. Because files and data are processed locally in your browser, you remain solely responsible for verifying exported outputs (such as scanning printed QR codes or backing up localStorage JSON exports) and ensuring you hold the necessary rights to any images or content you process.
+                  Our browser-based tools (Image Format Converter, Image Compressor, Shape Cropper, Image Splitter, QR Code Generator, Barcode Generator, and AI Quota Tracker) are provided &quot;as is&quot; for lawful personal and commercial productivity use. Because files and data are processed locally in your browser, you remain solely responsible for verifying exported outputs (such as scanning printed QR codes or barcodes, confirming GS1 compliance for retail labels, or backing up localStorage JSON exports) and ensuring you hold the necessary rights to any images or content you process.
                 </p>
               </section>
 
@@ -106,7 +106,7 @@ export default async function TermsPage({ params }: Props) {
               <section className="space-y-3">
                 <h2 className="text-xl font-bold text-zinc-900">二、在线工具使用与结果责任</h2>
                 <p>
-                  本站自研工具（图片格式转换器、图片压缩器、形状裁剪器、图片分割器、二维码生成器与 AI 额度追踪器）按“现状”免费提供，可用于合法的个人或商业效率场景。由于计算与存储发生在你的本地浏览器中，请你自行核验最终导出结果（例如印刷前实测扫码、定期导出 JSON 备份），并确保你对所处理的图片和内容拥有合法使用权。
+                  本站自研工具（图片格式转换器、图片压缩器、形状裁剪器、图片分割器、二维码生成器、条形码生成器与 AI 额度追踪器）按“现状”免费提供，可用于合法的个人或商业效率场景。由于计算与存储发生在你的本地浏览器中，请你自行核验最终导出结果（例如印刷前实测扫码、零售商品条码合法前缀核验、定期导出 JSON 备份），并确保你对所处理的图片和内容拥有合法使用权。
                 </p>
               </section>
 

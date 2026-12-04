@@ -342,6 +342,57 @@
     "privacy": "Privacy: All QR generation, preview, and export run locally in your browser—your content is never uploaded.",
     "generating": "Generating..."
   },
+  "Barcode": {
+    "title": "Local Barcode Generator",
+    "description": "Generate standard barcodes locally in 20 formats with crisp PNG & SVG exports.",
+    "metaTitle": "Online Barcode Generator - CODE128 / EAN13 / UPC, 100% Browser-Local",
+    "metaDescription": "Free browser-local barcode generator with zero uploads. Supports 20 formats including CODE128, CODE39, EAN-13, UPC-A, ITF-14, and MSI with custom sizing, colors, high-res PNG/SVG export, and clipboard copy.",
+    "config": {
+      "title": "Configuration",
+      "subtitle": "Customize barcode content, format, and appearance",
+      "resetStyle": "Reset style",
+      "appearanceTitle": "Appearance & Style",
+      "textLabel": "Text to encode",
+      "textPlaceholder": "Enter text, numbers, or product ID to encode",
+      "formatLabel": "Barcode format",
+      "quickExamples": "Quick examples",
+      "lineWidth": "Bar width",
+      "height": "Barcode height",
+      "displayValue": "Show text",
+      "fontSize": "Font size",
+      "margin": "Margin (quiet zone)",
+      "backgroundColor": "Background color",
+      "lineColor": "Line color"
+    },
+    "preview": {
+      "title": "Preview",
+      "subtitle": "Live preview, export, and clipboard copy",
+      "empty": "Enter content on the left to preview your barcode live",
+      "invalidPlaceholder": "Input does not match the selected barcode format rules"
+    },
+    "actions": {
+      "downloadPng": "Download PNG",
+      "downloadSvg": "Download SVG",
+      "copyImage": "Copy image",
+      "copied": "Copied"
+    },
+    "errors": {
+      "invalidFormat": "Cannot encode input as {format}",
+      "copyFailed": "Your browser blocked copying PNG to clipboard. Please use \"Download PNG\" instead."
+    },
+    "warnings": {
+      "lowContrast": "Low contrast between bars and background may hurt scanner readability. High contrast (black on white) is recommended."
+    },
+    "formatNotes": {
+      "title": "Format Reference",
+      "code128": "Supports all ASCII characters with high density for inventory & internal assets",
+      "code39": "Supports digits, uppercase letters, and symbols for documents & tracking",
+      "ean13": "13-digit global retail product barcode standard",
+      "upc": "12-digit North American retail product standard",
+      "itf14": "14-digit logistics standard for shipping cartons and outer packaging"
+    },
+    "privacy": "Privacy: All barcode encoding, preview, export, and copying run locally in your browser—your data is never uploaded."
+  },
   "AiQuota": {
     "indicatorType": "Metric type",
     "usageType": "Quota usage",

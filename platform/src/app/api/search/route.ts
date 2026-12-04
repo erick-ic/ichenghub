@@ -82,6 +82,18 @@ const BUILTIN_TOOLS: BuiltInSearchEntry[] = [
     keywords: ['二维码', '二维码生成', 'qr code', 'qrcode', 'svg'],
   },
   {
+    id: 'builtin-barcode',
+    title: '本地条形码生成器',
+    titleEn: 'Local Barcode Generator',
+    description: '纯浏览器本地生成 CODE128、EAN-13、UPC-A、CODE39、ITF-14 等 20 种条形码，支持高清 PNG/SVG 导出与复制。',
+    descriptionEn: 'Generate 20 standard barcode formats (CODE128, EAN-13, UPC-A, CODE39, ITF-14) locally with PNG/SVG export and clipboard copy.',
+    url: '/barcode',
+    category: '自研工具',
+    categoryEn: 'Built-in Tools',
+    type: 'tool',
+    keywords: ['条形码', '条码', '条形码生成', 'barcode', 'code128', 'ean13', 'upc', 'code39', 'itf14'],
+  },
+  {
     id: 'builtin-aiquota',
     title: 'AI 额度追踪器',
     titleEn: 'AI Quota Tracker',
