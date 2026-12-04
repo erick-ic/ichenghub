@@ -20,6 +20,7 @@ const DEDICATED_TRACKED_PATTERNS: RegExp[] = [
   /^\/qrcode$/,
   /^\/imgcompress$/,
   /^\/imgcrop$/,
+  /^\/imgsplit$/,
   /^\/aiquota$/,
   /^\/convert(\/|$)/,
   /^\/ibackend(\/|$)/,

@@ -58,6 +58,18 @@ const BUILTIN_TOOLS: BuiltInSearchEntry[] = [
     keywords: ['图片裁剪', '圆形裁剪', '头像裁剪', 'shape cropper', 'crop'],
   },
   {
+    id: 'builtin-imgsplit',
+    title: '本地图片分割器',
+    titleEn: 'Local Image Splitter',
+    description: '浏览器本地网格切图，支持自定义行列数、九宫格预设、实时预览与 ZIP 一键批量下载。',
+    descriptionEn: 'Split images into custom grid tiles locally with live preview and one-click ZIP download.',
+    url: '/imgsplit',
+    category: '自研工具',
+    categoryEn: 'Built-in Tools',
+    type: 'tool',
+    keywords: ['图片分割', '图片切割', '九宫格', '切图', 'image splitter', 'grid split', 'tile'],
+  },
+  {
     id: 'builtin-qrcode',
     title: '静态二维码生成器',
     titleEn: 'Offline QR Code Generator',

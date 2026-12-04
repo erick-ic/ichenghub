@@ -302,6 +302,22 @@ export default async function ImageConvertHubPage({ params }: Props) {
                 </div>
                 <ArrowRight className="w-4 h-4 text-zinc-400 group-hover:text-[#e52129] shrink-0" />
               </Link>
+              <Link
+                href="/imgsplit"
+                className="group flex items-center justify-between rounded-xl border border-zinc-200/70 bg-white/70 p-3.5 hover:border-[#e52129]/40 transition-colors"
+              >
+                <div>
+                  <div className="text-sm font-semibold text-zinc-900 group-hover:text-[#e52129]">
+                    {isEn ? 'Local Image Splitter' : '本地图片分割器'}
+                  </div>
+                  <p className="text-xs text-zinc-500 mt-0.5">
+                    {isEn
+                      ? 'Split images into custom grid tiles or 3×3 grids with one-click ZIP download.'
+                      : '自定义行列与九宫格实时切图，支持单张预览下载与一键 ZIP 打包。'}
+                  </p>
+                </div>
+                <ArrowRight className="w-4 h-4 text-zinc-400 group-hover:text-[#e52129] shrink-0" />
+              </Link>
             </div>
           </div>
         </section>

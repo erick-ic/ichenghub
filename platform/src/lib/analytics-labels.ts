@@ -9,6 +9,8 @@ const TOOL_ACTION_LABELS: Record<string, string> = {
   QR_DOWNLOAD_PNG: '下载 PNG 二维码',
   IMAGE_COMPRESS_SUCCESS: '压缩图片',
   IMAGE_CROP_SUCCESS: '裁剪图片',
+  IMAGE_SPLIT_DOWNLOAD_SINGLE: '单张下载切图',
+  IMAGE_SPLIT_DOWNLOAD_ZIP: '打包下载切图',
   IMAGE_CONVERT_SUCCESS: '转换图片格式',
   IMAGE_CONVERT_DOWNLOAD: '下载转换图片',
   IMAGE_CONVERT_DOWNLOAD_ZIP: '打包下载转换图',

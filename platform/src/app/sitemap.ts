@@ -21,6 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/links', priority: 0.7, changeFrequency: 'weekly' as const },
     { path: '/imgcompress', priority: 0.9, changeFrequency: 'monthly' as const },
     { path: '/imgcrop', priority: 0.9, changeFrequency: 'monthly' as const },
+    { path: '/imgsplit', priority: 0.9, changeFrequency: 'monthly' as const },
     { path: '/convert', priority: 0.9, changeFrequency: 'weekly' as const },
     ...getAllConversionSlugs().map((slug) => ({
       path: `/convert/${slug}`,

@@ -560,6 +560,12 @@ export default async function ImageConversionDetailPage({ params }: Props) {
               {isEn ? 'Shape Image Cropper' : '形状图片裁剪器'}
             </Link>
             <Link
+              href="/imgsplit"
+              className="rounded-full border border-zinc-200 bg-white/80 px-3.5 py-1.5 font-medium text-zinc-700 hover:border-[#e52129] hover:text-[#e52129] transition-colors"
+            >
+              {isEn ? 'Local Image Splitter' : '本地图片分割器'}
+            </Link>
+            <Link
               href="/qrcode"
               className="rounded-full border border-zinc-200 bg-white/80 px-3.5 py-1.5 font-medium text-zinc-700 hover:border-[#e52129] hover:text-[#e52129] transition-colors"
             >

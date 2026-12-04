@@ -130,8 +130,8 @@ export default function AboutView() {
             </h2>
             <p className="text-gray-600 text-[15px] md:text-base leading-[1.85]">
               {isEn
-                ? 'Our self-developed utilities—Image Format Converter, Image Compressor, Shape Cropper, QR Code Generator, and AI Quota Tracker—run locally in your browser using Canvas, WebAssembly, Web Workers, and localStorage so your everyday files stay on your device.'
-                : '自研的图片格式转换器、图片压缩器、形状裁剪器、二维码生成器与 AI 额度追踪器均基于浏览器本地 Canvas、WebAssembly、Web Worker 与 localStorage 构建，尽可能避免不必要的文件上传。'}
+                ? 'Our self-developed utilities—Image Format Converter, Image Compressor, Shape Cropper, Image Splitter, QR Code Generator, and AI Quota Tracker—run locally in your browser using Canvas, WebAssembly, Web Workers, and localStorage so your everyday files stay on your device.'
+                : '自研的图片格式转换器、图片压缩器、形状裁剪器、图片分割器、二维码生成器与 AI 额度追踪器均基于浏览器本地 Canvas、WebAssembly、Web Worker 与 localStorage 构建，尽可能避免不必要的文件上传。'}
             </p>
           </div>
 

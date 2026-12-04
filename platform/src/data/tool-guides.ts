@@ -33,7 +33,7 @@ export interface RelatedGuideLink {
 }
 
 export interface ToolGuideContent {
-  slug: 'imgcompress' | 'imgcrop' | 'qrcode' | 'aiquota';
+  slug: 'imgcompress' | 'imgcrop' | 'imgsplit' | 'qrcode' | 'aiquota';
   path: string;
   name: string;
   applicationCategory: string;
@@ -168,6 +168,11 @@ const TOOL_GUIDES: Record<'zh' | 'en', Record<ToolGuideContent['slug'], ToolGuid
           href: '/imgcrop',
         },
         {
+          name: '本地图片分割器',
+          desc: '按自定义行列或九宫格切分大图，支持实时预览与一键 ZIP 批量打包。',
+          href: '/imgsplit',
+        },
+        {
           name: '本地二维码生成器',
           desc: '无需上传内容，离线生成高清 PNG 与矢量 SVG 静态二维码。',
           href: '/qrcode',
@@ -287,6 +292,11 @@ const TOOL_GUIDES: Record<'zh' | 'en', Record<ToolGuideContent['slug'], ToolGuid
           href: '/imgcompress',
         },
         {
+          name: '本地图片分割器',
+          desc: '将大图或长图按自定义行列、九宫格精准切分并打包为 ZIP 下载。',
+          href: '/imgsplit',
+        },
+        {
           name: '本地二维码生成器',
           desc: '离线生成高清 PNG 与矢量 SVG 二维码，不经过任何跳转服务器。',
           href: '/qrcode',
@@ -297,6 +307,129 @@ const TOOL_GUIDES: Record<'zh' | 'en', Record<ToolGuideContent['slug'], ToolGuid
           title: '圆形头像与透明背景裁剪指南：PNG 与 WebP 导出避坑',
           desc: '了解透明通道、常见比例规范以及保持导出清晰度的实用技巧。',
           href: '/guides/shape-cropping-transparent-exports',
+        },
+        {
+          title: '浏览器本地文件处理是如何工作的？',
+          desc: '了解 Canvas 离屏渲染与前端隐私保护机制。',
+          href: '/guides/browser-based-file-processing',
+        },
+      ],
+    },
+    imgsplit: {
+      slug: 'imgsplit',
+      path: '/imgsplit',
+      name: '本地图片分割器',
+      applicationCategory: 'MultimediaApplication',
+      overviewTitle: '一键将大图精准切分为网格拼图与九宫格',
+      overview:
+        '无需上传任何图片，在浏览器本地即可按自定义行数与列数将图片无损分割为多张小图，支持朋友圈/小红书九宫格、长图切分、实时预览、单张下载与一键 ZIP 打包。',
+      features: [
+        {
+          title: '自定义行列与快捷预设',
+          desc: '自由调节 1~12 行与 1~12 列（最多 144 块），内置 3×3 九宫格、2×2 四宫格、横向/竖向 3 图与 4×4 等常用预设。',
+        },
+        {
+          title: '实时网格与分块预览',
+          desc: '拖动滑块即时查看原图分割线与切块排布，自动计算总块数与单块像素尺寸，所见即所得。',
+        },
+        {
+          title: '单张下载与 ZIP 批量打包',
+          desc: '悬停任意切块即可单独下载，或一键将全部切图按行列顺序编号打包为 ZIP 文件，避免浏览器拦截多文件下载。',
+        },
+        {
+          title: '多格式与画质灵活可控',
+          desc: '支持导出无损 PNG、高压缩 WebP 以及自定义质量 JPG（透明区域自动补白，杜绝黑底问题）。',
+        },
+      ],
+      howToTitle: '如何使用本地图片分割器',
+      steps: [
+        {
+          title: '上传或粘贴原图',
+          desc: '点击上传区域、拖拽图片文件或直接使用 Ctrl+V / Cmd+V 粘贴剪贴板图片（支持 JPG、PNG、WebP、GIF、BMP、HEIC）。',
+        },
+        {
+          title: '设置行列数或选择预设',
+          desc: '通过快捷预设一键切换九宫格/长图切分，或拖动行数、列数滑块自定义网格，左侧会同步叠加参考线。',
+        },
+        {
+          title: '预览分割效果与输出格式',
+          desc: '在右侧实时检查每一块的构图，按需选择 PNG、WebP 或 JPG 格式并调整输出质量。',
+        },
+        {
+          title: '单张保存或打包下载全部',
+          desc: '点击单个分块即可单独保存，点击「打包下载全部」可一键获取按顺序命名的 ZIP 压缩包。',
+        },
+      ],
+      comparison: {
+        title: '分割输出格式选择参考',
+        description: '不同使用场景对清晰度、透明通道和文件体积的要求不同，可参考下表选择：',
+        headers: ['输出格式', '透明通道', '体积表现', '推荐场景'],
+        rows: [
+          ['PNG', '完整保留', '偏大（无损）', 'UI 切图、设计素材、透明图标、印刷拼版'],
+          ['WebP', '完整保留', '极小（高画质）', '网页网格布局、博客配图、小程序素材'],
+          ['JPG', '自动补白底', '较小（可调质量）', '朋友圈/小红书/Instagram 九宫格、照片拼图'],
+        ],
+      },
+      howItWorksTitle: '为什么切图既快又不会失真？',
+      howItWorksParagraphs: [
+        '工具在预览阶段采用纯 CSS 视口映射展示网格切块，拖动行列滑块时无需反复重绘位图，因此在手机端也能保持流畅响应。',
+        '点击下载时，浏览器会基于原图真实像素分辨率，通过离屏 Canvas 按四舍五入的边界坐标精准切片，确保相邻切块无缝拼接、总像素宽高与原图完全一致，最后由内置的零依赖 ZIP 打包器直接生成压缩包。',
+      ],
+      privacyTitle: '100% 本地处理与隐私承诺',
+      privacyPoints: [
+        '原图和切分后的所有分块仅在您的浏览器内存中生成，绝不上传至任何服务器。',
+        '支持在页面加载完成后断网使用，无水印、无次数限制、无需登录。',
+        '关闭页面或点击「清除图片」后，浏览器会自动回收对应内存与临时对象引用。',
+      ],
+      useCases: [
+        '社交平台配图：制作朋友圈、小红书、微博、Instagram 3×3 九宫格或 1×3 横向拼图。',
+        '长图分段发布：将长图文、海报或漫画按竖向等分切割，避免社交平台过度压缩变模糊。',
+        '游戏与教学素材：将精灵图集（Sprite Sheet）、瓷砖贴图或拼图课件快速拆分为独立小图。',
+        '印刷拼版与网页布局：把大尺寸设计稿拆分后用于拼接打印或响应式网格展示。',
+      ],
+      limitations: [
+        '单张图片体积限制在 20 MB 以内，单边超过 8192 px 的极端超大图会自动等比缩放以防移动端内存溢出。',
+        '上传动态 GIF 时仅会提取第一帧静态画面进行分割，不保留逐帧动画。',
+      ],
+      faqs: [
+        {
+          question: '图片无法被行数或列数整除时会丢像素吗？',
+          answer:
+            '不会。工具采用连续边界取整算法计算每块坐标，相邻切块严格衔接且所有分块拼接后的总宽高与原图完全一致，不会产生白边或像素丢失。',
+        },
+        {
+          question: '打包下载的 ZIP 文件里图片是怎么命名的？',
+          answer:
+            '按从左到右、从上到下的顺序自动编号，格式为「原文件名_序号_r行c列.扩展名」，方便在手机相册或设计软件中按顺序导入发布。',
+        },
+        {
+          question: '为什么批量下载要用 ZIP 压缩包？',
+          answer:
+            '现代浏览器通常会拦截同一时间触发的多次连续文件下载。将多张切图在本地打包为一个无损存储的 ZIP 文件，既能一键全部保存，也无需等待服务器压缩。',
+        },
+      ],
+      relatedTools: [
+        {
+          name: '本地形状裁剪器',
+          desc: '支持圆形、星形与自定义多边形裁剪，导出透明背景头像与贴纸。',
+          href: '/imgcrop',
+        },
+        {
+          name: '本地图片压缩器',
+          desc: '切图前后批量压缩 JPG、PNG、WebP 体积，兼顾画质与加载速度。',
+          href: '/imgcompress',
+        },
+        {
+          name: '图片格式互转矩阵',
+          desc: '纯浏览器本地批量互转 HEIC、WebP、SVG、PNG、JPG 与 ICO 等格式。',
+          href: '/convert',
+        },
+      ],
+      relatedGuides: [
+        {
+          title: '九宫格切图与长图分割实战指南：朋友圈、小红书与游戏素材切图避坑',
+          desc: '掌握不同社交平台网格规格、无缝像素切分与 PNG/WebP/JPG 导出选择。',
+          href: '/guides/image-grid-splitting-guide',
         },
         {
           title: '浏览器本地文件处理是如何工作的？',
@@ -659,6 +792,11 @@ const TOOL_GUIDES: Record<'zh' | 'en', Record<ToolGuideContent['slug'], ToolGuid
           href: '/imgcrop',
         },
         {
+          name: 'Local Image Splitter',
+          desc: 'Split photos into custom grids or 3×3 tiles with live preview and one-click ZIP export.',
+          href: '/imgsplit',
+        },
+        {
           name: 'Local QR Code Generator',
           desc: 'Generate permanent static QR codes in SVG and 1024px PNG completely offline.',
           href: '/qrcode',
@@ -778,6 +916,11 @@ const TOOL_GUIDES: Record<'zh' | 'en', Record<ToolGuideContent['slug'], ToolGuid
           href: '/imgcompress',
         },
         {
+          name: 'Local Image Splitter',
+          desc: 'Slice images into custom rows, columns, or 3×3 grids locally with batch ZIP download.',
+          href: '/imgsplit',
+        },
+        {
           name: 'Local QR Code Generator',
           desc: 'Create permanent static QR codes in SVG and 1024px PNG without server tracking.',
           href: '/qrcode',
@@ -788,6 +931,129 @@ const TOOL_GUIDES: Record<'zh' | 'en', Record<ToolGuideContent['slug'], ToolGuid
           title: 'Circle Avatars & Transparent Exports: PNG vs WebP Guide',
           desc: 'Avoid common transparency pitfalls and keep cropped graphics crisp across platforms.',
           href: '/guides/shape-cropping-transparent-exports',
+        },
+        {
+          title: 'How Browser-Based File Processing Works',
+          desc: 'See how Canvas and local APIs protect your files during everyday editing.',
+          href: '/guides/browser-based-file-processing',
+        },
+      ],
+    },
+    imgsplit: {
+      slug: 'imgsplit',
+      path: '/imgsplit',
+      name: 'Local Image Splitter',
+      applicationCategory: 'MultimediaApplication',
+      overviewTitle: 'Split Any Image into Precision Grid Tiles Locally',
+      overview:
+        'Divide large images into custom rows and columns right inside your browser—ideal for 3×3 social grids, long-image slices, sprite sheets, and print tiling with live preview and one-click ZIP export.',
+      features: [
+        {
+          title: 'Custom Grid & Quick Presets',
+          desc: 'Configure anywhere from 1×1 up to 12×12 (144 tiles), or pick one-click presets like 3×3, 2×2, 1×3 panorama, 3×1 vertical, and 4×4.',
+        },
+        {
+          title: 'Instant Grid & Tile Preview',
+          desc: 'Drag sliders smoothly with real-time grid lines on the source photo and instant tile layout preview, complete with tile count and pixel dimensions.',
+        },
+        {
+          title: 'Single Tile or Batch ZIP Download',
+          desc: 'Hover any tile to save it individually, or download all numbered tiles in a single ZIP archive without triggering browser multi-download blockers.',
+        },
+        {
+          title: 'Flexible Output Formats & Quality',
+          desc: 'Export as lossless PNG, compact WebP, or adjustable-quality JPG (with automatic white background fill for transparent images).',
+        },
+      ],
+      howToTitle: 'How to Use the Local Image Splitter',
+      steps: [
+        {
+          title: 'Upload or Paste an Image',
+          desc: 'Drop a file, browse your device, or press Ctrl+V / Cmd+V to paste directly from the clipboard (JPG, PNG, WebP, GIF, BMP, HEIC).',
+        },
+        {
+          title: 'Set Rows & Columns',
+          desc: 'Choose a preset such as 3×3 Grid or fine-tune the row and column sliders while inspecting the live grid overlay.',
+        },
+        {
+          title: 'Pick Format & Quality',
+          desc: 'Select PNG, WebP, or JPG in the download card and optionally adjust compression quality for JPG or WebP.',
+        },
+        {
+          title: 'Download Individual Tiles or All as ZIP',
+          desc: 'Click any tile in the preview to download it alone, or click Download All to bundle every tile into a sequentially named ZIP archive.',
+        },
+      ],
+      comparison: {
+        title: 'Output Format Reference',
+        description: 'Pick the export format that best matches your publishing or design workflow:',
+        headers: ['Format', 'Transparency', 'File Size', 'Best For'],
+        rows: [
+          ['PNG', 'Preserved', 'Larger (Lossless)', 'UI slices, design assets, sprite sheets, print tiling'],
+          ['WebP', 'Preserved', 'Smallest', 'Web grids, blog galleries, lightweight assets'],
+          ['JPG', 'White background', 'Small (Adjustable)', 'Instagram / social 3×3 grids, photo collages'],
+        ],
+      },
+      howItWorksTitle: 'Fast Preview & Pixel-Exact Slicing',
+      howItWorksParagraphs: [
+        'During slider adjustments, the preview grid uses pure CSS viewport mapping rather than re-encoding canvases on every frame, keeping interactions smooth even on mobile devices.',
+        'When you export, off-screen Canvas slices directly from the full-resolution source using continuous rounded boundaries so adjacent tiles fit together seamlessly with zero missing pixels, then packages them locally with a zero-dependency ZIP builder.',
+      ],
+      privacyTitle: '100% Browser-Local Privacy',
+      privacyPoints: [
+        'Your source photos and exported tiles stay strictly in browser memory and are never uploaded to any server.',
+        'No watermarks, no usage caps, and no account required—works offline once loaded.',
+        'Clearing the image or closing the tab immediately releases object URLs and temporary canvas memory.',
+      ],
+      useCases: [
+        'Social Media Grids: Create seamless 3×3 or 1×3 carousel grids for Instagram, WeChat Moments, and Xiaohongshu.',
+        'Long Image Slicing: Split tall infographics, comics, or posters vertically so platforms keep text crisp.',
+        'Game & Teaching Assets: Slice sprite sheets, tilemaps, or puzzle pieces into clean individual images.',
+        'Print Tiling & Web Layouts: Break oversized artwork into printable sheets or structured web grid cards.',
+      ],
+      limitations: [
+        'Files up to 20 MB are supported; images exceeding 8192 px on any edge are safely downscaled to prevent mobile browser OOM.',
+        'Animated GIF files are split using their first static frame rather than preserving frame animation.',
+      ],
+      faqs: [
+        {
+          question: 'Will pixels be lost if image dimensions are not evenly divisible?',
+          answer:
+            'No. Boundary coordinates are computed continuously across the full width and height so every pixel is preserved and all tiles stitch back together seamlessly.',
+        },
+        {
+          question: 'How are tiles named inside the downloaded ZIP?',
+          answer:
+            'Tiles are numbered left-to-right, top-to-bottom as `filename_01_r1c1.ext`, making it easy to sort and post them in exact order.',
+        },
+        {
+          question: 'Why does batch export download a ZIP file?',
+          answer:
+            'Browsers often block or prompt repeatedly when a page triggers many simultaneous downloads. Bundling tiles locally into a single ZIP ensures fast, reliable one-click saving.',
+        },
+      ],
+      relatedTools: [
+        {
+          name: 'Local Shape Cropper',
+          desc: 'Crop circles, stars, or custom polygons with transparent PNG / WebP export.',
+          href: '/imgcrop',
+        },
+        {
+          name: 'Local Image Compressor',
+          desc: 'Shrink JPG, PNG, and WebP file sizes locally before or after splitting.',
+          href: '/imgcompress',
+        },
+        {
+          name: 'Image Format Converter',
+          desc: 'Batch convert HEIC, WebP, SVG, PNG, JPG, and ICO locally in your browser.',
+          href: '/convert',
+        },
+      ],
+      relatedGuides: [
+        {
+          title: 'Grid Image Splitting Guide: 3×3 Social Grids, Long Strips & Sprite Sheets',
+          desc: 'Choose ideal grid layouts, avoid 1px seams, and pick PNG, WebP, or JPG for each platform.',
+          href: '/guides/image-grid-splitting-guide',
         },
         {
           title: 'How Browser-Based File Processing Works',

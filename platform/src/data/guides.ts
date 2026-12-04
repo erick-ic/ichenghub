@@ -352,6 +352,74 @@ const GUIDES_DATA: Record<'zh' | 'en', GuideArticle[]> = {
         '格式已匹配但体积偏大时，直接点击记录旁的「去压缩」即可带图联动本地压缩器。',
       ],
     },
+    {
+      slug: 'image-grid-splitting-guide',
+      category: '图片与媒体优化',
+      title: '九宫格切图与长图分割实战指南：朋友圈、小红书与游戏素材切图避坑',
+      summary:
+        '详解如何用浏览器本地网格切图制作 3×3 朋友圈/Instagram 九宫格、避免长图发社媒被压缩发糊，以及精灵图集切片、PNG/WebP/JPG 格式选择与 ZIP 顺序命名技巧。',
+      audience: '自媒体运营、设计师、独立游戏开发者与需要制作拼图素材的创作者',
+      readingTime: '5 分钟阅读',
+      publishedAt: '2026-12-04',
+      updatedAt: '2026-12-04',
+      relatedToolHref: '/imgsplit',
+      relatedToolLabel: '打开本地图片分割器',
+      sections: [
+        {
+          id: 'common-grid-layouts',
+          heading: '一、不同平台与场景该选几行几列？常用网格规格对照',
+          paragraphs: [
+            '图片分割的核心不只是把大图切小，而是让每一块在目标平台的展示容器里都保持清晰且无缝衔接。按常见发布场景直接套用对应网格可以省去反复试错：',
+          ],
+          table: {
+            headers: ['使用场景', '推荐行列规格', '关键技巧'],
+            rows: [
+              ['朋友圈 / 微博 / Instagram 经典九宫格', '3 × 3（9 块）', '优先使用 1:1 正方形原图，每块边长 ≥ 360px 观感最清晰'],
+              ['小红书 / 公众号横向连图展示', '1 × 3（3 块）', '选择宽幅 3:1 横图，左右滑动查看全景细节不断层'],
+              ['长海报 / 漫画 / 信息长图防压缩分段', '3 × 1 或 4 × 1~8 × 1', '按阅读节奏纵向等分，避免超长图被平台强制压糊文字'],
+              ['角色动作参考图 / 精灵图集（Sprite Sheet）', '4 × 4 / 5 × 5 等自定义网格', '利用原图放大网格预览核对切线是否压到角色边缘，再一键 ZIP 导出'],
+            ],
+          },
+        },
+        {
+          id: 'pixel-exact-no-gaps',
+          heading: '二、图片宽高不能被行列整除时，如何避免白边或 1px 错位？',
+          paragraphs: [
+            '很多简易切图脚本会直接用 `Math.floor(width / cols)` 计算单块宽度，结果如果原图宽 `1000px` 切成 3 列，每块取 `333px`，最后会凭空丢掉最右侧 `1px`，拼接时就会出现肉眼可见的错位或黑/白缝隙。',
+            '本站的本地图片分割器采用连续边界取整算法（第 `i` 块起止坐标严格衔接），保证所有分块无缝拼接且总像素宽高与原图 100% 相等，不丢失任何边缘像素。',
+          ],
+        },
+        {
+          id: 'format-and-quality-tips',
+          heading: '三、导出 PNG、WebP 还是 JPG？为什么 PNG 没有质量滑块？',
+          paragraphs: [
+            '切图后的输出格式直接决定了二次发布时的清晰度与文件体积：',
+          ],
+          bullets: [
+            'PNG（无损原画质）：完整保留透明通道与文字锐度，适合 UI 切图、透明贴纸、精灵图集与印刷拼版。由于 PNG 属于无损压缩，浏览器原生导出不会响应质量百分比参数，因此默认即为最高无损画质。',
+            'WebP（轻量兼顾透明）：同等观感下体积显著小于 PNG 与 JPG，同时支持透明通道，适合网页网格排版、博客配图与小程序素材。',
+            'JPG（社媒通用高兼容）：适合朋友圈、小红书与相册分享，建议质量设在 88%–95%；若原图带透明区域，导出 JPG 前工具会自动铺白底，防止透明区域发黑。',
+          ],
+        },
+        {
+          id: 'preview-and-batch-zip',
+          heading: '四、单块高清核验与 ZIP 按序打包工作流',
+          paragraphs: [
+            '在批量导出前，可以先点击左侧「原图与分割网格」放大核对每一条红线是否精准落位（弹窗内支持一键开关网格线对照），再点击右侧「分割预览」里的任意分块放大检查细节，并按键盘左右方向键逐块浏览。',
+            '确认无误后，单张需求可直接点右下角角标或弹窗内的「下载此块」；多张切片则点击顶部「打包下载全部」，浏览器会在本地以零压缩损耗打包为按行列顺序编号（`原文件名_01_r1c1.ext`）的 ZIP 文件，既防止浏览器拦截多次下载，也方便导入相册后按顺序发图。',
+          ],
+        },
+      ],
+      limitations: [
+        '单文件体积上限 20 MB，单边超过 8192 px 的极端超大图会自动等比缩放至安全边长，防止移动端浏览器内存溢出。',
+        '动态 GIF 受限于浏览器原生 Canvas 解码机制，目前按第一帧静态画面进行网格分割，不保留逐帧动画。',
+      ],
+      keyTakeaways: [
+        '朋友圈/Instagram 九宫格先准备 1:1 原图并用 3×3 预设；长图文用 N×1 纵向切分可有效避免平台文字发糊。',
+        '导出前善用原图与分块的大图预览功能核对切线，避免主体人物或文字被切在边界上。',
+        '保留透明或设计素材选 PNG / WebP，社媒发图选 90% 左右质量的 JPG 并用 ZIP 一次性按序保存。',
+      ],
+    },
   ],
   en: [
     {
@@ -677,6 +745,74 @@ const GUIDES_DATA: Record<'zh' | 'en', GuideArticle[]> = {
         'Pick target formats by goal: JPG for universal photos, PNG for lossless transparency, WebP for web speed, and ICO/SVG for crisp icons.',
         'Use Download ZIP for batches of 2+ images to avoid browser multi-download prompts.',
         'Use the one-click Compress handoff whenever an image is already in the right format and just needs smaller weight.',
+      ],
+    },
+    {
+      slug: 'image-grid-splitting-guide',
+      category: 'Image & Media',
+      title: 'Grid Image Splitting Guide: 3×3 Social Grids, Long Strips & Sprite Sheets Without Quality Loss',
+      summary:
+        'Learn how to split images into pixel-exact 3×3 Instagram grids, crisp vertical long-image slices, and sprite-sheet tiles right in your browser with PNG/WebP/JPG format tips and ordered ZIP export.',
+      audience: 'Social media creators, designers, indie game developers, and educators',
+      readingTime: '5 min read',
+      publishedAt: '2026-12-04',
+      updatedAt: '2026-12-04',
+      relatedToolHref: '/imgsplit',
+      relatedToolLabel: 'Open Local Image Splitter',
+      sections: [
+        {
+          id: 'common-grid-layouts',
+          heading: '1. Recommended Grid Presets by Platform & Use Case',
+          paragraphs: [
+            'Choosing the right grid layout upfront keeps every tile sharp and properly proportioned inside its destination feed or engine:',
+          ],
+          table: {
+            headers: ['Use Case', 'Recommended Grid', 'Key Tip'],
+            rows: [
+              ['Instagram / WeChat Moments 9-grid', '3 × 3 (9 tiles)', 'Start with a 1:1 square photo so every tile stays evenly framed'],
+              ['Seamless horizontal carousel panorama', '1 × 3 (3 tiles)', 'Use a wide 3:1 image so swiping across slides feels continuous'],
+              ['Tall infographics, comics & long posters', '3 × 1 to 8 × 1', 'Slice vertically into readable cards so platforms stop blurring text'],
+              ['Pose sheets, sprite sheets & tilemaps', '4 × 4, 5 × 5, or custom', 'Zoom-preview the source grid overlay to verify cut lines before exporting ZIP'],
+            ],
+          },
+        },
+        {
+          id: 'pixel-exact-no-gaps',
+          heading: '2. Avoiding 1px Seams When Dimensions Are Not Evenly Divisible',
+          paragraphs: [
+            'Naive splitters floor `width / cols` for every tile—turning a 1000 px wide image split into 3 columns into three 333 px tiles and silently dropping the final 1 px column, which introduces visible seams when stitched back together.',
+            'Our Local Image Splitter computes continuous rounded boundary coordinates across the full width and height so adjacent tiles align pixel-for-pixel and sum to the exact original dimensions.',
+          ],
+        },
+        {
+          id: 'format-and-quality-tips',
+          heading: '3. PNG vs WebP vs JPG (and Why PNG Has No Quality Slider)',
+          paragraphs: [
+            'Picking the right export format balances crisp edges, transparency, and file weight:',
+          ],
+          bullets: [
+            'PNG (Lossless): Keeps alpha transparency and razor-sharp text/line art—ideal for UI slices, sprite sheets, and print tiling. Because PNG is lossless, browser Canvas export ignores quality percentages and always outputs full lossless fidelity.',
+            'WebP (Compact + Alpha): Delivers much smaller files than PNG or JPG at comparable visual quality while preserving transparency—great for web grid layouts.',
+            'JPG (Universal Social Compatibility): Ideal for photo grids and mobile sharing at 88%–95% quality. Transparent pixels are automatically filled with white so they never turn black.',
+          ],
+        },
+        {
+          id: 'preview-and-batch-zip',
+          heading: '4. Full-Resolution Inspection & Sequentially Named ZIP Export',
+          paragraphs: [
+            'Before downloading, click the Source & Split Grid image to zoom-inspect cut lines at full size (with a one-click grid overlay toggle), or click any tile in Split Preview to inspect it individually and step through tiles with the left/right arrow keys.',
+            'Save a single tile via its corner icon or modal button, or click Download All to package every tile locally into an uncompressed UTF-8 ZIP named sequentially (`filename_01_r1c1.ext`), avoiding browser multi-download blockers and keeping posting order effortless.',
+          ],
+        },
+      ],
+      limitations: [
+        'Images up to 20 MB are supported; extreme images exceeding 8192 px on any side are downscaled safely to prevent mobile browser OOM.',
+        'Animated GIFs are split using their first static frame because native Canvas decoding extracts a single frame.',
+      ],
+      keyTakeaways: [
+        'Use 1:1 images for 3×3 social grids and vertical N×1 slices to keep long infographic text sharp on mobile feeds.',
+        'Zoom-check the source grid overlay before exporting to confirm no faces or labels sit on a cut line.',
+        'Choose PNG/WebP for transparent or design assets, JPG (~90% quality) for social photo grids, and ZIP export for reliable ordered saving.',
       ],
     },
   ],

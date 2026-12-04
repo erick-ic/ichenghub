@@ -32,8 +32,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       ? 'Discover practical browser-based tools, carefully reviewed digital resources, straightforward guides, and technical articles designed for privacy-conscious everyday work.'
       : 'iChengHub（热荐工坊）提供浏览器本地处理的实用在线工具、人工筛选的数字资源导航、原创实战指南与技术博客，助力更高效、更注重隐私的数字工作流。',
     keywords: isEn
-      ? ['Browser Tools', 'Image Format Converter', 'Local Image Compressor', 'Shape Cropper', 'QR Code Generator', 'AI Productivity', 'Tech Blog', 'iChengHub']
-      : ['在线工具', '图片格式转换', '本地图片压缩', '形状裁剪', '二维码生成', '实用指南', '效率导航', '技术博客', 'iChengHub'],
+      ? ['Browser Tools', 'Image Format Converter', 'Local Image Compressor', 'Shape Cropper', 'Image Splitter', 'QR Code Generator', 'AI Productivity', 'Tech Blog', 'iChengHub']
+      : ['在线工具', '图片格式转换', '本地图片压缩', '形状裁剪', '图片分割', '九宫格切图', '二维码生成', '实用指南', '效率导航', '技术博客', 'iChengHub'],
     authors: [{ name: isEn ? 'Heguang Studio' : '和光工作室' }],
     alternates: {
       canonical: canonical,

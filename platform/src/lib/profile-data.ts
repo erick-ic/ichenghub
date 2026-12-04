@@ -127,6 +127,7 @@ const STATIC_TOOL_NAME_MAP: Record<string, string> = {
   '/qrcode': '极简二维码生成器',
   '/imgcompress': '图片压缩器',
   '/imgcrop': '图片裁剪工坊',
+  '/imgsplit': '本地图片分割器',
   '/aiquota': 'AI 额度追踪器',
   '/convert': '图片格式转换矩阵',
 };
@@ -136,6 +137,7 @@ const STATIC_TOOL_CANONICAL_URL: Record<string, string> = {
   极简二维码生成器: '/qrcode',
   图片压缩器: '/imgcompress',
   图片裁剪工坊: '/imgcrop',
+  本地图片分割器: '/imgsplit',
   'AI 额度追踪器': '/aiquota',
   图片格式转换矩阵: '/convert',
 };
