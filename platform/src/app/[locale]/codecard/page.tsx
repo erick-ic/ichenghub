@@ -13,27 +13,35 @@ type Props = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'CodeCard' });
+  const isEn = locale === 'en';
   return {
     title: t('metaTitle'),
     description: t('metaDescription'),
-    keywords: [
-      '代码截图生成器',
-      '代码卡片生成',
-      '提示词卡片生成器',
-      'Ray.so 本地版',
-      'Carbon 替代',
-      'macOS 代码窗口截图',
-      '语法高亮图片',
-      '小红书提示词卡片',
-      'PNG',
-      'WebP',
-      'SVG',
-      'code screenshot generator',
-      'prompt card maker',
-      'ray.so alternative',
-      'carbon code image',
-      'syntax highlight card',
-    ],
+    keywords: isEn
+      ? [
+          'code screenshot generator',
+          'prompt card maker',
+          'ray.so alternative',
+          'carbon code image',
+          'syntax highlight card',
+          'macOS code window',
+          'PNG',
+          'WebP',
+          'SVG',
+        ]
+      : [
+          '代码截图生成器',
+          '代码卡片生成',
+          '提示词卡片生成器',
+          'Ray.so 本地版',
+          'Carbon 替代',
+          'macOS 代码窗口截图',
+          '语法高亮图片',
+          '小红书提示词卡片',
+          'PNG',
+          'WebP',
+          'SVG',
+        ],
     alternates: {
       canonical: `/${locale}/codecard`,
       languages: {

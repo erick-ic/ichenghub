@@ -160,7 +160,9 @@ export interface CardTemplate {
   language: CodeLanguage;
   promptTag: string;
   title: string;
+  titleEn?: string;
   content: string;
+  contentEn?: string;
   highlightLines?: string;
 }
 
@@ -677,10 +679,11 @@ ORDER BY 1 DESC;`,
     id: 'prompt-xhs',
     mode: 'prompt',
     labelZh: '小红书爆款提示词',
-    labelEn: 'Social Copy Prompt',
+    labelEn: 'Social Thread Prompt',
     language: 'markdown',
     promptTag: 'System Prompt',
     title: 'xiaohongshu-copywriter.prompt',
+    titleEn: 'social-thread-writer.prompt',
     content: `# 角色：高转化技术干货博主
 任务：将以下技术主题改写为适合小红书发布的高赞图文笔记。
 
@@ -691,6 +694,16 @@ ORDER BY 1 DESC;`,
 - 标题：给出 3 个带情绪价值与数字对比的吸睛标题
 - 正文：分 3 个核心痛点 + 解决方案，每段不超过 3 行
 - 结尾：补充 1 句自然引导收藏与评论的互动话术`,
+    contentEn: `# Role: Technical Growth Writer
+Goal: Turn the following topic into a high-engagement X / social thread.
+
+Input Topic: {{topic}}
+Audience: [Developers / Indie Makers / AI Builders]
+
+Output Requirements:
+- Hook: Write **3 scroll-stopping hooks** backed by concrete numbers
+- Body: Break down 3 core pain points + actionable fixes (max 3 lines each)
+- CTA: End with 1 natural prompt encouraging bookmarks and replies`,
   },
   {
     id: 'prompt-codereview',
@@ -700,7 +713,14 @@ ORDER BY 1 DESC;`,
     language: 'markdown',
     promptTag: 'Claude / GPT',
     title: 'senior-code-review.prompt',
-    content: `Role: Principal Staff Software Engineer
+    content: `# 角色：资深全栈架构师
+目标：审查 <diff> 中的代码改动，重点排查逻辑缺陷、边界条件与可维护性问题。
+
+约束：
+- 优先指出真实 Bug、竞态条件与安全隐患，忽略无关代码风格细节
+- 每条问题请注明精确行号，并给出可直接替换的精简修复方案
+- 输出格式：**严重程度** -> **根因分析** -> **建议修改**`,
+    contentEn: `Role: Principal Staff Software Engineer
 Goal: Review <diff> for correctness, edge cases, and maintainability.
 
 Constraints:
@@ -944,7 +964,7 @@ function tokenizeCodeLines(
 function tokenizePromptLines(text: string, palette: TokenPalette): StyledSpan[][] {
   const lines = text.replace(/\r\n/g, '\n').split('\n');
   const inlineRegex = /(\{\{[^}]+\}\}|\[[^\]\n]{1,32}\]|<[a-zA-Z0-9_-]{1,24}>|\*\*[^*\n]+\*\*|`[^`\n]+`)/g;
-  const rolePrefixRegex = /^(\s*(?:System|User|Assistant|Role|Goal|Task|Context|Constraints|Output|Format|角色|任务|目标|背景|约束|输入主题|目标读者|输出要求|要求|示例)\s*[:：])(.*)$/i;
+  const rolePrefixRegex = /^(\s*(?:System|User|Assistant|Role|Goal|Task|Context|Constraints|Output|Output Requirements|Format|Input Topic|Audience|角色|任务|目标|背景|约束|输入主题|目标读者|输出要求|要求|示例)\s*[:：])(.*)$/i;
 
   return lines.map((line) => {
     if (!line) return [];

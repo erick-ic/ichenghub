@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useDebounce } from 'use-debounce';
+import { useLocale } from 'next-intl';
 import { useRouter } from '@/navigation';
 import CodeCardConfigPanel from './CodeCardConfigPanel';
 import CodeCardPreviewPanel from './CodeCardPreviewPanel';
@@ -35,6 +36,8 @@ interface CodeCardGeneratorProps {
 
 export default function CodeCardGenerator({ toolId = null }: CodeCardGeneratorProps) {
   const router = useRouter();
+  const locale = useLocale();
+  const isEn = locale === 'en';
   const [content, setContent] = useState<string>(INITIAL_CODECARD_CONTENT);
   const [options, setOptions] = useState<CodeCardOptions>(DEFAULT_CODECARD_OPTIONS);
   const [dimensions, setDimensions] = useState<CodeCardDimensions | null>(null);
@@ -113,40 +116,56 @@ export default function CodeCardGenerator({ toolId = null }: CodeCardGeneratorPr
     setCopyError(false);
   }, []);
 
-  const handleModeChange = useCallback((mode: CardMode) => {
-    setOptions((prev) => {
-      if (prev.mode === mode) return prev;
+  const handleModeChange = useCallback(
+    (mode: CardMode) => {
       const defaultTpl = CARD_TEMPLATES.find((item) => item.mode === mode);
-      return {
-        ...prev,
-        mode,
-        title: defaultTpl?.title ?? prev.title,
-        promptTag: defaultTpl?.promptTag ?? prev.promptTag,
-        language: defaultTpl?.language ?? prev.language,
-        showLineNumbers: mode === 'code',
-        highlightLines: defaultTpl?.highlightLines ?? '',
-      };
-    });
-    const defaultTpl = CARD_TEMPLATES.find((item) => item.mode === mode);
-    if (defaultTpl) {
-      setContent(defaultTpl.content);
-    }
-    setCopyError(false);
-  }, []);
+      const nextTitle = defaultTpl
+        ? isEn && defaultTpl.titleEn
+          ? defaultTpl.titleEn
+          : defaultTpl.title
+        : undefined;
+      const nextContent = defaultTpl
+        ? isEn && defaultTpl.contentEn
+          ? defaultTpl.contentEn
+          : defaultTpl.content
+        : undefined;
 
-  const handleApplyTemplate = useCallback((template: CardTemplate) => {
-    setContent(template.content);
-    setOptions((prev) => ({
-      ...prev,
-      mode: template.mode,
-      language: template.language,
-      promptTag: template.promptTag,
-      title: template.title,
-      showLineNumbers: template.mode === 'code',
-      highlightLines: template.highlightLines ?? '',
-    }));
-    setCopyError(false);
-  }, []);
+      setOptions((prev) => {
+        if (prev.mode === mode) return prev;
+        return {
+          ...prev,
+          mode,
+          title: nextTitle ?? prev.title,
+          promptTag: defaultTpl?.promptTag ?? prev.promptTag,
+          language: defaultTpl?.language ?? prev.language,
+          showLineNumbers: mode === 'code',
+          highlightLines: defaultTpl?.highlightLines ?? '',
+        };
+      });
+      if (nextContent !== undefined) {
+        setContent(nextContent);
+      }
+      setCopyError(false);
+    },
+    [isEn]
+  );
+
+  const handleApplyTemplate = useCallback(
+    (template: CardTemplate) => {
+      setContent(isEn && template.contentEn ? template.contentEn : template.content);
+      setOptions((prev) => ({
+        ...prev,
+        mode: template.mode,
+        language: template.language,
+        promptTag: template.promptTag,
+        title: isEn && template.titleEn ? template.titleEn : template.title,
+        showLineNumbers: template.mode === 'code',
+        highlightLines: template.highlightLines ?? '',
+      }));
+      setCopyError(false);
+    },
+    [isEn]
+  );
 
   const handleReset = useCallback(() => {
     setOptions((prev) => ({
