@@ -4,7 +4,7 @@ import { useState, useRef } from 'react';
 import { Download, Copy, Check, Upload, ClipboardPaste, X, FileJson } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Indicator, Platform } from './AiQuotaTracker';
-import { getBeijingDayKey } from '@/lib/time';
+import { buildExportFilename, formatBeijingIsoString } from '@/lib/time';
 import { normalizePlatformUrl } from './platform-url';
 import { normalizePlatformColor } from './platform-colors';
 import { normalizeExpiryIndicators } from './expiry-indicators';
@@ -46,7 +46,7 @@ export default function ImportExportModal({
   // ===== 导出：构建 JSON 字符串 =====
   const exportData: ExportData = {
     version: 4,
-    exportedAt: new Date().toISOString(),
+    exportedAt: formatBeijingIsoString(),
     platforms,
     lastResetDate,
   };
@@ -58,7 +58,7 @@ export default function ImportExportModal({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `ai-quota-${lastResetDate || getBeijingDayKey(new Date())}.json`;
+    a.download = buildExportFilename('ai-quota');
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

@@ -8,10 +8,9 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Plus, Edit, Trash2, Save, Search, Check, RefreshCw, GripVertical, ArrowLeft, ArrowRight, Download } from 'lucide-react';
+import { Plus, Edit, Trash2, Save, Search, RefreshCw, GripVertical, ArrowLeft, ArrowRight, FileOutput } from 'lucide-react';
 import { createBlog, updateBlog, deleteBlog, getBlogs, updateBlogsSortOrder } from '@/app/actions/blogActions';
 import BlogContent from '@/components/blog/BlogContent';
 import CodeCopyHandler from '@/components/blog/CodeCopyHandler';
@@ -116,7 +115,7 @@ const BlogPostCard = memo(({ blog, index, canDrag, isDragOver, onDragStart, onDr
               onClick={onExport}
               className="h-9 justify-center gap-1.5 text-xs sm:h-8"
             >
-              <Download className="h-3.5 w-3.5" />
+              <FileOutput className="h-3.5 w-3.5" />
               导出
             </Button>
             <Button

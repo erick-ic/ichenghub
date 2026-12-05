@@ -41,6 +41,7 @@ export const ADMIN_IO_MODULES: Record<AdminIoModule, AdminIoModuleMeta> = {
           category: 'AI 对话',
           categoryEn: 'AI Chat',
           status: 1,
+          isFeatured: true,
         },
       ],
     },

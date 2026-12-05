@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
   AlertTriangle,
-  Download,
+  FileOutput,
   RefreshCw,
   ChevronDown,
   ChevronUp,
@@ -292,7 +292,7 @@ export function SystemStatusCard({
               className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-40"
               title="导出 JSON"
             >
-              <Download className="h-4 w-4" />
+              <FileOutput className="h-4 w-4" />
             </button>
             {confirmClear ? (
               <div className="flex items-center gap-1.5 rounded-lg bg-red-50 px-2.5 py-1 text-xs">

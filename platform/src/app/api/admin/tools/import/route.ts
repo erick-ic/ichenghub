@@ -18,7 +18,12 @@ interface RawToolItem {
   category?: unknown
   categoryEn?: unknown
   status?: unknown
+  isFeatured?: unknown
   sortOrder?: unknown
+}
+
+function asFeaturedBoolean(value: unknown): boolean {
+  return value === true || value === 1 || value === 'true' || value === '1'
 }
 
 function asOptionalSortOrder(value: unknown): number | null {
@@ -141,6 +146,7 @@ export async function POST(request: NextRequest) {
         category,
         categoryEn: asOptional(item.categoryEn),
         status: item.status === 0 || item.status === '0' ? 0 : 1,
+        isFeatured: asFeaturedBoolean(item.isFeatured),
       }
 
       if (matched) {
@@ -177,6 +183,8 @@ export async function POST(request: NextRequest) {
     revalidatePath('/ibackend')
     revalidatePath('/ibackend/tools')
     revalidatePath('/')
+    revalidatePath('/zh')
+    revalidatePath('/en')
     revalidatePath('/zh/tools')
     revalidatePath('/en/tools')
 

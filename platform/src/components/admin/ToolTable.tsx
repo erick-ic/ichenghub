@@ -22,14 +22,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Plus, Search, Pencil, Trash2, ChevronUp, ChevronDown, ArrowUpToLine } from "lucide-react"
+import { Plus, Search, Pencil, Trash2, ChevronUp, ChevronDown, ArrowUpToLine, Star } from "lucide-react"
 import { ToolForm } from "./ToolForm"
 import { AdminSelect } from "./AdminSelect"
 import { AdminDeleteDialog } from "./AdminDeleteDialog"
 import { AdminToast } from "./AdminToast"
 import { AdminJsonIoActions } from "./AdminJsonIoActions"
 import { formatBeijingDateTime } from "@/lib/time"
-import { createTool, updateTool, deleteTool, toggleToolStatus, moveToolUp, moveToolDown, moveToolToTop } from "@/app/actions/toolActions"
+import { createTool, updateTool, deleteTool, toggleToolStatus, toggleToolFeatured, moveToolUp, moveToolDown, moveToolToTop } from "@/app/actions/toolActions"
 
 interface Tool {
   id: string
@@ -42,6 +42,7 @@ interface Tool {
   category: string
   categoryEn: string | null
   status: number
+  isFeatured: boolean
   sortOrder: number
   createdAt: Date
 }
@@ -61,6 +62,7 @@ export function ToolTable({ tools }: ToolTableProps) {
   const [deletingTool, setDeletingTool] = useState<Tool | null>(null)
   const [prefillCreate, setPrefillCreate] = useState<{ name?: string; url?: string; desc?: string } | undefined>(undefined)
   const [statusFilter, setStatusFilter] = useState<'ALL' | '1' | '0'>('ALL')
+  const [featuredFilter, setFeaturedFilter] = useState<'ALL' | '1' | '0'>('ALL')
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL')
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
   const [loadingId, setLoadingId] = useState<string | null>(null)
@@ -97,10 +99,12 @@ export function ToolTable({ tools }: ToolTableProps) {
     () =>
       tools.filter((tool) => {
         if (statusFilter !== 'ALL' && String(tool.status) !== statusFilter) return false
+        if (featuredFilter === '1' && !tool.isFeatured) return false
+        if (featuredFilter === '0' && tool.isFeatured) return false
         if (categoryFilter !== 'ALL' && tool.category !== categoryFilter) return false
         return true
       }),
-    [tools, statusFilter, categoryFilter]
+    [tools, statusFilter, featuredFilter, categoryFilter]
   )
 
   const handleSearch = useDebouncedCallback((term: string) => {
@@ -178,6 +182,28 @@ export function ToolTable({ tools }: ToolTableProps) {
       showToastMessage(tool.status === 1 ? '工具已关闭' : '工具已开启')
     } catch (error) {
       showToastMessage(error instanceof Error ? error.message : '状态切换失败', 'error')
+    } finally {
+      setLoadingId(null)
+    }
+  }
+
+  const handleToggleFeatured = async (tool: Tool) => {
+    if (loadingId) return
+    setLoadingId(tool.id)
+    try {
+      await toggleToolFeatured(tool.id)
+      router.refresh()
+      if (tool.isFeatured) {
+        showToastMessage('已取消首页精选')
+      } else {
+        showToastMessage(
+          tool.status === 1
+            ? '已设为首页精选'
+            : '已设为精选（开启状态后将在首页展示）'
+        )
+      }
+    } catch (error) {
+      showToastMessage(error instanceof Error ? error.message : '精选状态切换失败', 'error')
     } finally {
       setLoadingId(null)
     }
@@ -262,6 +288,16 @@ export function ToolTable({ tools }: ToolTableProps) {
             <option value="ALL">全部状态</option>
             <option value="1">已开启</option>
             <option value="0">已关闭</option>
+          </AdminSelect>
+          <AdminSelect
+            value={featuredFilter}
+            onChange={(e) => setFeaturedFilter(e.target.value as 'ALL' | '1' | '0')}
+            aria-label="按展示位置筛选"
+            wrapperClassName="flex-1 sm:flex-none sm:w-32"
+          >
+            <option value="ALL">全部位置</option>
+            <option value="1">首页精选</option>
+            <option value="0">仅分类页</option>
           </AdminSelect>
         </div>
         <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
@@ -358,7 +394,8 @@ export function ToolTable({ tools }: ToolTableProps) {
             <col className="w-[24%]" />
             <col className="w-[104px]" />
             <col />
-            <col className="w-[68px]" />
+            <col className="w-[64px]" />
+            <col className="w-[82px]" />
             <col className="w-[148px]" />
             <col className="w-[104px]" />
             <col className="w-[80px]" />
@@ -369,6 +406,7 @@ export function ToolTable({ tools }: ToolTableProps) {
               <TableHead className="whitespace-nowrap text-xs font-semibold text-slate-500">分类</TableHead>
               <TableHead className="whitespace-nowrap text-xs font-semibold text-slate-500">描述</TableHead>
               <TableHead className="whitespace-nowrap text-xs font-semibold text-slate-500">状态</TableHead>
+              <TableHead className="whitespace-nowrap text-center text-xs font-semibold text-slate-500">首页精选</TableHead>
               <TableHead className="whitespace-nowrap text-xs font-semibold text-slate-500">创建时间</TableHead>
               <TableHead className="whitespace-nowrap text-center text-xs font-semibold text-slate-500">排序</TableHead>
               <TableHead className="whitespace-nowrap text-center text-xs font-semibold text-slate-500">操作</TableHead>
@@ -377,7 +415,7 @@ export function ToolTable({ tools }: ToolTableProps) {
           <TableBody>
             {filteredTools.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="py-10 text-center text-slate-500">
+                <TableCell colSpan={8} className="py-10 text-center text-slate-500">
                   暂无工具数据
                 </TableCell>
               </TableRow>
@@ -433,12 +471,47 @@ export function ToolTable({ tools }: ToolTableProps) {
                       className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-200 focus:outline-none ${
                         tool.status === 1 ? 'bg-green-500' : 'bg-slate-300'
                       } ${loadingId === tool.id ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      title={tool.status === 1 ? '点击关闭' : '点击开启'}
                     >
                       <span
                         className={`inline-block h-3 w-3 transform rounded-full bg-white shadow transition-transform duration-200 ${
                           tool.status === 1 ? 'translate-x-5' : 'translate-x-1'
                         }`}
                       />
+                    </button>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-center">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleFeatured(tool)}
+                      disabled={loadingId === tool.id}
+                      aria-label={tool.isFeatured ? '取消首页精选' : '设为首页精选'}
+                      aria-pressed={tool.isFeatured}
+                      title={
+                        tool.isFeatured
+                          ? tool.status === 1
+                            ? '当前为首页精选，点击取消'
+                            : '已设为精选（开启状态后将在首页展示），点击取消'
+                          : '设为首页精选'
+                      }
+                      className={`inline-flex items-center justify-center gap-1 rounded-full px-2 py-1 text-xs font-medium transition-colors ${
+                        tool.isFeatured
+                          ? tool.status === 1
+                            ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/80 hover:bg-amber-100/80'
+                            : 'bg-slate-100 text-slate-500 ring-1 ring-slate-200 hover:bg-slate-200/70'
+                          : 'text-slate-400 hover:bg-amber-50/70 hover:text-amber-600'
+                      } ${loadingId === tool.id ? 'cursor-not-allowed opacity-50' : ''}`}
+                    >
+                      <Star
+                        className={`h-3.5 w-3.5 ${
+                          tool.isFeatured
+                            ? tool.status === 1
+                              ? 'fill-amber-400 text-amber-500'
+                              : 'fill-amber-300/70 text-amber-400'
+                            : ''
+                        }`}
+                      />
+                      <span className="sm:hidden">{tool.isFeatured ? '已精选' : '设为精选'}</span>
                     </button>
                   </TableCell>
                   <TableCell className="whitespace-nowrap font-mono text-xs tabular-nums text-slate-400">

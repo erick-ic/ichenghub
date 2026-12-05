@@ -3,8 +3,8 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
-  Download,
-  Upload,
+  FileInput,
+  FileOutput,
   Loader2,
   FileJson,
   CheckCircle2,
@@ -27,6 +27,7 @@ import {
   type ParsedImportPreview,
   parseAdminImportPayload,
 } from '@/lib/admin-io-config'
+import { buildExportFilename } from '@/lib/time'
 
 type ImportMode = 'skip' | 'overwrite'
 
@@ -92,7 +93,7 @@ export function AdminJsonIoActions({ module, onNotify, onImported }: AdminJsonIo
       link.href = url
       link.download =
         response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ||
-        `ichenghub-${module}.json`
+        buildExportFilename(module)
       document.body.appendChild(link)
       link.click()
       link.remove()
@@ -205,7 +206,7 @@ export function AdminJsonIoActions({ module, onNotify, onImported }: AdminJsonIo
         className="w-full sm:w-auto"
         title={`从 JSON 文件批量导入${meta.label}`}
       >
-        <Upload className="mr-2 h-4 w-4" />
+        <FileInput className="mr-2 h-4 w-4" />
         导入
       </Button>
 
@@ -217,7 +218,7 @@ export function AdminJsonIoActions({ module, onNotify, onImported }: AdminJsonIo
         className="w-full sm:w-auto"
         title={`导出全部${meta.label}为 JSON 文件，不受搜索和筛选影响`}
       >
-        {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+        {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileOutput className="mr-2 h-4 w-4" />}
         {exporting ? '正在导出…' : '导出全部'}
       </Button>
 

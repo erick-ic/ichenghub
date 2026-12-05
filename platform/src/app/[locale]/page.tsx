@@ -9,10 +9,6 @@ import { getAllBlogs, type BlogPost } from '@/data/blogs';
 import { CONVERSION_PAIRS, FORMAT_SPECS } from '@/data/image-conversions';
 import {
   ArrowRight,
-  ImageDown,
-  Crop,
-  QrCode,
-  Gauge,
   Clock,
   ChevronDown,
 } from 'lucide-react';
@@ -33,7 +29,7 @@ interface Tool {
 async function fetchTools(): Promise<Tool[]> {
   try {
     return await prisma.toolCard.findMany({
-      where: { status: 1 },
+      where: { status: 1, isFeatured: true },
       orderBy: [
         { sortOrder: 'asc' },
         { createdAt: 'desc' },
@@ -62,68 +58,6 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     displayName: isEnglish && tool.nameEn ? tool.nameEn : tool.name,
     displayDesc: isEnglish && tool.descEn ? tool.descEn : tool.desc,
   }));
-
-  const featuredBrowserTools = isEnglish
-    ? [
-        {
-          name: 'Image Compressor',
-          href: '/imgcompress',
-          icon: ImageDown,
-          tag: 'Browser-Local',
-          summary: 'Compress JPG, PNG, WebP & HEIC locally without uploads.',
-        },
-        {
-          name: 'Shape Cropper',
-          href: '/imgcrop',
-          icon: Crop,
-          tag: 'Canvas 2D',
-          summary: 'Crop circles, stars, or custom polygons with transparent export.',
-        },
-        {
-          name: 'QR Code Generator',
-          href: '/qrcode',
-          icon: QrCode,
-          tag: 'Static SVG / PNG',
-          summary: 'Generate permanent offline QR codes with zero redirect tracking.',
-        },
-        {
-          name: 'AI Quota Tracker',
-          href: '/aiquota',
-          icon: Gauge,
-          tag: 'LocalStorage',
-          summary: 'Track multi-platform AI limits and daily check-ins privately.',
-        },
-      ]
-    : [
-        {
-          name: '本地图片压缩',
-          href: '/imgcompress',
-          icon: ImageDown,
-          tag: '本地零上传',
-          summary: '浏览器本地压缩 JPG、PNG、WebP 与 HEIC，实时对比画质。',
-        },
-        {
-          name: '形状裁剪器',
-          href: '/imgcrop',
-          icon: Crop,
-          tag: '透明导出',
-          summary: '8 种几何形状与自定义多边形裁剪，支持透明 PNG / WebP。',
-        },
-        {
-          name: '二维码生成器',
-          href: '/qrcode',
-          icon: QrCode,
-          tag: '静态 SVG / PNG',
-          summary: '离线生成永不过期的静态二维码，无短链劫持与追踪。',
-        },
-        {
-          name: 'AI 额度追踪',
-          href: '/aiquota',
-          icon: Gauge,
-          tag: '本地存储',
-          summary: '手动记录多平台 AI 配额与每日签到，支持 JSON 备份。',
-        },
-      ];
 
   const homeFaqs = isEnglish
     ? [
@@ -234,46 +168,16 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           </div>
         </section>
 
-        {/* Featured Tools Grid (uses DB ToolCards; falls back to core browser utilities if DB is empty) */}
-        <section className="container mx-auto px-4 pt-2 pb-10 md:pb-12">
-          {displayTools.length > 0 ? (
+        {/* Featured Tools Grid */}
+        {displayTools.length > 0 && (
+          <section className="container mx-auto px-4 pt-2 pb-10 md:pb-12">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {displayTools.map((tool, index) => (
                 <ToolCard key={tool.id} tool={tool} priority={index < 3} />
               ))}
             </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {featuredBrowserTools.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="group flex flex-col justify-between rounded-2xl apple-glass-card p-5"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-3.5">
-                        <div className="w-9 h-9 rounded-xl bg-red-50 text-[#e52129] flex items-center justify-center">
-                          <Icon className="w-4 h-4" />
-                        </div>
-                        <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600">
-                          {item.tag}
-                        </span>
-                      </div>
-                      <h2 className="text-base font-bold text-zinc-900 group-hover:text-[#e52129] transition-colors mb-1.5">
-                        {item.name}
-                      </h2>
-                      <p className="text-xs text-zinc-500 leading-relaxed line-clamp-2">
-                        {item.summary}
-                      </p>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-        </section>
+          </section>
+        )}
 
         {/* Image Format Conversion Matrix (pSEO Entry Strip) */}
         <section className="container mx-auto px-4 pb-10 md:pb-12">

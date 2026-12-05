@@ -10,6 +10,8 @@ function revalidateToolPaths() {
   revalidatePath('/')
   revalidatePath('/zh')
   revalidatePath('/en')
+  revalidatePath('/zh/tools')
+  revalidatePath('/en/tools')
 }
 
 export async function createTool(_prevState: any, formData: FormData) {
@@ -107,6 +109,22 @@ export async function toggleToolStatus(id: string) {
     await prisma.toolCard.update({
       where: { id },
       data: { status: newStatus },
+    })
+    revalidateToolPaths()
+  }
+}
+
+export async function toggleToolFeatured(id: string) {
+  await requireAdmin()
+  const tool = await prisma.toolCard.findUnique({
+    where: { id },
+    select: { isFeatured: true },
+  })
+
+  if (tool) {
+    await prisma.toolCard.update({
+      where: { id },
+      data: { isFeatured: !tool.isFeatured },
     })
     revalidateToolPaths()
   }

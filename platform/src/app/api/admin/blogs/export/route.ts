@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from '@/lib/admin-session'
+import { buildExportFilename, formatBeijingIsoString } from '@/lib/time'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +15,9 @@ export async function GET(request: NextRequest) {
     const blogs = await prisma.blog.findMany({
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }, { id: 'asc' }],
     })
-    const generatedAt = new Date().toISOString()
+    const now = new Date()
+    const generatedAt = formatBeijingIsoString(now)
+    const filename = buildExportFilename('blogs', now)
     const body = JSON.stringify(
       {
         formatVersion: 1,
@@ -31,7 +34,7 @@ export async function GET(request: NextRequest) {
       headers: {
         ...headers,
         'Content-Type': 'application/json; charset=utf-8',
-        'Content-Disposition': `attachment; filename="ichenghub-blogs-${generatedAt.replace(/[:.]/g, '-')}.json"`,
+        'Content-Disposition': `attachment; filename="${filename}"`,
       },
     })
   } catch (error) {

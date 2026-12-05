@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from '@/lib/admin-session';
+import { buildExportFilename, formatBeijingIsoString } from '@/lib/time';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,9 +16,12 @@ export async function GET(request: NextRequest) {
     const prompts = await prisma.prompt.findMany({
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }, { id: 'asc' }],
     });
-    const generatedAt = new Date().toISOString();
+    const now = new Date();
+    const generatedAt = formatBeijingIsoString(now);
+    const filename = buildExportFilename('prompts', now);
     const body = JSON.stringify({
       formatVersion: 1,
+      module: 'prompts',
       generatedAt,
       count: prompts.length,
       prompts,
@@ -27,7 +31,7 @@ export async function GET(request: NextRequest) {
       headers: {
         ...headers,
         'Content-Type': 'application/json; charset=utf-8',
-        'Content-Disposition': `attachment; filename="ichenghub-prompts-${generatedAt.replace(/[:.]/g, '-')}.json"`,
+        'Content-Disposition': `attachment; filename="${filename}"`,
       },
     });
   } catch (error) {

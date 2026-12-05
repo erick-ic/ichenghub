@@ -176,6 +176,8 @@ export async function POST(request: NextRequest) {
     revalidatePath('/ibackend')
     revalidatePath('/ibackend/blogs')
     revalidatePath('/')
+    revalidatePath('/zh')
+    revalidatePath('/en')
     revalidatePath('/zh/blog')
     revalidatePath('/en/blog')
 

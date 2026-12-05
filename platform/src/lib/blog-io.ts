@@ -1,3 +1,5 @@
+import { buildExportFilename, formatBeijingIsoString } from '@/lib/time';
+
 interface BlogExportPayload {
   version: string;
   platform: string;
@@ -29,10 +31,11 @@ interface BlogPost {
 }
 
 export function exportBlogAsJson(article: BlogPost) {
+  const now = new Date();
   const payload: BlogExportPayload = {
     version: '1.0',
     platform: 'iChengHub',
-    exportedAt: new Date().toISOString(),
+    exportedAt: formatBeijingIsoString(now),
     data: {
       titleZh: article.titleZh || '',
       titleEn: article.titleEn || '',
@@ -50,7 +53,7 @@ export function exportBlogAsJson(article: BlogPost) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `ichenghub-blog-${article.id || 'draft'}-${Date.now()}.json`;
+  a.download = buildExportFilename(`blog-${article.id || 'draft'}`, now);
   a.click();
   URL.revokeObjectURL(url);
 }

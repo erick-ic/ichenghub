@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "ToolCard" ADD COLUMN IF NOT EXISTS "isFeatured" BOOLEAN NOT NULL DEFAULT false;

@@ -22,6 +22,25 @@ export function formatBeijingDateTime(value: Date | string): string {
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
 }
 
+/** 返回适合作为导出文件名的北京时间时间戳，格式 YYYY-MM-DD_HH-mm-ss */
+export function formatBeijingFilenameTimestamp(value: Date | string = new Date()): string {
+  const d = toBeijing(new Date(value));
+  const pad = (n: number) => n.toString().padStart(2, '0');
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}_${pad(d.getUTCHours())}-${pad(d.getUTCMinutes())}-${pad(d.getUTCSeconds())}`;
+}
+
+/** 返回带 +08:00 时区偏移的北京时间 ISO-8601 字符串，格式 YYYY-MM-DDTHH:mm:ss+08:00 */
+export function formatBeijingIsoString(value: Date | string = new Date()): string {
+  const d = toBeijing(new Date(value));
+  const pad = (n: number) => n.toString().padStart(2, '0');
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}+08:00`;
+}
+
+/** 统一生成全局 JSON 导出文件名：ichenghub-<scope>-YYYY-MM-DD_HH-mm-ss.json（北京时间） */
+export function buildExportFilename(scope: string, value: Date | string = new Date()): string {
+  return `ichenghub-${scope}-${formatBeijingFilenameTimestamp(value)}.json`;
+}
+
 /** 返回北京时间的小时（0-23） */
 export function getBeijingHour(d: Date): number {
   return toBeijing(d).getUTCHours();
