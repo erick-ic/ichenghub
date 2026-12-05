@@ -110,6 +110,13 @@ function getActionIcon(actionType: string) {
     case 'CODECARD_TO_COMPRESS':
     case 'MAKE_CARD':
       return <FileImage className="w-3 h-3 text-emerald-500" />
+    // Video to GIF actions
+    case 'VIDEOGIF_GENERATE_SUCCESS':
+    case 'VIDEOGIF_COMPRESS_SMALLER':
+    case 'VIDEOGIF_TO_CONVERT':
+      return <FileImage className="w-3 h-3 text-emerald-500" />
+    case 'VIDEOGIF_DOWNLOAD_GIF':
+      return <Download className="w-3 h-3 text-amber-500" />
     // Image compressor actions
     case 'IMAGE_COMPRESS_SUCCESS':
       return <FileImage className="w-3 h-3 text-emerald-500" />

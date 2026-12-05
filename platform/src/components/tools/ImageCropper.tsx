@@ -27,6 +27,7 @@ import {
 import { useTranslations } from 'next-intl';
 import { trackResourceAction } from '@/app/actions/statsActions';
 import RangeSlider from '@/components/ui/RangeSlider';
+import { consumeHandoffFile } from '@/lib/tool-file-handoff';
 
 // Analytics 路径标签（仅含页面路径，不含任何用户图片数据）
 const ANALYTICS_PATH = '/imgcrop';
@@ -880,6 +881,29 @@ export default function ImageCropper({ toolId = null }: ImageCropperProps) {
 
   const handleFileSelectRef = useRef(handleFileSelect);
   handleFileSelectRef.current = handleFileSelect;
+
+  // Receive one-time handed-off image from other tools via local IndexedDB (?handoff=...)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const handoffId = params.get('handoff');
+    if (!handoffId) return;
+
+    params.delete('handoff');
+    const cleanSearch = params.toString();
+    const cleanUrl = `${window.location.pathname}${cleanSearch ? `?${cleanSearch}` : ''}${window.location.hash}`;
+    window.history.replaceState({}, '', cleanUrl);
+
+    void consumeHandoffFile(handoffId)
+      .then((file) => {
+        if (file) {
+          void handleFileSelectRef.current(file);
+        }
+      })
+      .catch(() => {
+        // Ignore if handoff expired or already consumed
+      });
+  }, []);
 
   // 全局粘贴：Ctrl+V / Cmd+V 截图直接进入工作台
   useEffect(() => {

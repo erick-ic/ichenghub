@@ -16,6 +16,9 @@ export const TOOL_OVERVIEW_ACTIONS = [
   'CODECARD_DOWNLOAD_WEBP',
   'CODECARD_DOWNLOAD_SVG',
   'CODECARD_COPY_PNG',
+  'VIDEOGIF_GENERATE_SUCCESS',
+  'VIDEOGIF_DOWNLOAD_GIF',
+  'VIDEOGIF_COMPRESS_SMALLER',
   'IMAGE_COMPRESS_SUCCESS',
 ] as const;
 
@@ -134,6 +137,7 @@ const STATIC_TOOL_NAME_MAP: Record<string, string> = {
   '/qrcode': '极简二维码生成器',
   '/barcode': '本地条形码生成器',
   '/codecard': '代码与提示词卡片生成器',
+  '/videogif': '本地视频转 GIF 工具',
   '/imgcompress': '图片压缩器',
   '/imgcrop': '图片裁剪工坊',
   '/imgsplit': '本地图片分割器',
@@ -146,6 +150,7 @@ const STATIC_TOOL_CANONICAL_URL: Record<string, string> = {
   极简二维码生成器: '/qrcode',
   本地条形码生成器: '/barcode',
   代码与提示词卡片生成器: '/codecard',
+  '本地视频转 GIF 工具': '/videogif',
   图片压缩器: '/imgcompress',
   图片裁剪工坊: '/imgcrop',
   本地图片分割器: '/imgsplit',

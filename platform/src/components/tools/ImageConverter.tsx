@@ -50,7 +50,7 @@ import {
 } from '@/lib/image-converter';
 import { createZipBlob } from '@/lib/zip-builder';
 import { extractIccFromHeic, injectIccIntoJpeg } from '@/lib/heic-icc';
-import { saveHandoffFile } from '@/lib/tool-file-handoff';
+import { consumeHandoffFile, saveHandoffFile } from '@/lib/tool-file-handoff';
 
 const SOURCE_OPTIONS: SourceFormatId[] = ['heic', 'webp', 'svg', 'png', 'jpg', 'avif', 'bmp', 'gif'];
 const TARGET_OPTIONS: TargetFormatId[] = ['jpg', 'png', 'webp', 'svg', 'ico', 'avif', 'bmp'];
@@ -577,6 +577,32 @@ export default function ImageConverter({
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
   }, [enqueueFiles]);
+
+  const enqueueFilesRef = useRef(enqueueFiles);
+  enqueueFilesRef.current = enqueueFiles;
+
+  // Receive one-time handed-off image from other tools via local IndexedDB (?handoff=...)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const handoffId = params.get('handoff');
+    if (!handoffId) return;
+
+    params.delete('handoff');
+    const cleanSearch = params.toString();
+    const cleanUrl = `${window.location.pathname}${cleanSearch ? `?${cleanSearch}` : ''}${window.location.hash}`;
+    window.history.replaceState({}, '', cleanUrl);
+
+    void consumeHandoffFile(handoffId)
+      .then((file) => {
+        if (file) {
+          enqueueFilesRef.current([file]);
+        }
+      })
+      .catch(() => {
+        // Ignore if handoff expired or already consumed
+      });
+  }, []);
 
   const handleFormatSelectionChange = (nextFrom: SourceFormatId | 'any', nextTo: TargetFormatId) => {
     const resolvedTo: TargetFormatId =

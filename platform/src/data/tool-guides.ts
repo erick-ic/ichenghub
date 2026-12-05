@@ -33,7 +33,7 @@ export interface RelatedGuideLink {
 }
 
 export interface ToolGuideContent {
-  slug: 'imgcompress' | 'imgcrop' | 'imgsplit' | 'qrcode' | 'barcode' | 'codecard' | 'aiquota';
+  slug: 'imgcompress' | 'imgcrop' | 'imgsplit' | 'qrcode' | 'barcode' | 'codecard' | 'videogif' | 'aiquota';
   path: string;
   name: string;
   applicationCategory: string;
@@ -559,6 +559,131 @@ const TOOL_GUIDES: Record<'zh' | 'en', Record<ToolGuideContent['slug'], ToolGuid
         {
           title: '浏览器本地文件处理是如何工作的？',
           desc: '理解为什么离线本地工具更能保护你的日常数据隐私。',
+          href: '/guides/browser-based-file-processing',
+        },
+      ],
+    },
+    videogif: {
+      slug: 'videogif',
+      path: '/videogif',
+      name: '本地视频转 GIF 工具',
+      applicationCategory: 'MultimediaApplication',
+      overviewTitle: '浏览器本地快速把短视频转为高清 GIF',
+      overview:
+        '无需上传视频到云端，直接在浏览器本地将 MP4 / WebM / MOV 片段裁剪并导出为轻量动图，适用于产品演示、技术文档与聊天表情包。',
+      features: [
+        {
+          title: '可视化拖动时间轴裁剪',
+          desc: '自动生成视频缩略图条，直接拖动起止把手或整体平移选区即可精准截取片段，并在选定区间内循环预览。',
+        },
+        {
+          title: '流畅本地处理不卡顿',
+          desc: '逐帧在后台线程完成转换并即时释放内存，转换过程中页面依然保持顺滑，随时可取消操作。',
+        },
+        {
+          title: '6 套场景预设与灵活控制',
+          desc: '内置微信表情、聊天动图、社媒分享、博客演示、高清展示与代码录屏 6 套通用预设，并可展开调节倍速、倒放、往返循环、调色板色数与平滑抖动。',
+        },
+        {
+          title: '实时体积预估与防溢出护栏',
+          desc: '实时计算输出分辨率、总帧数与预估文件大小，并在超出安全阈值前给出提示，兼顾画质与跨设备流畅度。',
+        },
+      ],
+      howToTitle: '如何使用本地视频转 GIF 工具',
+      steps: [
+        {
+          title: '导入本地视频',
+          desc: '拖拽或点击选择浏览器可播放的 MP4、WebM 或 MOV 视频（最大支持 200 MB 本地文件）。',
+        },
+        {
+          title: '拖动时间轴截取片段',
+          desc: '直接拖动胶片条两侧红色把手或整体平移选区即可精准定位起止帧，上方画面会实时显示对应帧号（单次上限 30 秒）。',
+        },
+        {
+          title: '选择预设或微调参数',
+          desc: '一键应用 6 套场景预设，或调节输出宽度与帧率；需要倍速、倒放、往返循环、调色板色数或平滑抖动时可展开「更多选项」。',
+        },
+        {
+          title: '生成、放大预览与导出',
+          desc: '点击「生成 GIF 动图」后可在原位查看并点击放大预览；若觉得体积偏大可一键点击「减小体积」智能降档重编，或点击「格式转换 →」提取静图封面。',
+        },
+      ],
+      comparison: {
+        title: '常见场景参数推荐',
+        description: 'GIF 体积与分辨率平方和总帧数成正比，直接对照内置 6 套场景预设选择参数即可。',
+        headers: ['使用场景', '推荐宽度', '推荐帧率', '色数 / 抖动', '典型体积'],
+        rows: [
+          ['微信表情', '240 px', '10 fps', '128 色 · 抖动开', '300 KB – 1 MB'],
+          ['聊天动图（Discord/Slack）', '320 px', '12 fps', '128 色 · 抖动开', '500 KB – 1.8 MB'],
+          ['社媒分享（小红书/微博/X）', '480 px', '12 fps', '256 色 · 抖动开', '1 MB – 3 MB'],
+          ['博客 / README 演示', '640 px', '12 fps', '256 色 · 抖动开', '1.5 MB – 4.5 MB'],
+          ['高清细节展示', '800 px', '15 fps', '256 色 · 抖动开', '3 MB – 8 MB'],
+          ['代码 / 终端录屏', '640 px', '8 fps', '64 色 · 抖动关', '400 KB – 1.5 MB'],
+        ],
+      },
+      howItWorksTitle: '技术实现原理',
+      howItWorksParagraphs: [
+        '视频文件通过浏览器的 Blob URL 挂载到离屏 HTMLVideoElement 进行原生硬件/软件解码，按目标帧率和倍速依次定位时间点并绘制到缩放后的 Canvas 上。',
+        '每提取一帧 RGBA 像素缓冲后，立即通过 postMessage 的 Transferable 机制零拷贝移交给独立 Web Worker，在后台线程中执行可选的 4×4 Bayer 有序抖动、RGB565 调色板量化与 LZW 压缩，再流式写入 GIF89a 字节流，确保页面交互不卡顿且内存占用平稳。',
+      ],
+      privacyTitle: '隐私与安全说明',
+      privacyPoints: [
+        '视频解码、抽帧、调色板量化与 GIF 封装全部在你的本地浏览器完成，零服务器上传。',
+        '页面关闭或更换视频时会自动释放临时 Object URL 与 Worker 线程，不留存任何视频内容。',
+      ],
+      useCases: [
+        '为技术博客、GitHub README 和产品更新日志制作轻量功能演示动图。',
+        '截取手机录屏或短视频片段制作微信、Discord、Slack 聊天表情包。',
+        '制作倒放或往返（Boomerang）循环趣味动图。',
+      ],
+      limitations: [
+        '依赖浏览器原生视频解码能力，不支持 MKV、AVI、FLV 或当前浏览器未授权的 HEVC/H.265 编码视频（建议转为 H.264 MP4）。',
+        '为防止浏览器尤其是移动端内存溢出，单次导出限制最长 30 秒、最多 360 帧、最大输出宽度 960 px。',
+        'GIF 格式本身不支持音频，且单帧最多 256 色；复杂渐变画面建议开启平滑抖动。',
+      ],
+      faqs: [
+        {
+          question: '为什么有些 MOV 或 MP4 视频提示浏览器无法解码？',
+          answer:
+            '部分设备录制的视频采用 HEVC (H.265) 或冷门编码，不同浏览器对编码器的原生支持有差异。Chrome/Edge/Firefox 对 H.264 (AVC) MP4 与 WebM 支持最稳定；Safari 对苹果设备拍摄的 MOV 支持更好。',
+        },
+        {
+          question: '如何让生成的 GIF 体积更小？',
+          answer:
+            '最有效的方法是按优先级依次调整：1）缩短截取时长；2）降低输出宽度（宽度减半，像素数减少 75%）；3）将帧率降到 8–10 fps；4）对录屏类画面降低色数至 64/128 色并关闭平滑抖动。',
+        },
+        {
+          question: '为什么单次导出限制在 30 秒和 360 帧以内？',
+          answer:
+            'GIF 属于无帧间预测压缩的逐帧图像格式，超过 30 秒或数百帧不仅在本地编码耗时较长，最终文件也容易超过几十 MB，不利于网页加载与社交分享。',
+        },
+      ],
+      relatedTools: [
+        {
+          name: '图片格式转换矩阵',
+          desc: '将导出的 GIF 首帧转换为 PNG、JPG 或 WebP 静图封面。',
+          href: '/convert',
+        },
+        {
+          name: '图片裁剪工坊',
+          desc: '对静态图片进行预设形状与多边形透明背景裁剪。',
+          href: '/imgcrop',
+        },
+        {
+          name: '本地图片压缩器',
+          desc: '在浏览器本地无上传压缩 JPG、PNG、WebP 图片体积。',
+          href: '/imgcompress',
+        },
+      ],
+      relatedGuides: [
+        {
+          title: '本地视频转 GIF 实战指南：帧率、分辨率与体积控制技巧',
+          desc: '系统拆解 6 大场景预设选型、卡帧技巧与无损减体积方法。',
+          href: '/guides/video-to-gif-optimization-guide',
+        },
+        {
+          title: '浏览器本地文件处理是如何工作的？',
+          desc: '了解为什么纯前端解码与 Web Worker 编码既快又保护隐私。',
           href: '/guides/browser-based-file-processing',
         },
       ],
@@ -1437,6 +1562,131 @@ const TOOL_GUIDES: Record<'zh' | 'en', Record<ToolGuideContent['slug'], ToolGuid
         {
           title: 'How Browser-Based File Processing Works',
           desc: 'Why client-side utilities reduce privacy exposure for everyday digital tasks.',
+          href: '/guides/browser-based-file-processing',
+        },
+      ],
+    },
+    videogif: {
+      slug: 'videogif',
+      path: '/videogif',
+      name: 'Local Video to GIF Converter',
+      applicationCategory: 'MultimediaApplication',
+      overviewTitle: 'Turn Short Videos into Crisp GIFs Locally in Your Browser',
+      overview:
+        'Trim and convert MP4, WebM, and MOV clips into lightweight animated GIFs directly in your browser — zero server uploads.',
+      features: [
+        {
+          title: 'Direct-Drag Filmstrip Trimmer',
+          desc: 'Drag the start and end handles or slide the whole selection across the thumbnail strip with looped preview playback.',
+        },
+        {
+          title: 'Smooth Local Processing',
+          desc: 'Processes frames smoothly in the background while keeping memory usage low, with instant cancel support.',
+        },
+        {
+          title: '6 Scene Presets & Flexible Controls',
+          desc: 'Includes WeChat, Discord/Slack, Social Post, Blog/Docs, Crisp HD, and Screencast presets, plus expandable controls for speed, reverse, boomerang, palette colors, and dithering.',
+        },
+        {
+          title: 'Live Size Estimate & Safety Guards',
+          desc: 'Estimates frame count and approximate output size in real time and enforces safe duration/frame caps to avoid mobile browser crashes.',
+        },
+      ],
+      howToTitle: 'How to Convert Video to GIF Locally',
+      steps: [
+        {
+          title: 'Load a Local Video',
+          desc: 'Drop or pick a browser-playable MP4, WebM, or MOV file (up to 200 MB).',
+        },
+        {
+          title: 'Drag to Trim on the Filmstrip',
+          desc: 'Drag the red start/end handles or pan the selection directly across the thumbnail strip while watching live frame previews (30s cap).',
+        },
+        {
+          title: 'Pick a Preset or Tune Settings',
+          desc: 'Apply one of 6 quick presets or adjust width and FPS. Expand More Options for speed, reverse, boomerang, palette colors, and dithering.',
+        },
+        {
+          title: 'Generate, Zoom Preview & Export',
+          desc: 'Click Generate GIF to preview in place or zoom fullscreen. Use Smaller for one-click lighter re-encoding, or click Convert → to extract static covers.',
+        },
+      ],
+      comparison: {
+        title: 'Recommended Presets by Use Case',
+        description: 'GIF size scales with pixel area and total frames; match one of the 6 built-in presets to your channel.',
+        headers: ['Use Case', 'Width', 'FPS', 'Colors / Dither', 'Typical Size'],
+        rows: [
+          ['WeChat Stickers', '240 px', '10 fps', '128 colors · Dither On', '300 KB – 1 MB'],
+          ['Discord / Slack', '320 px', '12 fps', '128 colors · Dither On', '500 KB – 1.8 MB'],
+          ['Social Posts', '480 px', '12 fps', '256 colors · Dither On', '1 MB – 3 MB'],
+          ['Blog / README Demos', '640 px', '12 fps', '256 colors · Dither On', '1.5 MB – 4.5 MB'],
+          ['Crisp HD Clips', '800 px', '15 fps', '256 colors · Dither On', '3 MB – 8 MB'],
+          ['Code / Terminal Screencast', '640 px', '8 fps', '64 colors · Dither Off', '400 KB – 1.5 MB'],
+        ],
+      },
+      howItWorksTitle: 'How It Works Under the Hood',
+      howItWorksParagraphs: [
+        'Your local file is attached via an in-memory Blob URL to an offscreen HTMLVideoElement so the browser decodes frames natively without uploading a single byte.',
+        'Each sampled frame is scaled on Canvas and transferred zero-copy (Transferable ArrayBuffer) to a dedicated Web Worker running optional 4x4 Bayer ordered dithering, RGB565 palette quantization, and LZW GIF89a compression.',
+      ],
+      privacyTitle: 'Privacy & Security',
+      privacyPoints: [
+        'Video decoding, frame sampling, quantization, and GIF packaging run 100% locally in your browser.',
+        'Temporary Object URLs and Worker threads are released automatically when you switch files or close the tab.',
+      ],
+      useCases: [
+        'Creating lightweight product demos for technical blogs, documentation, and GitHub READMEs.',
+        'Turning short screen recordings or clips into chat stickers for WeChat, Slack, or Discord.',
+        'Making reverse or boomerang loop animations without installing desktop software.',
+      ],
+      limitations: [
+        'Relies on native browser video decoding, so MKV, AVI, FLV, or unsupported HEVC/H.265 streams cannot be decoded (prefer H.264 MP4 or WebM).',
+        'Capped at 30 seconds, 360 frames, and 960 px width per export to keep memory stable across desktop and mobile browsers.',
+        'GIF does not store audio and supports up to 256 colors per frame.',
+      ],
+      faqs: [
+        {
+          question: 'Why does a MOV or MP4 file say the browser cannot decode it?',
+          answer:
+            'Some devices record in HEVC (H.265) or specialized codecs that not every browser decodes natively. H.264 (AVC) MP4 and WebM work most reliably across Chrome, Edge, Firefox, and Safari.',
+        },
+        {
+          question: 'How can I reduce the exported GIF file size?',
+          answer:
+            'Trim the clip shorter, reduce output width (halving width cuts pixels by 75%), lower FPS to 8–10, and for clean UI/code screencasts reduce palette colors to 64–128 with dithering turned off.',
+        },
+        {
+          question: 'Why are exports capped at 30 seconds and 360 frames?',
+          answer:
+            'GIF stores full indexed frames without modern inter-frame video compression. Longer clips quickly grow to tens of megabytes and risk exhausting mobile browser memory.',
+        },
+      ],
+      relatedTools: [
+        {
+          name: 'Image Format Converter',
+          desc: 'Extract a static PNG, JPG, or WebP cover frame from your GIF.',
+          href: '/convert',
+        },
+        {
+          name: 'Shape Cropper',
+          desc: 'Crop static images into preset shapes or custom polygons.',
+          href: '/imgcrop',
+        },
+        {
+          name: 'Local Image Compressor',
+          desc: 'Compress JPG, PNG, and WebP images locally without uploads.',
+          href: '/imgcompress',
+        },
+      ],
+      relatedGuides: [
+        {
+          title: 'Local Video to GIF Guide: Mastering FPS, Resolution & File Size',
+          desc: 'Practical presets, frame-accurate trimming, and one-click size reduction tips.',
+          href: '/guides/video-to-gif-optimization-guide',
+        },
+        {
+          title: 'How Browser-Based File Processing Works',
+          desc: 'Why client-side decoding and Web Workers protect everyday file privacy.',
           href: '/guides/browser-based-file-processing',
         },
       ],

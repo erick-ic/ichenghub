@@ -583,6 +583,12 @@ export default async function ImageConversionDetailPage({ params }: Props) {
             >
               {isEn ? 'Code & Prompt Card Generator' : '代码与提示词卡片生成器'}
             </Link>
+            <Link
+              href="/videogif"
+              className="rounded-full border border-zinc-200 bg-white/80 px-3.5 py-1.5 font-medium text-zinc-700 hover:border-[#e52129] hover:text-[#e52129] transition-colors"
+            >
+              {isEn ? 'Local Video to GIF Converter' : '本地视频转 GIF 工具'}
+            </Link>
           </div>
         </section>
         </div>

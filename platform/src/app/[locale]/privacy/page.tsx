@@ -62,10 +62,10 @@ export default async function PrivacyPolicyPage({ params }: Props) {
               <section className="space-y-3">
                 <h2 className="text-xl font-bold text-zinc-900">2. Browser-Local Tools (No File Uploads)</h2>
                 <p>
-                  Our self-developed browser utilities—including the Image Format Converter, Image Compressor, Image Shape Cropper, Image Splitter, QR Code Generator, Barcode Generator, Code & Prompt Card Generator, and AI Quota Tracker—process your inputs locally inside your browser:
+                  Our self-developed browser utilities—including the Image Format Converter, Image Compressor, Image Shape Cropper, Image Splitter, QR Code Generator, Barcode Generator, Code & Prompt Card Generator, Video to GIF Converter, and AI Quota Tracker—process your inputs locally inside your browser:
                 </p>
                 <ul className="list-disc pl-6 space-y-2">
-                  <li>Images selected for format conversion, compression, cropping, or grid splitting are processed in browser memory via Canvas, WebAssembly, and Web Workers and are never uploaded to iChengHub servers. When you hand off a converted or rendered image directly to the Image Compressor, it is temporarily passed via browser-local <code>IndexedDB</code> and deleted immediately after loading.</li>
+                  <li>Images and videos selected for format conversion, compression, cropping, grid splitting, or Video to GIF conversion are processed in browser memory via Canvas, WebAssembly, and Web Workers and are never uploaded to iChengHub servers. When you hand off a converted or generated file to another local tool, it is temporarily passed via browser-local <code>IndexedDB</code> and deleted immediately after loading.</li>
                   <li>Text, URLs, product IDs, code snippets, or AI prompts entered into the QR Code Generator, Barcode Generator, or Code & Prompt Card Generator are tokenized and rendered locally and never transmitted to our backend.</li>
                   <li>AI Quota Tracker configurations and daily check-in records are stored strictly in your browser&apos;s <code>localStorage</code> under the key <code>ichenghub_ai_quotas</code>.</li>
                 </ul>
@@ -128,10 +128,10 @@ export default async function PrivacyPolicyPage({ params }: Props) {
               <section className="space-y-3">
                 <h2 className="text-xl font-bold text-zinc-900">二、自研浏览器工具的数据处理（本地运行）</h2>
                 <p>
-                  本站提供的自研在线工具（包括图片格式转换器、图片压缩器、形状裁剪器、图片分割器、二维码生成器、条形码生成器、代码与提示词卡片生成器与 AI 额度追踪器）均优先在浏览器本地完成核心计算：
+                  本站提供的自研在线工具（包括图片格式转换器、图片压缩器、形状裁剪器、图片分割器、二维码生成器、条形码生成器、代码与提示词卡片生成器、本地视频转 GIF 工具与 AI 额度追踪器）均优先在浏览器本地完成核心计算：
                 </p>
                 <ul className="list-disc pl-6 space-y-2">
-                  <li>图片格式转换、压缩、形状裁剪与网格分割均通过浏览器 Canvas、WebAssembly 与 Web Worker 在本地内存中处理，不会将你的图片文件上传至 iChengHub 服务器；跨工具一键接力（如转换或生成代码卡片后直接压缩）仅在本地 <code>IndexedDB</code> 临时中转并在读取后立即清除。</li>
+                  <li>图片格式转换、压缩、形状裁剪、网格分割与视频转 GIF 均通过浏览器原生解码、Canvas、WebAssembly 与 Web Worker 在本地内存中处理，不会将你的图片或视频文件上传至 iChengHub 服务器；跨工具一键接力（如转换、生成卡片或生成 GIF 后传递到其他工具）仅在本地 <code>IndexedDB</code> 临时中转并在读取后立即清除。</li>
                   <li>二维码生成器、条形码生成器与代码提示词卡片生成器均在本地完成编码、语法解析与 Canvas/SVG 导出，不会向服务端发送你输入的文本、网址、商品编号、代码片段或提示词内容。</li>
                   <li>AI 额度追踪器的平台配置与签到记录仅保存在你当前浏览器的 <code>localStorage</code>（键名 <code>ichenghub_ai_quotas</code>）中，不上传云端。</li>
                 </ul>

@@ -106,6 +106,18 @@ const BUILTIN_TOOLS: BuiltInSearchEntry[] = [
     keywords: ['代码卡片', '代码截图', '提示词卡片', 'ray.so', 'carbon', 'codecard', 'code screenshot', 'prompt card', '语法高亮', 'macos'],
   },
   {
+    id: 'builtin-videogif',
+    title: '本地视频转 GIF 工具',
+    titleEn: 'Local Video to GIF Converter',
+    description: '浏览器本地将 MP4、WebM、MOV 视频片段转为高清 GIF 动图，支持时间轴裁剪、倍速、倒放与往返循环，全程零上传。',
+    descriptionEn: 'Convert MP4, WebM, and MOV clips into animated GIFs locally in your browser with trimming, speed, reverse, and boomerang modes — zero uploads.',
+    url: '/videogif',
+    category: '自研工具',
+    categoryEn: 'Built-in Tools',
+    type: 'tool',
+    keywords: ['视频转gif', 'mp4转gif', 'mov转gif', 'webm转gif', 'gif制作', '表情包', '动图', 'videogif', 'video to gif', 'gif maker', 'boomerang'],
+  },
+  {
     id: 'builtin-aiquota',
     title: 'AI 额度追踪器',
     titleEn: 'AI Quota Tracker',

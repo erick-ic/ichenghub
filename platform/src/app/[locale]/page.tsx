@@ -64,7 +64,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         {
           question: 'Do these browser tools upload my images, code, or QR/barcode content to a server?',
           answer:
-            'No. Our Image Format Converter, Image Compressor, Shape Cropper, Image Splitter, QR Code Generator, Barcode Generator, and Code & Prompt Card Generator run locally in your browser using Canvas, WebAssembly, Web Workers, and client-side encoding. Your files, code snippets, prompts, and payloads stay on your device.',
+            'No. Our Image Format Converter, Image Compressor, Shape Cropper, Image Splitter, QR Code Generator, Barcode Generator, Code & Prompt Card Generator, and Video to GIF Converter run locally in your browser using Canvas, WebAssembly, Web Workers, and client-side encoding. Your files, videos, code snippets, prompts, and payloads stay on your device.',
         },
         {
           question: 'Are the online tools free, and do I need to sign up?',
@@ -86,7 +86,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         {
           question: '使用图片处理、二维码、条形码或代码卡片工具时，我的文件或代码会上传到服务器吗？',
           answer:
-            '不会。本站自研的图片格式转换器、图片压缩器、形状裁剪器、图片分割器、二维码生成器、条形码生成器与代码提示词卡片生成器均基于浏览器本地 Canvas、WebAssembly、Web Worker 与前端编码运行，图片、代码片段与提示词仅在当前设备内存中处理，不上传云端服务器。',
+            '不会。本站自研的图片格式转换器、图片压缩器、形状裁剪器、图片分割器、二维码生成器、条形码生成器、代码提示词卡片生成器与视频转 GIF 工具均基于浏览器本地 Canvas、WebAssembly、Web Worker 与前端编码运行，图片、视频、代码片段与提示词仅在当前设备内存中处理，不上传云端服务器。',
         },
         {
           question: '这些在线工具是否免费？需要注册登录才能用吗？',

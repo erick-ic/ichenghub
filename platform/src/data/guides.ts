@@ -547,6 +547,77 @@ const GUIDES_DATA: Record<'zh' | 'en', GuideArticle[]> = {
         '所有语法分词与 Canvas/SVG 导出均在本地浏览器完成，私有代码与提示词零上传。',
       ],
     },
+    {
+      slug: 'video-to-gif-optimization-guide',
+      category: '图片与媒体',
+      title: '本地视频转 GIF 实战指南：帧率、分辨率、色数与体积控制技巧',
+      summary:
+        '围绕微信表情包、聊天动图、社媒分享、技术博客演示与代码录屏场景，详解如何平衡 GIF 清晰度与文件体积，以及浏览器本地转换的格式兼容性与实用技巧。',
+      audience: '开发者、产品经理、自媒体创作者与日常办公用户',
+      readingTime: '5 分钟阅读',
+      publishedAt: '2026-12-05',
+      updatedAt: '2026-12-05',
+      relatedToolHref: '/videogif',
+      relatedToolLabel: '打开本地视频转 GIF 工具',
+      sections: [
+        {
+          id: 'why-gif-grows-large',
+          heading: '一、为什么几秒钟的短视频转成 GIF 会变很大？',
+          paragraphs: [
+            '现代 MP4/WebM 视频采用帧间预测压缩（只记录相邻画面的变化区域），因此 10 秒 1080p 视频可能只有 3 MB；而 GIF 属于逐帧索引图像格式，每一帧都要完整存储 256 色以内的像素索引，文件体积与「宽度 × 高度 × 总帧数」近似成正比。',
+            '这意味着：把输出宽度减半，单帧像素数直接减少 75%；把帧率从 24 fps 降到 12 fps，总帧数直接减半。抓住「时长、宽度、帧率」这三个核心杠杆，就能轻松把几十 MB 的动图压到 1–3 MB 以内。',
+          ],
+        },
+        {
+          id: 'preset-selection-matrix',
+          heading: '二、6 大常见场景的参数配置建议',
+          paragraphs: [
+            '不同平台对动图体积和清晰度有不同要求，直接按场景选对起点，通常无需反复试错：',
+          ],
+          table: {
+            headers: ['发布场景', '推荐宽度', '推荐帧率', '色数与抖动策略'],
+            rows: [
+              ['微信自定义表情', '240 px', '10 fps', '128 色 + 平滑抖动开（易控制在 1 MB 以内）'],
+              ['Discord / Slack 聊天', '320 px', '12 fps', '128 色 + 平滑抖动开'],
+              ['小红书 / 微博 / X 社媒', '480 px', '12 fps', '256 色 + 平滑抖动开'],
+              ['技术博客 / GitHub README', '640 px', '12 fps', '256 色 + 平滑抖动开'],
+              ['高细节产品演示', '800 px', '15 fps', '256 色 + 平滑抖动开'],
+              ['终端 / 代码 / PPT 录屏', '640 px', '8 fps', '64 色 + 关闭抖动（文字锐利、体积小 60%）'],
+            ],
+          },
+        },
+        {
+          id: 'practical-workflow-tips',
+          heading: '三、让动图更清晰、更轻量的 4 个实操技巧',
+          paragraphs: [
+            '除了直接套用预设，在实际裁剪与导出时掌握下面几个小技巧，能让最终动图观感提升一个档次：',
+          ],
+          bullets: [
+            '直接拖动胶片轴精准卡帧：按住红色左右把手拖动时，上方画面会实时停在对应帧并显示帧号；按住中间选区可整体平移片段，先删掉头尾多余停顿，每减少 1 秒就能省下 10–15 帧体积。',
+            '用倍速压缩长操作演示：录制软件操作过程如果长达 12 秒，可以在「更多选项」中开启 1.5x 或 2x 倍速，既让演示更干脆利落，又能大幅减少总帧数。',
+            '善用「减小体积」一键降档：生成后若觉得体积偏大，直接点击结果栏的「减小体积」，工具会自动按合理比例收紧宽度、帧率与色数并从原视频重新生成，既保留完整动画又避免二次压缩画质劣化。',
+            '纯色界面关闭平滑抖动：对实拍风景/人像开启抖动能消除色带；但对纯色背景的代码编辑器、终端或网页截图，关闭抖动反而画面更干净、体积更小。',
+          ],
+        },
+        {
+          id: 'browser-codec-compatibility',
+          heading: '四、本地浏览器转换的格式兼容性说明',
+          paragraphs: [
+            '为了保护视频隐私不上传服务器，本地视频转 GIF 工具直接调用当前浏览器的原生解码能力。H.264 编码的 MP4 与 WebM 在 Chrome、Edge、Firefox、Safari 中兼容性最稳妥；部分手机录屏生成的 MOV 在 Safari 中支持最好。',
+            '如果遇到 MKV、AVI 或个别浏览器未授权的 HEVC (H.265) 编码文件提示无法播放，可先用系统自带相册/剪辑软件重新导出为标准 MP4 后再导入转换。',
+          ],
+        },
+      ],
+      limitations: [
+        '单次导出片段限制最长 30 秒、总帧数上限 360 帧、最大输出宽度 960 px，避免长视频导致手机或浏览器内存不足。',
+        'GIF 格式本身不包含音轨且单帧最多 256 色；如需导出静态封面图，生成后可直接点击「格式转换 →」一键送入格式转换器转为 PNG/WebP。',
+      ],
+      keyTakeaways: [
+        '控制 GIF 体积的优先级：先缩短片段时长，再调低输出宽度，最后调帧率与色数。',
+        '代码/终端/PPT 录屏优先用「640p · 8fps · 64色 · 关抖动」，字迹锐利且体积极小。',
+        '全程在浏览器本地处理，视频不上传云端，生成后支持本页一键「减小体积」重编。',
+      ],
+    },
   ],
   en: [
     {
@@ -1067,6 +1138,77 @@ const GUIDES_DATA: Record<'zh' | 'en', GuideArticle[]> = {
         'Match canvas ratio to your destination first (16:9, 3:4, or Auto) before tweaking padding and font size.',
         'Use focus and + / - diff line marks to make before-and-after code comparisons immediately scannable.',
         'Everything runs 100% locally in your browser—proprietary code and private prompts never leave your device.',
+      ],
+    },
+    {
+      slug: 'video-to-gif-optimization-guide',
+      category: 'Images & Media',
+      title: 'Local Video to GIF Guide: Mastering FPS, Resolution & File Size',
+      summary:
+        'Practical presets and optimization techniques for converting MP4, WebM, and MOV clips into crisp, lightweight GIFs for chat stickers, social posts, README demos, and code screencasts.',
+      audience: 'Developers, product builders, content creators, and everyday users',
+      readingTime: '5 min read',
+      publishedAt: '2026-12-05',
+      updatedAt: '2026-12-05',
+      relatedToolHref: '/videogif',
+      relatedToolLabel: 'Open Local Video to GIF Converter',
+      sections: [
+        {
+          id: 'why-gif-grows-large',
+          heading: '1. Why Short Videos Turn into Large GIFs',
+          paragraphs: [
+            'Modern MP4 and WebM videos rely on inter-frame compression—storing only what changes between frames—so a 10-second 1080p clip can fit in 3 MB. GIF, by contrast, stores full indexed 256-color frames, so file size scales roughly with width × height × total frames.',
+            'Halving the output width cuts pixel count by 75%, and dropping from 24 fps to 12 fps halves the frame count. Focusing on clip length, width, and FPS gives you the cleanest size reductions.',
+          ],
+        },
+        {
+          id: 'preset-selection-matrix',
+          heading: '2. Recommended Settings Across 6 Common Use Cases',
+          paragraphs: [
+            'Start with a preset matched to your target channel to balance crispness and load speed:',
+          ],
+          table: {
+            headers: ['Destination', 'Width', 'FPS', 'Palette & Dither'],
+            rows: [
+              ['WeChat Stickers', '240 px', '10 fps', '128 colors + Dither On (stays under 1 MB easily)'],
+              ['Discord / Slack', '320 px', '12 fps', '128 colors + Dither On'],
+              ['Social Posts (X / Feeds)', '480 px', '12 fps', '256 colors + Dither On'],
+              ['Blog / GitHub README', '640 px', '12 fps', '256 colors + Dither On'],
+              ['High-Detail UI Demo', '800 px', '15 fps', '256 colors + Dither On'],
+              ['Code / Terminal Screencast', '640 px', '8 fps', '64 colors + Dither Off (sharp text, ~60% smaller)'],
+            ],
+          },
+        },
+        {
+          id: 'practical-workflow-tips',
+          heading: '3. Four Practical Tips for Crisper, Lighter GIFs',
+          paragraphs: [
+            'Small workflow adjustments during trimming and export make a noticeable difference in both quality and weight:',
+          ],
+          bullets: [
+            'Scrub frame-accurately on the filmstrip: drag the left/right red handles to see the exact target frame and frame number live, or drag the middle selection to pan the entire window.',
+            'Use 1.5x or 2x speed for UI walkthroughs: speeding up routine clicks under More Options makes product demos snappier while cutting total frames.',
+            'Use the one-click Smaller button after generating: instead of lossy re-compression, it steps down width, FPS, and colors and re-encodes cleanly from the original video while preserving full animation.',
+            'Turn off dithering for flat UI or terminal clips: ordered dithering smooths gradients in live-action footage, whereas turning it off on flat backgrounds keeps text crisp and shrinks LZW output.',
+          ],
+        },
+        {
+          id: 'browser-codec-compatibility',
+          heading: '4. Local Browser Format Compatibility',
+          paragraphs: [
+            'Because processing stays 100% inside your browser without uploading files, format support follows your browser’s built-in video decoder. H.264 MP4 and WebM work reliably across Chrome, Edge, Firefox, and Safari, while MOV recordings work best in Safari.',
+            'If an MKV, AVI, or unsupported HEVC (H.265) file cannot be played by your browser, re-export it as a standard H.264 MP4 first.',
+          ],
+        },
+      ],
+      limitations: [
+        'Each export is capped at 30 seconds, 360 frames, and 960 px width to keep desktop and mobile browser memory stable.',
+        'GIF has no audio track and supports up to 256 colors per frame. To extract a static PNG or WebP cover image, click Convert → right from the result bar.',
+      ],
+      keyTakeaways: [
+        'Trim clip duration first, then lower width, then adjust FPS and palette colors.',
+        'For terminal or code screencasts, 640p · 8fps · 64 colors · Dither Off gives sharp text and tiny files.',
+        'All decoding and encoding run locally with zero uploads, plus one-click Smaller re-encoding in place.',
       ],
     },
   ],
