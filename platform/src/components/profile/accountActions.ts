@@ -6,7 +6,7 @@ import { Prisma } from '@prisma/client';
 import { auth, signIn } from '../../../auth';
 import prisma from '@/lib/prisma';
 
-const SUPPORTED_PROVIDERS = new Set(['github', 'gitee']);
+const SUPPORTED_PROVIDERS = new Set(['github', 'gitee', 'google']);
 
 function profilePath(locale: string, status?: string) {
   const safeLocale = locale === 'en' ? 'en' : 'zh';

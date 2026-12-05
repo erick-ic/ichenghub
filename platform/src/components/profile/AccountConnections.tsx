@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { createPortal, useFormStatus } from 'react-dom';
-import { Github, Link2, Loader2, ShieldCheck, Unlink, X } from 'lucide-react';
+import { Link2, Loader2, ShieldCheck, Unlink, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
+import { GitHubIcon, GiteeIcon, GoogleIcon } from '@/components/auth/OAuthProviderIcons';
 import { linkOAuthAccount, unlinkOAuthAccount } from './accountActions';
 
 interface Props {
@@ -14,7 +15,7 @@ interface Props {
   status?: string;
 }
 
-const supportedProviders = ['github', 'gitee'] as const;
+const supportedProviders = ['google', 'github', 'gitee'] as const;
 
 function LinkAccountButton({ label }: { label: string }) {
   const { pending } = useFormStatus();
@@ -81,10 +82,12 @@ export default function AccountConnections({ locale, providers, status }: Props)
           return (
             <div key={provider} className="flex items-center justify-between gap-3 rounded-xl border border-gray-100 px-3 py-2.5">
               <div className="flex min-w-0 items-center gap-2.5">
-                {provider === 'github' ? (
-                  <Github className="h-4 w-4 shrink-0 text-gray-800" aria-hidden="true" />
+                {provider === 'google' ? (
+                  <GoogleIcon className="h-4 w-4 shrink-0" />
+                ) : provider === 'github' ? (
+                  <GitHubIcon className="h-4 w-4 shrink-0 text-gray-800" />
                 ) : (
-                  <span className="flex h-4 w-4 shrink-0 items-center justify-center text-sm font-black text-[#c71d23]" aria-hidden="true">G</span>
+                  <GiteeIcon className="h-4 w-4 shrink-0" />
                 )}
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-gray-800">{providerName}</p>

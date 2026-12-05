@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Github } from 'lucide-react';
+import { GitHubIcon, GiteeIcon, GoogleIcon } from './OAuthProviderIcons';
 import { signInAction } from './signInAction';
 import LoginPanelClient from './LoginPanelClient';
 
@@ -17,24 +17,33 @@ interface LoginPanelProps {
 // 因此 LoginPanel 必须也是 client。signInAction 通过独立 'use server' 文件调用。
 export default function LoginPanel({ locale: _locale, redirectTo, error, mounted }: LoginPanelProps) {
   const t = useTranslations('Profile.login');
+  const tAccounts = useTranslations('Profile.accounts.providers');
 
-  // 仅启用 enabled = true 的 Provider（当前只有 GitHub）
-  const providers = [
+  // 1 + 2 布局：Google 独占首行纯净白底主入口，下方双列并排 GitHub 与 Gitee。
+  // 三个平台统一使用 20x20 实心品牌 SVG 图标，保证视觉大小完全一致。
+  const featuredProvider = {
+    id: 'google',
+    label: t('providers.google'),
+    redirectingLabel: t('redirecting.google'),
+    icon: <GoogleIcon className="h-5 w-5" />,
+    availabilityCheckUrl: '/api/auth/google-health',
+    action: signInAction.bind(null, 'google', redirectTo) as () => Promise<void>,
+  };
+
+  const secondaryProviders = [
     {
       id: 'github',
-      label: t('providers.github'),
+      label: tAccounts('github'),
       redirectingLabel: t('redirecting.github'),
-      icon: <Github className="h-5 w-5" aria-hidden="true" />,
-      variant: 'primary' as const,
+      icon: <GitHubIcon className="h-5 w-5 text-[#18181b]" />,
       availabilityCheckUrl: '/api/auth/github-health',
       action: signInAction.bind(null, 'github', redirectTo) as () => Promise<void>,
     },
     {
       id: 'gitee',
-      label: t('providers.gitee'),
+      label: tAccounts('gitee'),
       redirectingLabel: t('redirecting.gitee'),
-      icon: <span className="text-base font-black leading-none text-[#c71d23]" aria-hidden="true">G</span>,
-      variant: 'secondary' as const,
+      icon: <GiteeIcon className="h-5 w-5" />,
       availabilityCheckUrl: '/api/auth/gitee-health',
       action: signInAction.bind(null, 'gitee', redirectTo) as () => Promise<void>,
     },
@@ -59,7 +68,9 @@ export default function LoginPanel({ locale: _locale, redirectTo, error, mounted
       title={t('title')}
       subtitle={t('subtitle')}
       privacy={t('privacy')}
-      providers={providers}
+      dividerLabel={t('orDeveloper')}
+      featuredProvider={featuredProvider}
+      secondaryProviders={secondaryProviders}
       showError={showError}
       errorTitle={accountNotLinked ? t('accountNotLinked.title') : t('error.title')}
       errorMessage={accountNotLinked ? t('accountNotLinked.message') : t('error.message')}

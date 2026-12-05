@@ -6,13 +6,16 @@
       "title": "Sign in",
       "subtitle": "Continue to your personal space",
       "privacy": "We only access the basic account information required to sign you in.",
+      "orDeveloper": "Or continue with",
       "providers": {
         "github": "Continue with GitHub",
-        "gitee": "Continue with Gitee"
+        "gitee": "Continue with Gitee",
+        "google": "Continue with Google"
       },
       "redirecting": {
         "github": "Redirecting…",
-        "gitee": "Redirecting…"
+        "gitee": "Redirecting…",
+        "google": "Redirecting…"
       },
       "error": {
         "title": "Sign-in wasn't completed",
@@ -35,7 +38,8 @@
       "description": "Link multiple providers and use any of them to access the same account.",
       "providers": {
         "github": "GitHub",
-        "gitee": "Gitee"
+        "gitee": "Gitee",
+        "google": "Google"
       },
       "connected": "Linked",
       "notConnected": "Not linked",

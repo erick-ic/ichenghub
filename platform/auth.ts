@@ -3,12 +3,13 @@ import GitHub from 'next-auth/providers/github';
 import type { OAuthConfig, OAuthUserConfig } from 'next-auth/providers';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 import prisma from '@/lib/prisma';
-import { createGitHubOAuthFetch } from '@/lib/oauth-fetch';
+import { createGitHubOAuthFetch, createGoogleOAuthFetch } from '@/lib/oauth-fetch';
 import { recordApiError, recordFailed } from '@/app/actions/metricsActions';
 
-// GitHub 在国内网络下会间歇性超时；token 交换与用户资料请求统一走带重试与可选反代的 fetch，
-// 避免单次网络抖动直接变成一次登录失败。
+// GitHub / Google 在国内服务器网络下无法直连或会间歇性超时；
+// 服务端 OIDC/OAuth 请求统一走带重试与可选反代的 fetch，避免网络抖动直接导致登录失败。
 const githubFetch = createGitHubOAuthFetch({ timeoutMs: 10_000, attempts: 2 });
+const googleFetch = createGoogleOAuthFetch({ timeoutMs: 10_000, attempts: 2 });
 
 interface GiteeProfile {
   id: number;
@@ -121,6 +122,55 @@ function GitHubResilient() {
   });
 }
 
+interface GoogleProfile {
+  sub: string;
+  name?: string;
+  given_name?: string;
+  picture?: string;
+  email?: string;
+  email_verified?: boolean;
+}
+
+// 显式使用 Google OAuth 2.0 静态端点（不走 OIDC 动态发现和 JWKS 拉取），
+// 发起登录时 0 次服务端出网请求，回调仅需 token + userinfo 两次请求，
+// 与 GitHub 保持同等链路长度，大幅降低国内服务器/反代超时概率。
+function GoogleResilient(): OAuthConfig<GoogleProfile> {
+  return {
+    id: 'google',
+    name: 'Google',
+    type: 'oauth',
+    // Google 回调 URL 遵循 RFC 9207 附带 iss=https://accounts.google.com，必须显式声明 issuer 以通过校验；
+    // 因已显式配置 token 与 userinfo 端点，Auth.js 不会额外发起 .well-known 发现请求。
+    issuer: 'https://accounts.google.com',
+    clientId: process.env.AUTH_GOOGLE_ID,
+    clientSecret: process.env.AUTH_GOOGLE_SECRET,
+    [customFetch]: googleFetch,
+    authorization: {
+      url: 'https://accounts.google.com/o/oauth2/v2/auth',
+      params: {
+        scope: 'openid email profile',
+        prompt: 'select_account',
+      },
+    },
+    token: 'https://oauth2.googleapis.com/token',
+    userinfo: 'https://openidconnect.googleapis.com/v1/userinfo',
+    checks: ['pkce', 'state'],
+    profile(profile) {
+      // 仅采纳 Google 已验证的邮箱，与 Gitee/GitHub 保持一致的安全基线。
+      const email = profile.email_verified === true && isEmail(profile.email)
+        ? profile.email
+        : null;
+      return {
+        id: profile.sub,
+        name: profile.name || profile.given_name || email?.split('@')[0] || null,
+        email,
+        image: profile.picture || null,
+      };
+    },
+    style: { brandColor: '#1a73e8' },
+  };
+}
+
 function sanitizeErrorText(text: string): string {
   return text
     // 移除 URL 中的敏感查询参数（token / secret / code / key）
@@ -230,6 +280,7 @@ function getSafeAuthErrorDetail(error: Error) {
     const combined = `${message || ''} ${causeChain.map((c) => c.message || '').join(' ')}`.toLowerCase();
     if (combined.includes('github')) provider = 'github';
     else if (combined.includes('gitee')) provider = 'gitee';
+    else if (combined.includes('google')) provider = 'google';
   }
 
   return {
@@ -254,6 +305,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
   providers: [
     GitHubResilient(),
+    GoogleResilient(),
     Gitee({
       clientId: process.env.AUTH_GITEE_ID,
       clientSecret: process.env.AUTH_GITEE_SECRET,

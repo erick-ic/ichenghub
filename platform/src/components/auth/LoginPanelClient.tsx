@@ -5,19 +5,22 @@ import { ShieldCheck } from 'lucide-react';
 import OAuthProviderButton from './OAuthProviderButton';
 import LoginErrorAlert from './LoginErrorAlert';
 
+interface ProviderItem {
+  id: string;
+  label: string;
+  redirectingLabel: string;
+  icon: React.ReactNode;
+  action: () => Promise<void>;
+  availabilityCheckUrl?: string;
+}
+
 interface LoginPanelProps {
   title: string;
   subtitle: string;
   privacy: string;
-  providers: Array<{
-    id: string;
-    label: string;
-    redirectingLabel: string;
-    icon: React.ReactNode;
-    variant: 'primary' | 'secondary';
-    action: () => Promise<void>;
-    availabilityCheckUrl?: string;
-  }>;
+  dividerLabel: string;
+  featuredProvider: ProviderItem;
+  secondaryProviders: ProviderItem[];
   showError: boolean;
   errorTitle: string;
   errorMessage: string;
@@ -29,7 +32,9 @@ export default function LoginPanelClient({
   title,
   subtitle,
   privacy,
-  providers,
+  dividerLabel,
+  featuredProvider,
+  secondaryProviders,
   showError,
   errorTitle,
   errorMessage,
@@ -86,9 +91,9 @@ export default function LoginPanelClient({
         </div>
       )}
 
-      {/* GitHub 按钮 */}
+      {/* 1 + 2 主次网格：Google 首行全宽主入口 + 分隔线 + GitHub/Gitee 双列并排 */}
       <div
-        className="mt-5 space-y-3"
+        className="mt-6"
         style={{
           ...(mounted
             ? { opacity: 1, transform: 'translateY(0)' }
@@ -96,18 +101,40 @@ export default function LoginPanelClient({
           transition: `opacity 300ms ${EASE} 535ms, transform 300ms ${EASE} 535ms`,
         }}
       >
-        {providers.map((provider) => (
-          <OAuthProviderButton
-            key={provider.id}
-            action={provider.action}
-            label={provider.label}
-            redirectingLabel={provider.redirectingLabel}
-            icon={provider.icon}
-            variant={provider.variant}
-            availabilityCheckUrl={provider.availabilityCheckUrl}
-            onAvailabilityError={() => setAvailabilityError(true)}
-          />
-        ))}
+        <OAuthProviderButton
+          action={featuredProvider.action}
+          label={featuredProvider.label}
+          redirectingLabel={featuredProvider.redirectingLabel}
+          icon={featuredProvider.icon}
+          layout="featured"
+          availabilityCheckUrl={featuredProvider.availabilityCheckUrl}
+          onAvailabilityError={() => setAvailabilityError(true)}
+        />
+
+        {secondaryProviders.length > 0 && (
+          <>
+            <div className="my-4 flex items-center gap-3" role="separator">
+              <div className="h-px flex-1 bg-zinc-200/80" />
+              <span className="text-[12px] text-zinc-400">{dividerLabel}</span>
+              <div className="h-px flex-1 bg-zinc-200/80" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {secondaryProviders.map((provider) => (
+                <OAuthProviderButton
+                  key={provider.id}
+                  action={provider.action}
+                  label={provider.label}
+                  redirectingLabel={provider.redirectingLabel}
+                  icon={provider.icon}
+                  layout="compact"
+                  availabilityCheckUrl={provider.availabilityCheckUrl}
+                  onAvailabilityError={() => setAvailabilityError(true)}
+                />
+              ))}
+            </div>
+          </>
+        )}
       </div>
 
       {/* 隐私说明 */}

@@ -1,17 +1,26 @@
 /**
- * Cloudflare Worker: GitHub OAuth 服务端轻量反代
+ * Cloudflare Worker: GitHub / Google OAuth 服务端轻量反代
  *
- * 仅白名单转发 NextAuth GitHub Provider 服务端所需的 3 个端点及 1 个健康检查端点，
+ * 仅白名单转发 NextAuth GitHub / Google Provider 服务端所需的端点及健康检查端点，
  * 并通过 X-Proxy-Secret 校验请求来源，防止被外部滥用。
  */
 
 const ALLOWED_ROUTES = {
+  // GitHub OAuth 2.0（保持原有路径 100% 向后兼容）
   'POST:/login/oauth/access_token': 'https://github.com/login/oauth/access_token',
   'GET:/user': 'https://api.github.com/user',
   'GET:/user/emails': 'https://api.github.com/user/emails',
+  // Google OIDC（发现文档、token 交换、JWKS 公钥、用户信息）
+  'GET:/google/.well-known/openid-configuration': 'https://accounts.google.com/.well-known/openid-configuration',
+  'POST:/google/token': 'https://oauth2.googleapis.com/token',
+  'GET:/google/oauth2/v3/certs': 'https://www.googleapis.com/oauth2/v3/certs',
+  'GET:/google/v1/userinfo': 'https://openidconnect.googleapis.com/v1/userinfo',
 };
 
-const HEALTH_PROBE_URL = 'https://github.com/login/oauth/authorize';
+const HEALTH_PROBES = {
+  '/health': 'https://github.com/login/oauth/authorize',
+  '/google/health': 'https://accounts.google.com/.well-known/openid-configuration',
+};
 const FORWARDED_REQUEST_HEADERS = ['accept', 'authorization', 'content-type', 'user-agent'];
 const FORWARDED_RESPONSE_HEADERS = ['content-type', 'cache-control', 'etag', 'x-ratelimit-remaining', 'x-ratelimit-reset'];
 
@@ -65,18 +74,20 @@ export default {
       return jsonResponse({ error: 'Unauthorized' }, 401);
     }
 
-    // 2. 健康检查端点：探测 Worker -> GitHub 出网连通性
-    if (pathname === '/health' && (method === 'GET' || method === 'HEAD')) {
+    // 2. 健康检查端点：探测 Worker -> GitHub / Google 出网连通性
+    const healthProbeUrl = HEALTH_PROBES[pathname];
+    if (healthProbeUrl && (method === 'GET' || method === 'HEAD')) {
       try {
-        const upstream = await fetch(HEALTH_PROBE_URL, {
+        const upstream = await fetch(healthProbeUrl, {
           method: 'HEAD',
           redirect: 'manual',
-          headers: { 'User-Agent': 'ichenghub-github-oauth-proxy' },
+          headers: { 'User-Agent': 'ichenghub-oauth-proxy' },
         });
-        const ok = upstream.status > 0;
+        const ok = upstream.status > 0 && upstream.status < 500;
         logEvent({
           level: 'info',
           event: 'health_check',
+          pathname,
           ok,
           upstreamStatus: upstream.status,
           durationMs: Date.now() - startedAt,
@@ -92,6 +103,7 @@ export default {
         logEvent({
           level: 'error',
           event: 'health_check_failed',
+          pathname,
           error: error instanceof Error ? error.name : 'UnknownError',
           durationMs: Date.now() - startedAt,
         });
@@ -114,11 +126,11 @@ export default {
       if (value) upstreamHeaders.set(headerName, value);
     }
     if (!upstreamHeaders.has('user-agent')) {
-      upstreamHeaders.set('user-agent', 'ichenghub-github-oauth-proxy');
+      upstreamHeaders.set('user-agent', 'ichenghub-oauth-proxy');
     }
 
     try {
-      const upstreamResponse = await fetch(targetUrl, {
+      const upstreamResponse = await fetch(`${targetUrl}${url.search}`, {
         method,
         headers: upstreamHeaders,
         body: method === 'POST' ? request.body : undefined,
@@ -153,7 +165,7 @@ export default {
         error: error instanceof Error ? error.name : 'UnknownError',
         durationMs: Date.now() - startedAt,
       });
-      return jsonResponse({ error: 'Upstream GitHub request failed' }, 502);
+      return jsonResponse({ error: 'Upstream OAuth request failed' }, 502);
     }
   },
 };

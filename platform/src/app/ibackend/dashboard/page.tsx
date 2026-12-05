@@ -843,7 +843,7 @@ export default async function DashboardPage({
         />
         <KpiCard
           title="新增注册用户"
-          rule={`统计${meta.label}内通过 GitHub / Gitee 首次登录注册的新用户数；同期登录活跃按带登录态的行为日志 userId 去重统计。`}
+          rule={`统计${meta.label}内通过 GitHub / Google / Gitee 首次登录注册的新用户数；同期登录活跃按带登录态的行为日志 userId 去重统计。`}
           ruleAlign="right"
           value={data.newUsers}
           subtitle={`同期登录活跃 ${data.activeSignedInUsers} 位`}

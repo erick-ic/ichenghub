@@ -1,15 +1,23 @@
-# GitHub OAuth 服务端反代（Cloudflare Worker）
+# GitHub / Google OAuth 服务端反代（Cloudflare Worker）
 
-用于解决国内阿里云 ECS 直连 `github.com` / `api.github.com` 偶发超时、TLS 重置导致 GitHub 登录失败的问题。
+用于解决国内阿里云 ECS 直连 `github.com` / `api.github.com` 及 Google OIDC 端点偶发超时、无法直连导致登录失败的问题。
 
 ## 白名单转发接口
 
-仅转发 NextAuth GitHub Provider 服务端所需的 3 个接口与 1 个健康检查端点：
+仅转发 NextAuth GitHub / Google Provider 服务端所需的接口与健康检查端点：
 
+### GitHub OAuth
 - `GET/HEAD /health` -> 探测 `https://github.com/login/oauth/authorize` 连通性
 - `POST /login/oauth/access_token` -> `https://github.com/login/oauth/access_token`
 - `GET /user` -> `https://api.github.com/user`
 - `GET /user/emails` -> `https://api.github.com/user/emails`
+
+### Google OIDC
+- `GET/HEAD /google/health` -> 探测 `https://accounts.google.com/.well-known/openid-configuration` 连通性
+- `GET /google/.well-known/openid-configuration` -> `https://accounts.google.com/.well-known/openid-configuration`
+- `POST /google/token` -> `https://oauth2.googleapis.com/token`
+- `GET /google/oauth2/v3/certs` -> `https://www.googleapis.com/oauth2/v3/certs`
+- `GET /google/v1/userinfo` -> `https://openidconnect.googleapis.com/v1/userinfo`
 
 所有请求均需携带 `X-Proxy-Secret` 请求头，未携带或密钥不匹配一律返回 `401`。
 
@@ -43,6 +51,9 @@ npx wrangler deploy
 ```env
 GITHUB_OAUTH_PROXY_BASE="https://gh-oauth.你的域名.com"
 GITHUB_OAUTH_PROXY_SECRET="与 Worker 中一致的 PROXY_SECRET"
+# 可选：Google 默认自动复用上述反代地址与密钥；如需独立反代可单独配置：
+# GOOGLE_OAUTH_PROXY_BASE="https://google-oauth.你的域名.com"
+# GOOGLE_OAUTH_PROXY_SECRET="与 Google Worker 一致的 PROXY_SECRET"
 ```
 
 保存后重启 PM2 进程即可生效：
@@ -59,6 +70,7 @@ pm2 restart ai-tool-portal --update-env
 
 ```bash
 curl -i -H "X-Proxy-Secret: 你的PROXY_SECRET" https://gh-oauth.你的域名.com/health
+curl -i -H "X-Proxy-Secret: 你的PROXY_SECRET" https://gh-oauth.你的域名.com/google/health
 ```
 
 返回 `HTTP/2 200` 且响应体为 `{"ok":true,...}` 即说明链路畅通。

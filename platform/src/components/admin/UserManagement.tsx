@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useDebouncedCallback } from 'use-debounce'
-import { Activity, Bookmark, CalendarDays, ChevronLeft, ChevronRight, Clock3, FileText, Github, LogIn, LogOut, Search, Send, Users, X } from 'lucide-react'
+import { Activity, Bookmark, CalendarDays, ChevronLeft, ChevronRight, Clock3, FileText, LogIn, LogOut, Search, Send, Users, X } from 'lucide-react'
+import { GitHubIcon, GiteeIcon, GoogleIcon } from '@/components/auth/OAuthProviderIcons'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -130,7 +131,12 @@ export default function UserManagement({ users, stats, providers, pagination, fi
                 <TableRow key={user.id} className="hover:bg-slate-50/70">
                   <TableCell><UserIdentity user={user} /></TableCell>
                   <TableCell><div className="flex flex-wrap gap-1">{user.providers.map(({ provider, providerAccountId }) => (
-                    <Badge key={`${provider}-${providerAccountId}`} variant="secondary" className="gap-1 font-normal">{provider === 'github' && <Github className="h-3 w-3" />}{providerLabel(provider)}</Badge>
+                    <Badge key={`${provider}-${providerAccountId}`} variant="secondary" className="gap-1 font-normal">
+                      {provider === 'google' && <GoogleIcon className="h-3 w-3" />}
+                      {provider === 'github' && <GitHubIcon className="h-3 w-3" />}
+                      {provider === 'gitee' && <GiteeIcon className="h-3 w-3" />}
+                      {providerLabel(provider)}
+                    </Badge>
                   ))}</div></TableCell>
                   <TableCell className="text-center tabular-nums">{user.favoriteCount}</TableCell>
                   <TableCell className="text-center tabular-nums">{user.submissionCount}</TableCell>

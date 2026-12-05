@@ -69,7 +69,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         {
           question: 'Are the online tools free, and do I need to sign up?',
           answer:
-            'All self-developed browser utilities and practical guides are free to use without creating an account. Optional GitHub or Gitee sign-in is only needed if you want to save favorites or submit tool recommendations.',
+            'All self-developed browser utilities and practical guides are free to use without creating an account. Optional GitHub, Google, or Gitee sign-in is only needed if you want to save favorites or submit tool recommendations.',
         },
         {
           question: 'How do we keep directory listings and guides accurate?',
@@ -91,7 +91,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         {
           question: '这些在线工具是否免费？需要注册登录才能用吗？',
           answer:
-            '所有自研在线工具与实用指南均免费开放且无需注册即可直接使用。只有当你希望收藏博客/提示词、或提交工具推荐时，才需要通过 GitHub 或 Gitee 可选登录。',
+            '所有自研在线工具与实用指南均免费开放且无需注册即可直接使用。只有当你希望收藏博客/提示词、或提交工具推荐时，才需要通过 GitHub、Google 或 Gitee 可选登录。',
         },
         {
           question: '平台如何保证实用指南与工具导航的内容质量？',

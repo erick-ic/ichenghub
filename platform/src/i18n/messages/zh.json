@@ -6,13 +6,16 @@
       "title": "登录",
       "subtitle": "继续进入你的个人空间",
       "privacy": "我们仅获取完成登录所需的基础账户信息。",
+      "orDeveloper": "或使用开发者账号",
       "providers": {
         "github": "使用 GitHub 登录",
-        "gitee": "使用 Gitee 登录"
+        "gitee": "使用 Gitee 登录",
+        "google": "使用 Google 登录"
       },
       "redirecting": {
         "github": "正在跳转…",
-        "gitee": "正在跳转…"
+        "gitee": "正在跳转…",
+        "google": "正在跳转…"
       },
       "error": {
         "title": "登录暂时未完成",
@@ -35,7 +38,8 @@
       "description": "绑定多个平台后，可使用其中任意一种方式进入同一个账号。",
       "providers": {
         "github": "GitHub",
-        "gitee": "Gitee"
+        "gitee": "Gitee",
+        "google": "Google"
       },
       "connected": "已绑定",
       "notConnected": "未绑定",

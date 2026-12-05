@@ -72,9 +72,9 @@ export default async function PrivacyPolicyPage({ params }: Props) {
               </section>
 
               <section className="space-y-3">
-                <h2 className="text-xl font-bold text-zinc-900">3. Optional Account Sign-In (GitHub / Gitee OAuth)</h2>
+                <h2 className="text-xl font-bold text-zinc-900">3. Optional Account Sign-In (GitHub / Google / Gitee OAuth)</h2>
                 <p>
-                  Using our browser tools and reading articles does not require an account. If you choose to sign in via GitHub or Gitee to save favorites or submit tool recommendations, we store only the basic profile details provided by the OAuth provider (display name, verified email if available, avatar URL, and session tokens) in our PostgreSQL database.
+                  Using our browser tools and reading articles does not require an account. If you choose to sign in via GitHub, Google, or Gitee to save favorites or submit tool recommendations, we store only the basic profile details provided by the OAuth provider (display name, verified email if available, avatar URL, and session tokens) in our PostgreSQL database.
                 </p>
               </section>
 
@@ -138,9 +138,9 @@ export default async function PrivacyPolicyPage({ params }: Props) {
               </section>
 
               <section className="space-y-3">
-                <h2 className="text-xl font-bold text-zinc-900">三、可选账号登录（GitHub / Gitee OAuth）</h2>
+                <h2 className="text-xl font-bold text-zinc-900">三、可选账号登录（GitHub / Google / Gitee OAuth）</h2>
                 <p>
-                  使用自研工具、浏览指南和阅读技术文章无需注册或登录。如果你主动通过 GitHub 或 Gitee 登录以使用收藏、提交工具或查看使用足迹功能，我们仅在 PostgreSQL 数据库中保存 OAuth 授权返回的基础账户信息（昵称、已确认邮箱、头像地址及会话记录）。
+                  使用自研工具、浏览指南和阅读技术文章无需注册或登录。如果你主动通过 GitHub、Google 或 Gitee 登录以使用收藏、提交工具或查看使用足迹功能，我们仅在 PostgreSQL 数据库中保存 OAuth 授权返回的基础账户信息（昵称、已确认邮箱、头像地址及会话记录）。
                 </p>
               </section>
 

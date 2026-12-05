@@ -10,7 +10,7 @@ iChengHub 是一个集 AI 工具导航、提示词、技术博客和实用工具
 - **提示词库**：浏览、复制与收藏提示词。
 - **技术博客**：中英文文章、Markdown 渲染、代码高亮、目录与收藏。
 - **实用工具**：图片格式转换矩阵、图片压缩、图片裁剪（预设形状与自定义多边形）、图片网格分割（九宫格与可拖动自定义分割线）、二维码生成、条形码生成（20 种一维条码格式）、代码与提示词卡片生成器（本地版 Ray.so / Carbon，支持 PNG/WebP/SVG 导出）、视频转 GIF 工具（浏览器原生解码与 Web Worker 流式编码，支持时间轴裁剪、倍速、倒放与往返循环）、AI 额度追踪；额度配置与记录保存在当前浏览器的 `localStorage` 中。
-- **个人中心**：GitHub / Gitee 登录、登录方式绑定与解绑、收藏、使用足迹和提交记录。账号至少保留一种登录方式。
+- **个人中心**：GitHub / Google / Gitee 登录、登录方式绑定与解绑、收藏、使用足迹和提交记录。账号至少保留一种登录方式。
 - **提交与反馈**：推荐工具、提交需求、查看审核结果和通知。
 - **国际化**：支持中文和英文，页面路由使用 `/zh`、`/en` 前缀，默认语言为中文。
 
@@ -75,11 +75,13 @@ AUTH_SECRET="replace-with-a-random-secret-at-least-32-characters"
 
 AUTH_GITHUB_ID="your-github-client-id"
 AUTH_GITHUB_SECRET="your-github-client-secret"
+AUTH_GOOGLE_ID="your-google-client-id"
+AUTH_GOOGLE_SECRET="your-google-client-secret"
 AUTH_GITEE_ID="your-gitee-client-id"
 AUTH_GITEE_SECRET="your-gitee-client-secret"
 ```
 
-`AUTH_SECRET` 用于用户认证，使用至少 32 个字符的随机密钥，可通过 `openssl rand -base64 32` 生成。用户通过 GitHub 或 Gitee OAuth 登录。
+`AUTH_SECRET` 用于用户认证，使用至少 32 个字符的随机密钥，可通过 `openssl rand -base64 32` 生成。用户通过 GitHub、Google 或 Gitee OAuth 登录。
 
 当前数据库连接代码会追加 `?connect_timeout=10`，因此示例连接串不包含查询参数。需要额外连接参数时，应同步调整 [Prisma 连接配置](platform/src/lib/prisma.ts)。
 
@@ -104,6 +106,7 @@ npm run dev
 | 平台 | 回调地址 |
 | --- | --- |
 | GitHub | `http://localhost:3000/api/auth/callback/github` |
+| Google | `http://localhost:3000/api/auth/callback/google` |
 | Gitee | `http://localhost:3000/api/auth/callback/gitee` |
 
 生产环境将域名替换为实际的 HTTPS 站点地址，回调路径不包含语言前缀。开发与生产分别使用回调地址匹配的应用凭据。
