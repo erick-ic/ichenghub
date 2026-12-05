@@ -1,9 +1,16 @@
+import { cookies } from 'next/headers';
 import NextAuth, { customFetch } from 'next-auth';
 import GitHub from 'next-auth/providers/github';
 import type { OAuthConfig, OAuthUserConfig } from 'next-auth/providers';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 import prisma from '@/lib/prisma';
 import { createGitHubOAuthFetch, createGoogleOAuthFetch } from '@/lib/oauth-fetch';
+import {
+  MERGE_INTENT_COOKIE,
+  MERGE_INTENT_MAX_AGE_SECONDS,
+  createMergeIntentToken,
+  readActiveSessionUserId,
+} from '@/lib/account-lifecycle';
 import { recordApiError, recordFailed } from '@/app/actions/metricsActions';
 
 // GitHub / Google 在国内服务器网络下无法直连或会间歇性超时；
@@ -336,10 +343,49 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
   events: {
-    async signIn({ user, account, profile }) {
+    async linkAccount({ account, profile }) {
       const email = profile && 'email' in profile && isEmail(profile.email)
+        && (account.provider !== 'google' || ('email_verified' in profile && profile.email_verified === true))
         ? profile.email
         : null;
+      if (!email || !account.provider || !account.providerAccountId) return;
+      try {
+        await prisma.account.update({
+          where: {
+            provider_providerAccountId: {
+              provider: account.provider,
+              providerAccountId: account.providerAccountId,
+            },
+          },
+          data: { providerEmail: email },
+        });
+      } catch (error) {
+        console.warn('[auth] Could not persist providerEmail on linkAccount:', error);
+      }
+    },
+    async signIn({ user, account, profile }) {
+      const email = profile && 'email' in profile && isEmail(profile.email)
+        && (account?.provider !== 'google' || ('email_verified' in profile && profile.email_verified === true))
+        ? profile.email
+        : null;
+
+      // 同步当前登录平台对应的真实邮箱到 Account.providerEmail，供后台按平台展示
+      if (email && account?.provider && account?.providerAccountId) {
+        try {
+          await prisma.account.update({
+            where: {
+              provider_providerAccountId: {
+                provider: account.provider,
+                providerAccountId: account.providerAccountId,
+              },
+            },
+            data: { providerEmail: email },
+          });
+        } catch (error) {
+          console.warn('[auth] Could not persist providerEmail on signIn:', error);
+        }
+      }
+
       if (account?.provider !== 'gitee' || user.email || !email) return;
       try {
         // 已有关联 Gitee 账号不会由 Adapter 自动刷新资料，下次登录时主动回填邮箱。
@@ -351,6 +397,61 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
   callbacks: {
+    // 已登录用户在个人中心绑定新平台时的两道硬防线：
+    // 1. 每个站内用户在同一平台最多只能绑定 1 个账号（防止绕过前端按钮或并发换号绑定第二个同平台账号）；
+    // 2. 若该外部账号已属于另一个站内用户，说明用户完成了双边身份证明（当前 Session + 本次 OAuth 回调），
+    //    签发短时效合并确认令牌并引导至个人中心二次确认弹窗，而非直接报 OAuthAccountNotLinked。
+    async signIn({ account }) {
+      if (account?.provider && account?.providerAccountId) {
+        try {
+          const currentUserId = await readActiveSessionUserId();
+          if (currentUserId) {
+            const [currentUserSameProvider, existingAccount] = await Promise.all([
+              prisma.account.findFirst({
+                where: { userId: currentUserId, provider: account.provider },
+                select: { providerAccountId: true },
+              }),
+              prisma.account.findUnique({
+                where: {
+                  provider_providerAccountId: {
+                    provider: account.provider,
+                    providerAccountId: account.providerAccountId,
+                  },
+                },
+                select: { userId: true },
+              }),
+            ]);
+
+            // 当前用户已绑定同平台下的另一个账号：无论外部账号是否归属他人，一律禁止重复绑定同平台
+            if (
+              currentUserSameProvider
+              && currentUserSameProvider.providerAccountId !== account.providerAccountId
+            ) {
+              return '/profile?account=already-linked';
+            }
+
+            if (existingAccount && existingAccount.userId !== currentUserId) {
+              const token = await createMergeIntentToken({
+                targetUserId: currentUserId,
+                sourceUserId: existingAccount.userId,
+                provider: account.provider,
+              });
+              cookies().set(MERGE_INTENT_COOKIE, token, {
+                httpOnly: true,
+                sameSite: 'lax',
+                secure: process.env.NODE_ENV === 'production',
+                path: '/',
+                maxAge: MERGE_INTENT_MAX_AGE_SECONDS,
+              });
+              return '/profile?account=merge-confirm';
+            }
+          }
+        } catch (error) {
+          console.error('[auth] Failed to evaluate account link/merge rules:', error);
+        }
+      }
+      return true;
+    },
     // 数据库策略下 user 为 AdapterUser（含真实 id），显式注入 session.user.id，
     // 服务端业务一律以 session.user.id 作为用户身份，禁止客户端传入 userId。
     session({ session, user }) {

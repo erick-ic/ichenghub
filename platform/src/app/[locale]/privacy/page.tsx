@@ -74,7 +74,7 @@ export default async function PrivacyPolicyPage({ params }: Props) {
               <section className="space-y-3">
                 <h2 className="text-xl font-bold text-zinc-900">3. Optional Account Sign-In (GitHub / Google / Gitee OAuth)</h2>
                 <p>
-                  Using our browser tools and reading articles does not require an account. If you choose to sign in via GitHub, Google, or Gitee to save favorites or submit tool recommendations, we store only the basic profile details provided by the OAuth provider (display name, verified email if available, avatar URL, and session tokens) in our PostgreSQL database.
+                  Using our browser tools and reading articles does not require an account. If you choose to sign in via GitHub, Google, or Gitee to save favorites or submit tool recommendations, we store only the basic profile details provided by the OAuth provider (display name, verified email if available, avatar URL, and session tokens) in our PostgreSQL database. When you delete your account, all active sessions and OAuth bindings are immediately removed, while a minimal non-credential audit record may be retained for security and anti-abuse purposes.
                 </p>
               </section>
 
@@ -140,7 +140,7 @@ export default async function PrivacyPolicyPage({ params }: Props) {
               <section className="space-y-3">
                 <h2 className="text-xl font-bold text-zinc-900">三、可选账号登录（GitHub / Google / Gitee OAuth）</h2>
                 <p>
-                  使用自研工具、浏览指南和阅读技术文章无需注册或登录。如果你主动通过 GitHub、Google 或 Gitee 登录以使用收藏、提交工具或查看使用足迹功能，我们仅在 PostgreSQL 数据库中保存 OAuth 授权返回的基础账户信息（昵称、已确认邮箱、头像地址及会话记录）。
+                  使用自研工具、浏览指南和阅读技术文章无需注册或登录。如果你主动通过 GitHub、Google 或 Gitee 登录以使用收藏、提交工具或查看使用足迹功能，我们仅在 PostgreSQL 数据库中保存 OAuth 授权返回的基础账户信息（昵称、已确认邮箱、头像地址及会话记录）。当你主动注销账号后，系统会立即解除所有登录绑定并清除活跃会话；出于安全审计需要，后台可能留存不含任何授权凭据的基础归档记录。
                 </p>
               </section>
 

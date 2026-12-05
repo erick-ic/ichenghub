@@ -16,13 +16,19 @@ import { AdminSelect } from '@/components/admin/AdminSelect'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 
+export interface AdminProviderBinding {
+  provider: string
+  providerAccountId: string
+  email: string | null
+}
+
 export interface AdminUserRow {
   id: string
   name: string | null
   email: string | null
   image: string | null
   createdAt: string
-  providers: Array<{ provider: string; providerAccountId: string }>
+  providers: AdminProviderBinding[]
   favoriteCount: number
   promptFavoriteCount: number
   blogFavoriteCount: number
@@ -36,9 +42,27 @@ export interface AdminUserRow {
   recentSubmissions: Array<{ id: string; type: 'TOOL' | 'DEMAND'; title: string; status: string; createdAt: string }>
 }
 
+export interface AdminDeletedUserRow {
+  id: string
+  originalUserId: string
+  name: string | null
+  email: string | null
+  image: string | null
+  providers: AdminProviderBinding[]
+  favoriteCount: number
+  submissionCount: number
+  activityCount: number
+  reason: string
+  mergedIntoUserId: string | null
+  userCreatedAt: string
+  deletedAt: string
+}
+
 interface Props {
+  tab: 'active' | 'deleted'
   users: AdminUserRow[]
-  stats: { totalUsers: number; newUsers: number; activeUsers: number; activeSessions: number }
+  deletedUsers: AdminDeletedUserRow[]
+  stats: { totalUsers: number; newUsers: number; activeUsers: number; activeSessions: number; totalDeletedUsers: number }
   providers: string[]
   pagination: { page: number; total: number; totalPages: number }
   filters: { query: string; provider: string; sort: string }
@@ -55,7 +79,7 @@ function providerLabel(provider: string) {
   return provider === 'github' ? 'GitHub' : provider.charAt(0).toUpperCase() + provider.slice(1)
 }
 
-export default function UserManagement({ users, stats, providers, pagination, filters }: Props) {
+export default function UserManagement({ tab, users, deletedUsers, stats, providers, pagination, filters }: Props) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -101,43 +125,118 @@ export default function UserManagement({ users, stats, providers, pagination, fi
         ))}
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => updateParams({ tab: null, page: null })}
+          className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+            tab === 'active'
+              ? 'bg-slate-900 text-white shadow-sm'
+              : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          <span>活跃用户</span>
+          <span className={`rounded-full px-1.5 py-0.5 text-xs tabular-nums ${tab === 'active' ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600'}`}>
+            {stats.totalUsers}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => updateParams({ tab: 'deleted', page: null, provider: null, sort: null })}
+          className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+            tab === 'deleted'
+              ? 'bg-slate-900 text-white shadow-sm'
+              : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          <span>已注销归档</span>
+          <span className={`rounded-full px-1.5 py-0.5 text-xs tabular-nums ${tab === 'deleted' ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600'}`}>
+            {stats.totalDeletedUsers}
+          </span>
+        </button>
+      </div>
+
       <div className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-[#e52129]/20 hover:shadow-xl">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="relative flex-1 lg:max-w-md">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <Input defaultValue={filters.query} onChange={(event) => handleSearch(event.target.value)} placeholder="搜索昵称或邮箱..." className="pl-9" />
+            <Input
+              key={tab}
+              defaultValue={filters.query}
+              onChange={(event) => handleSearch(event.target.value)}
+              placeholder={tab === 'deleted' ? '搜索昵称、邮箱或原用户 ID...' : '搜索昵称或邮箱...'}
+              className="pl-9"
+            />
           </div>
-          <FilterSelect value={filters.provider} onChange={(value) => updateParams({ provider: value, page: null })}>
-            <option value="all">全部登录方式</option>
-            {providers.map((item) => <option key={item} value={item}>{providerLabel(item)}</option>)}
-          </FilterSelect>
-          <FilterSelect value={filters.sort} onChange={(value) => updateParams({ sort: value, page: null })}>
-            <option value="created_desc">注册时间：从新到旧</option>
-            <option value="created_asc">注册时间：从旧到新</option>
-            <option value="active_desc">最近活跃优先</option>
-          </FilterSelect>
+          {tab === 'active' && (
+            <>
+              <FilterSelect value={filters.provider} onChange={(value) => updateParams({ provider: value, page: null })}>
+                <option value="all">全部登录方式</option>
+                {providers.map((item) => <option key={item} value={item}>{providerLabel(item)}</option>)}
+              </FilterSelect>
+              <FilterSelect value={filters.sort} onChange={(value) => updateParams({ sort: value, page: null })}>
+                <option value="created_desc">注册时间：从新到旧</option>
+                <option value="created_asc">注册时间：从旧到新</option>
+                <option value="active_desc">最近活跃优先</option>
+              </FilterSelect>
+            </>
+          )}
         </div>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-[#e52129]/20 hover:shadow-xl">
         <div className="overflow-x-auto">
+          {tab === 'deleted' ? (
+            <Table className="admin-card-table admin-users-table">
+              <TableHeader><TableRow className="bg-slate-50/80">
+                <TableHead>原用户信息</TableHead><TableHead>原绑定平台与邮箱</TableHead><TableHead>归档原因</TableHead>
+                <TableHead className="text-center">收藏 / 提交 / 足迹</TableHead><TableHead>原注册时间</TableHead><TableHead>注销时间</TableHead>
+              </TableRow></TableHeader>
+              <TableBody>
+                {deletedUsers.length === 0 ? (
+                  <TableRow><TableCell colSpan={6} className="h-40 text-center text-slate-400">暂无已注销用户归档</TableCell></TableRow>
+                ) : deletedUsers.map((item) => (
+                  <TableRow key={item.id} className="hover:bg-slate-50/70">
+                    <TableCell>
+                      <UserIdentity user={{ name: item.name, email: item.email, image: item.image }} subText={`原 ID：${item.originalUserId}`} />
+                    </TableCell>
+                    <TableCell>
+                      <ProviderEmailList providers={item.providers} fallbackEmail={item.providers.length === 1 ? item.email : null} />
+                    </TableCell>
+                    <TableCell>
+                      {item.reason === 'MERGED' ? (
+                        <div>
+                          <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700 font-normal">合并归档</Badge>
+                          {item.mergedIntoUserId && (
+                            <p className="mt-1 truncate text-[11px] text-slate-400" title={item.mergedIntoUserId}>→ {item.mergedIntoUserId}</p>
+                          )}
+                        </div>
+                      ) : (
+                        <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700 font-normal">主动注销</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-center text-sm tabular-nums text-slate-600">
+                      {item.favoriteCount} / {item.submissionCount} / {item.activityCount}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-sm text-slate-600">{formatDate(item.userCreatedAt)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-sm text-slate-600">{formatDate(item.deletedAt)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
           <Table className="admin-card-table admin-users-table">
             <TableHeader><TableRow className="bg-slate-50/80">
-              <TableHead>用户</TableHead><TableHead>登录方式</TableHead><TableHead className="text-center">收藏</TableHead>
+              <TableHead>用户</TableHead><TableHead>登录方式与邮箱</TableHead><TableHead className="text-center">收藏</TableHead>
               <TableHead className="text-center">提交</TableHead><TableHead>最近活跃</TableHead><TableHead>注册时间</TableHead><TableHead className="text-right">操作</TableHead>
             </TableRow></TableHeader>
             <TableBody>
               {users.length === 0 ? <TableRow><TableCell colSpan={7} className="h-40 text-center text-slate-400">暂无匹配用户</TableCell></TableRow> : users.map((user) => (
                 <TableRow key={user.id} className="hover:bg-slate-50/70">
-                  <TableCell><UserIdentity user={user} /></TableCell>
-                  <TableCell><div className="flex flex-wrap gap-1">{user.providers.map(({ provider, providerAccountId }) => (
-                    <Badge key={`${provider}-${providerAccountId}`} variant="secondary" className="gap-1 font-normal">
-                      {provider === 'google' && <GoogleIcon className="h-3 w-3" />}
-                      {provider === 'github' && <GitHubIcon className="h-3 w-3" />}
-                      {provider === 'gitee' && <GiteeIcon className="h-3 w-3" />}
-                      {providerLabel(provider)}
-                    </Badge>
-                  ))}</div></TableCell>
+                  <TableCell><UserIdentity user={user} subText={`ID：${user.id}`} /></TableCell>
+                  <TableCell>
+                    <ProviderEmailList providers={user.providers} fallbackEmail={user.providers.length === 1 ? user.email : null} />
+                  </TableCell>
                   <TableCell className="text-center tabular-nums">{user.favoriteCount}</TableCell>
                   <TableCell className="text-center tabular-nums">{user.submissionCount}</TableCell>
                   <TableCell className="whitespace-nowrap text-sm text-slate-600">{formatDate(user.lastActiveAt)}</TableCell>
@@ -147,9 +246,10 @@ export default function UserManagement({ users, stats, providers, pagination, fi
               ))}
             </TableBody>
           </Table>
+          )}
         </div>
         <div className="flex flex-col gap-3 border-t px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-slate-500">共 {pagination.total} 位用户，第 {pagination.page}/{pagination.totalPages} 页</p>
+          <p className="text-slate-500">共 {pagination.total} 条记录，第 {pagination.page}/{pagination.totalPages} 页</p>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" disabled={pagination.page <= 1} onClick={() => updateParams({ page: String(pagination.page - 1) })}><ChevronLeft className="mr-1 h-4 w-4" />上一页</Button>
             <Button variant="outline" size="sm" disabled={pagination.page >= pagination.totalPages} onClick={() => updateParams({ page: String(pagination.page + 1) })}>下一页<ChevronRight className="ml-1 h-4 w-4" /></Button>
@@ -175,15 +275,73 @@ function FilterSelect({ value, onChange, children }: { value: string; onChange: 
   return <AdminSelect value={value} onChange={(event) => onChange(event.target.value)} wrapperClassName="w-full lg:w-auto">{children}</AdminSelect>
 }
 
-function UserIdentity({ user, large = false }: { user: AdminUserRow; large?: boolean }) {
+function ProviderEmailList({
+  providers,
+  fallbackEmail = null,
+  detailed = false,
+}: {
+  providers: AdminProviderBinding[]
+  fallbackEmail?: string | null
+  detailed?: boolean
+}) {
+  if (providers.length === 0) {
+    return <span className="text-xs text-slate-400">无绑定平台</span>
+  }
+
+  return (
+    <div className={detailed ? 'space-y-2' : 'flex flex-col items-start gap-1.5'}>
+      {providers.map(({ provider, providerAccountId, email }, idx) => {
+        const displayEmail = email || fallbackEmail
+        return (
+          <div
+            key={`${provider}-${providerAccountId}-${idx}`}
+            className={
+              detailed
+                ? 'flex items-center justify-between gap-3 rounded-lg border border-slate-200/80 bg-white px-3 py-2 text-xs'
+                : 'inline-flex max-w-[290px] items-center gap-2 rounded-lg border border-slate-200/80 bg-slate-50/80 px-2.5 py-1 text-xs'
+            }
+          >
+            <span className="inline-flex shrink-0 items-center gap-1.5 font-medium text-slate-700">
+              {provider === 'google' && <GoogleIcon className="h-3.5 w-3.5 shrink-0" />}
+              {provider === 'github' && <GitHubIcon className="h-3.5 w-3.5 shrink-0 text-slate-800" />}
+              {provider === 'gitee' && <GiteeIcon className="h-3.5 w-3.5 shrink-0" />}
+              <span>{providerLabel(provider)}</span>
+            </span>
+            {!detailed && <span className="h-3 w-px shrink-0 bg-slate-200" aria-hidden="true" />}
+            <span
+              className={`truncate ${displayEmail ? 'text-slate-600' : 'text-slate-400'}`}
+              title={displayEmail || '未记录邮箱'}
+            >
+              {displayEmail || '未记录邮箱'}
+            </span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function UserIdentity({
+  user,
+  large = false,
+  subText,
+}: {
+  user: Pick<AdminUserRow, 'name' | 'email' | 'image'>
+  large?: boolean
+  subText?: string
+}) {
   const size = large ? 'h-14 w-14 text-xl' : 'h-9 w-9 text-sm'
-  return <div className="flex min-w-0 items-center gap-3 sm:min-w-[220px]">
+  const secondary = subText ?? (user.email || '未提供邮箱')
+  return <div className="flex min-w-0 items-center gap-3 sm:min-w-[180px]">
     {user.image ? (
       // OAuth 头像来源会随登录渠道扩展，保留原始远程地址，避免限制到单一图片域名。
       // eslint-disable-next-line @next/next/no-img-element
       <img src={user.image} alt="" className={`${size} rounded-full object-cover ring-1 ring-slate-200`} />
     ) : <div className={`flex ${size} items-center justify-center rounded-full bg-slate-100 font-semibold text-slate-500`}>{(user.name || user.email || '?').charAt(0).toUpperCase()}</div>}
-    <div className="min-w-0"><p className={`${large ? 'text-lg' : ''} truncate font-semibold text-slate-900`}>{user.name || '未设置昵称'}</p><p className="truncate text-xs text-slate-500">{user.email || '未提供邮箱'}</p></div>
+    <div className="min-w-0">
+      <p className={`${large ? 'text-lg' : ''} truncate font-semibold text-slate-900`}>{user.name || '未设置昵称'}</p>
+      <p className="truncate text-xs text-slate-400" title={secondary}>{secondary}</p>
+    </div>
   </div>
 }
 
@@ -219,7 +377,12 @@ function UserDrawer({ user, onClose, onSessionsRevoked }: { user: AdminUserRow; 
         <Button variant="ghost" size="sm" onClick={onClose} aria-label="关闭"><X className="h-5 w-5" /></Button>
       </div>
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
-        <section className="rounded-xl bg-slate-50 p-4"><UserIdentity user={user} large /><div className="mt-3 flex gap-1.5">{user.providers.map((item) => <Badge key={`${item.provider}-${item.providerAccountId}`} variant="secondary">{providerLabel(item.provider)}</Badge>)}</div></section>
+        <section className="rounded-xl bg-slate-50 p-4">
+          <UserIdentity user={user} large subText={`ID：${user.id}`} />
+          <div className="mt-3">
+            <ProviderEmailList providers={user.providers} fallbackEmail={user.providers.length === 1 ? user.email : null} detailed />
+          </div>
+        </section>
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Metric label="提示词收藏" value={user.promptFavoriteCount} icon={Bookmark} /><Metric label="博客收藏" value={user.blogFavoriteCount} icon={Bookmark} />
           <Metric label="工具推荐" value={user.toolSubmissionCount} icon={Send} /><Metric label="需求许愿" value={user.toolDemandCount} icon={FileText} />

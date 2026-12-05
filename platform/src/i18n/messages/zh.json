@@ -53,10 +53,42 @@
       "status": {
         "linked": "新的登录方式已成功绑定。",
         "unlinked": "登录方式已解绑，账号数据不受影响。",
+        "merged": "账号已成功合并，所有登录方式与个人数据已归集到当前账号。",
+        "merge-conflict": "两个账号绑定了相同的登录平台，请先解绑冲突平台后再尝试合并。",
+        "merge-expired": "合并请求已过期，请重新点击「绑定」以发起合并确认。",
         "already-linked": "该登录方式已经绑定到当前账号。",
         "not-linked": "该平台账号已属于其他站内用户，无法绑定到当前账号。",
         "last-account": "无法解绑唯一的登录方式，请先绑定另一个平台。",
         "unsupported": "暂不支持该登录方式。"
+      },
+      "merge": {
+        "title": "发现可合并的站内账号",
+        "description": "你刚授权的 {provider} 账号已关联另一个站内账号。是否将其登录方式和全部数据合并到当前账号？",
+        "sourceAccount": "待合并账号",
+        "unnamed": "未命名用户",
+        "providersLabel": "将迁入登录方式",
+        "favoritesLabel": "收藏记录",
+        "submissionsLabel": "提交与需求",
+        "activitiesLabel": "使用足迹",
+        "conflictWarning": "两个账号均绑定了 {providers}，为避免登录冲突无法直接合并。请先登录其中一个账号解绑冲突平台后再试。",
+        "irreversibleHint": "合并后，待合并账号将被自动注销并整合到当前账号中，此操作不可撤销。",
+        "confirm": "确认合并账号",
+        "confirming": "正在合并…",
+        "cancel": "暂不合并"
+      },
+      "deleteAccount": {
+        "title": "注销账号",
+        "description": "永久删除当前账号及关联的所有个人数据，操作不可恢复。",
+        "button": "注销账号",
+        "confirmTitle": "确认永久注销账号？",
+        "confirmDescription": "注销后，以下内容将被永久删除且无法恢复：",
+        "willDelete": "所有登录方式绑定、收藏记录、站内通知与活跃会话。",
+        "willAnonymize": "你提交的工具推荐、需求反馈及统计日志将转为匿名保留，不再与你关联。",
+        "checkboxLabel": "我已了解上述后果，确认永久注销此账号",
+        "confirm": "确认永久注销",
+        "confirmCountdown": "确认永久注销 ({seconds}s)",
+        "deleting": "正在注销…",
+        "cancel": "取消"
       }
     },
     "tabs": {

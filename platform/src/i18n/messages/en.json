@@ -53,10 +53,42 @@
       "status": {
         "linked": "The new sign-in method has been linked.",
         "unlinked": "The sign-in method has been unlinked. Your account data is unchanged.",
+        "merged": "Accounts merged successfully. All sign-in methods and data now belong to this account.",
+        "merge-conflict": "Both accounts are linked to the same provider. Unlink the conflicting provider first and try again.",
+        "merge-expired": "The merge request has expired. Click Link again to start a new merge confirmation.",
         "already-linked": "This sign-in method is already linked to your account.",
         "not-linked": "This provider account belongs to another user and cannot be linked here.",
         "last-account": "You cannot unlink your only sign-in method. Link another provider first.",
         "unsupported": "This sign-in method is not supported."
+      },
+      "merge": {
+        "title": "Existing account found",
+        "description": "The {provider} account you just authorized belongs to another iChengHub account. Merge its sign-in methods and data into your current account?",
+        "sourceAccount": "Account to merge",
+        "unnamed": "Unnamed user",
+        "providersLabel": "Sign-in methods",
+        "favoritesLabel": "Favorites",
+        "submissionsLabel": "Submissions",
+        "activitiesLabel": "Activity logs",
+        "conflictWarning": "Both accounts are already linked to {providers}. Unlink the conflicting provider on one account before merging.",
+        "irreversibleHint": "After merging, the other account will be permanently closed and combined into your current account. This action cannot be undone.",
+        "confirm": "Confirm merge",
+        "confirming": "Merging…",
+        "cancel": "Not now"
+      },
+      "deleteAccount": {
+        "title": "Delete account",
+        "description": "Permanently remove this account and its personal data. This action cannot be undone.",
+        "button": "Delete account",
+        "confirmTitle": "Permanently delete your account?",
+        "confirmDescription": "Once deleted, the following cannot be recovered:",
+        "willDelete": "All linked sign-in methods, favorites, notifications, and active sessions.",
+        "willAnonymize": "Your tool submissions, feature requests, and usage analytics will be kept anonymously without your identity.",
+        "checkboxLabel": "I understand the consequences and want to permanently delete this account",
+        "confirm": "Delete permanently",
+        "confirmCountdown": "Delete permanently ({seconds}s)",
+        "deleting": "Deleting…",
+        "cancel": "Cancel"
       }
     },
     "tabs": {

@@ -220,6 +220,7 @@ model Account {
   type              String
   provider          String
   providerAccountId String
+  providerEmail     String?
   refresh_token     String? @db.Text
   access_token      String? @db.Text
   expires_at        BigInt?
@@ -231,6 +232,7 @@ model Account {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, providerAccountId])
+  @@unique([userId, provider])
   @@index([userId])
 }
 
@@ -250,4 +252,25 @@ model VerificationToken {
   expires    DateTime
 
   @@unique([identifier, token])
+}
+
+// 注销/合并用户的独立审计归档表（主表 User 硬删除以释放唯一索引，快照在此安全留存，严禁存储 OAuth Token）
+model DeletedUserArchive {
+  id               String   @id @default(cuid())
+  originalUserId   String
+  name             String?
+  email            String?
+  image            String?
+  providers        Json
+  favoriteCount    Int      @default(0)
+  submissionCount  Int      @default(0)
+  activityCount    Int      @default(0)
+  reason           String   @default("SELF_DELETE")
+  mergedIntoUserId String?
+  userCreatedAt    DateTime @db.Timestamptz(0)
+  deletedAt        DateTime @default(now()) @db.Timestamptz(0)
+
+  @@index([deletedAt])
+  @@index([originalUserId])
+  @@index([email])
 }

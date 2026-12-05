@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { auth } from '../../../../auth';
@@ -5,6 +6,12 @@ import LoginExperience from '@/components/auth/LoginExperience';
 import ProfileConsole from '@/components/profile/ProfileConsole';
 import ProfileSidebar from '@/components/profile/ProfileSidebar';
 import { getProfileData } from '@/lib/profile-data';
+import {
+  MERGE_INTENT_COOKIE,
+  getMergePreview,
+  verifyMergeIntentToken,
+  type AccountMergePreview,
+} from '@/lib/account-lifecycle';
 import prisma from '@/lib/prisma';
 
 type Props = {
@@ -77,6 +84,18 @@ export default async function ProfilePage({ params, searchParams }: Props) {
     // 区块级容错已在数据层内部处理，单区失败返回空列表
     const profileData = await getProfileData(user.id, locale);
 
+    // 若存在有效的跨账号合并意图 Cookie，加载脱敏预览信息供弹窗二次确认
+    let mergePreview: AccountMergePreview | null = null;
+    try {
+      const mergeToken = cookies().get(MERGE_INTENT_COOKIE)?.value;
+      const mergeIntent = await verifyMergeIntentToken(mergeToken);
+      if (mergeIntent && mergeIntent.targetUserId === user.id) {
+        mergePreview = await getMergePreview(user.id, mergeIntent.sourceUserId, mergeIntent.provider);
+      }
+    } catch (error) {
+      console.error('[profile] failed to load merge preview:', error);
+    }
+
     return (
       <div className="min-h-[60vh] bg-[#f5f5f7]">
         <ProfileConsole
@@ -85,6 +104,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
               user={{ ...user, createdAt: dbUser.createdAt }}
               providers={dbUser.accounts.map((account) => account.provider)}
               accountStatus={searchParams?.error === 'OAuthAccountNotLinked' ? 'not-linked' : searchParams?.account}
+              mergePreview={mergePreview}
             />
           )}
           data={profileData}

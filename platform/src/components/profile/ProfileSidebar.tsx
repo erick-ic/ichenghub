@@ -4,6 +4,7 @@ import { signOut } from '../../../auth';
 import UserAvatar from './UserAvatar';
 import LogoutButton from './LogoutButton';
 import AccountConnections from './AccountConnections';
+import type { AccountMergePreview } from '@/lib/account-lifecycle';
 
 export interface ProfileUser {
   id?: string | null;
@@ -17,6 +18,7 @@ interface ProfileSidebarProps {
   user: ProfileUser;
   providers: string[];
   accountStatus?: string;
+  mergePreview?: AccountMergePreview | null;
 }
 
 function formatJoinedAt(value: Date | string | null | undefined, locale: string): string | null {
@@ -31,7 +33,7 @@ function formatJoinedAt(value: Date | string | null | undefined, locale: string)
 }
 
 // 三栏控制台 · 左侧用户卡片（服务端组件，内含 signOut server action）
-export default async function ProfileSidebar({ user, providers, accountStatus }: ProfileSidebarProps) {
+export default async function ProfileSidebar({ user, providers, accountStatus, mergePreview }: ProfileSidebarProps) {
   const [t, locale] = await Promise.all([
     getTranslations('Profile'),
     getLocale(),
@@ -46,12 +48,9 @@ export default async function ProfileSidebar({ user, providers, accountStatus }:
         <h1 className="mt-4 truncate text-lg font-bold text-gray-900" title={user.name ?? ''}>
           {user.name}
         </h1>
-        <p className="mt-1 truncate text-sm text-gray-500" title={user.email ?? ''}>
-          {user.email}
-        </p>
 
         {joinedAt && (
-          <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-gray-400">
+          <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-gray-400">
             <CalendarDays className="h-3.5 w-3.5" />
             <span>{t('joinedAt')}</span>
             <span className="text-gray-500">{joinedAt}</span>
@@ -67,7 +66,7 @@ export default async function ProfileSidebar({ user, providers, accountStatus }:
           }}
         />
       </div>
-      <AccountConnections locale={locale} providers={providers} status={accountStatus} />
+      <AccountConnections locale={locale} providers={providers} status={accountStatus} mergePreview={mergePreview} />
     </div>
   );
 }
