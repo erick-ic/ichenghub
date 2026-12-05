@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from '@/navigation';
 import { trackResourceAction } from '@/app/actions/statsActions';
+import { ensureLocaleAnalyticsPath } from '@/lib/analytics-path';
 import { saveHandoffFile } from '@/lib/tool-file-handoff';
 import {
   estimateGifOutput,
@@ -40,7 +41,9 @@ const DEFAULT_OPTIONS: VideoToGifOptions = {
 
 export default function VideoToGifConverter() {
   const t = useTranslations('VideoToGif');
+  const locale = useLocale();
   const router = useRouter();
+  const analyticsPath = ensureLocaleAnalyticsPath('/videogif', locale);
 
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [metadata, setMetadata] = useState<VideoMetadata | null>(null);
@@ -219,7 +222,7 @@ export default function VideoToGifConverter() {
 
         if (resultUrlRef.current) URL.revokeObjectURL(resultUrlRef.current);
         setResult(nextResult);
-        trackResourceAction('/videogif', 'TOOL', 'VIDEOGIF_GENERATE_SUCCESS', '/videogif').catch(() => {});
+        trackResourceAction('/videogif', 'TOOL', 'VIDEOGIF_GENERATE_SUCCESS', analyticsPath).catch(() => {});
         // On mobile/tablet stacked layout, scroll smoothly back up to reveal the generated GIF
         if (typeof window !== 'undefined' && window.innerWidth < 1024) {
           window.requestAnimationFrame(() => {
@@ -233,7 +236,7 @@ export default function VideoToGifConverter() {
         setIsConverting(false);
       }
     },
-    [videoUrl, metadata, mapErrorToMessage]
+    [videoUrl, metadata, mapErrorToMessage, analyticsPath]
   );
 
   const handleConvert = useCallback(() => {
@@ -258,9 +261,9 @@ export default function VideoToGifConverter() {
       maxColors: nextColors,
     };
     setOptions(nextOptions);
-    trackResourceAction('/videogif', 'TOOL', 'VIDEOGIF_COMPRESS_SMALLER', '/videogif').catch(() => {});
+    trackResourceAction('/videogif', 'TOOL', 'VIDEOGIF_COMPRESS_SMALLER', analyticsPath).catch(() => {});
     void runConvertWithOptions(nextOptions);
-  }, [canCompressFurther, isConverting, options, runConvertWithOptions]);
+  }, [canCompressFurther, isConverting, options, runConvertWithOptions, analyticsPath]);
 
   const handleCancelConvert = useCallback(() => {
     convertAbortRef.current?.abort();
@@ -276,8 +279,8 @@ export default function VideoToGifConverter() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    trackResourceAction('/videogif', 'TOOL', 'VIDEOGIF_DOWNLOAD_GIF', '/videogif').catch(() => {});
-  }, [result]);
+    trackResourceAction('/videogif', 'TOOL', 'VIDEOGIF_DOWNLOAD_GIF', analyticsPath).catch(() => {});
+  }, [result, analyticsPath]);
 
   const handleHandoff = useCallback(
     async (target: 'convert') => {
@@ -286,7 +289,7 @@ export default function VideoToGifConverter() {
       try {
         const gifFile = new File([result.blob], result.fileName, { type: 'image/gif' });
         const handoffId = await saveHandoffFile(gifFile);
-        trackResourceAction('/videogif', 'TOOL', 'VIDEOGIF_TO_CONVERT', '/videogif').catch(() => {});
+        trackResourceAction('/videogif', 'TOOL', 'VIDEOGIF_TO_CONVERT', analyticsPath).catch(() => {});
         router.push(`/${target}?handoff=${encodeURIComponent(handoffId)}`);
       } catch {
         setErrorMessage(t('errHandoffFailed'));
@@ -294,7 +297,7 @@ export default function VideoToGifConverter() {
         setHandoffTarget(null);
       }
     },
-    [result, router, t]
+    [result, router, t, analyticsPath]
   );
 
   const estimate = useMemo(() => {

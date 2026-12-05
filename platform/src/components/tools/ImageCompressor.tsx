@@ -3,10 +3,11 @@
 import { useState, useCallback, useRef, memo, startTransition, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Upload, Download, Loader2, ZoomIn, X, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import Image from 'next/image';
 import imageCompression from 'browser-image-compression';
 import { trackResourceAction } from '@/app/actions/statsActions';
+import { ensureLocaleAnalyticsPath } from '@/lib/analytics-path';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import RangeSlider from '@/components/ui/RangeSlider';
@@ -117,6 +118,8 @@ interface ImageCompressorProps {
 
 export default function ImageCompressor({ toolId = null }: ImageCompressorProps) {
   const t = useTranslations('ImageCompressor');
+  const locale = useLocale();
+  const analyticsPath = ensureLocaleAnalyticsPath('/imgcompress', locale);
   const [isCompressing, setIsCompressing] = useState(false);
   const [originalImage, setOriginalImage] = useState<ImageInfo | null>(null);
   const [compressedImage, setCompressedImage] = useState<ImageInfo | null>(null);
@@ -421,8 +424,8 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
     link.click();
     document.body.removeChild(link);
 
-    await trackResourceAction(toolId, 'TOOL', 'IMAGE_COMPRESS_SUCCESS', '/imgcompress');
-  }, [compressedImage, originalImage, toolId]);
+    await trackResourceAction(toolId, 'TOOL', 'IMAGE_COMPRESS_SUCCESS', analyticsPath);
+  }, [compressedImage, originalImage, toolId, analyticsPath]);
 
   const handleReselect = useCallback(() => {
     if (isCompressing || !fileInputRef.current) return;

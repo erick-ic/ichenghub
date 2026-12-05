@@ -6,6 +6,7 @@ import motionStyles from './card-motion.module.css';
 import { Plus, Pencil, Trash2, RotateCcw, Search, ChevronDown, LayoutGrid, ExternalLink, Sparkles } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
 import { trackResourceAction } from '@/app/actions/statsActions';
+import { ensureLocaleAnalyticsPath } from '@/lib/analytics-path';
 import PlatformConfigModal from './PlatformConfigModal';
 import ConfirmModal from './ConfirmModal';
 import ImportExportModal from './ImportExportModal';
@@ -152,6 +153,7 @@ export default function AiQuotaTracker() {
   const [orderAnnouncement, setOrderAnnouncement] = useState('');
   const t = useTranslations('AiQuota');
   const locale = useLocale();
+  const analyticsPath = ensureLocaleAnalyticsPath(ANALYTICS_PATH, locale);
 
   // 根据当前语言取平台/指标名称，当前语言为空时回退到另一种语言
   const pickName = (zh: string, en: string) => {
@@ -330,7 +332,7 @@ export default function AiQuotaTracker() {
     );
     const actionType = editingPlatform ? 'AI_QUOTA_EDIT_PLATFORM' : 'AI_QUOTA_ADD_PLATFORM';
     // 本地 localStorage 平台 id 不是 ToolCard.id，资源 ID 留空；工具级归属由页面 VIEW 埋点承载
-    trackResourceAction(null, 'TOOL', actionType, ANALYTICS_PATH).catch(() => {});
+    trackResourceAction(null, 'TOOL', actionType, analyticsPath).catch(() => {});
     setPlatforms((prev) => {
       const exists = prev.some((p) => p.id === ready.id);
       const next = exists
@@ -352,7 +354,7 @@ export default function AiQuotaTracker() {
   // ===== 确认删除 =====
   const handleConfirmDelete = () => {
     const id = deletingPlatformId;
-    trackResourceAction(null, 'TOOL', 'AI_QUOTA_DELETE_PLATFORM', ANALYTICS_PATH).catch(() => {});
+    trackResourceAction(null, 'TOOL', 'AI_QUOTA_DELETE_PLATFORM', analyticsPath).catch(() => {});
     let isBecomingEmpty = false;
     setPlatforms((prev) => {
       const next = prev.filter((p) => p.id !== id);
@@ -376,7 +378,7 @@ export default function AiQuotaTracker() {
   const handleCreateSamples = () => {
     try {
       const today = getTodayStr();
-      trackResourceAction(null, 'TOOL', 'AI_QUOTA_CREATE_SAMPLES', ANALYTICS_PATH).catch(() => {});
+      trackResourceAction(null, 'TOOL', 'AI_QUOTA_CREATE_SAMPLES', analyticsPath).catch(() => {});
       setPlatforms(rebuildSamplePlatforms);
       setLastResetDate(today);
       persist(rebuildSamplePlatforms, today);
@@ -417,7 +419,7 @@ export default function AiQuotaTracker() {
     const id = resettingPlatformId;
     const today = getTodayStr();
     const crossedDay = lastResetDate !== today;
-    trackResourceAction(null, 'TOOL', 'AI_QUOTA_RESET_PLATFORM', ANALYTICS_PATH).catch(() => {});
+    trackResourceAction(null, 'TOOL', 'AI_QUOTA_RESET_PLATFORM', analyticsPath).catch(() => {});
     setPlatforms((prev) => {
       const next = prev.map((p) => p.id === id || crossedDay ? resetForNewDay(p) : p);
       persist(next, today);
@@ -438,7 +440,7 @@ export default function AiQuotaTracker() {
   const handleConfirmResetAll = () => {
     const today = getTodayStr();
     const crossedDay = lastResetDate !== today;
-    trackResourceAction(null, 'TOOL', 'AI_QUOTA_RESET_ALL', ANALYTICS_PATH).catch(() => {});
+    trackResourceAction(null, 'TOOL', 'AI_QUOTA_RESET_ALL', analyticsPath).catch(() => {});
     setPlatforms((prev) => {
       const next = prev.map(resetForNewDay);
       persist(next, today);
@@ -455,7 +457,7 @@ export default function AiQuotaTracker() {
     mode: 'replace' | 'merge'
   ) => {
     importedPlatforms = migratePlatformOrder(importedPlatforms);
-    trackResourceAction(null, 'TOOL', 'AI_QUOTA_IMPORT', ANALYTICS_PATH).catch(() => {});
+    trackResourceAction(null, 'TOOL', 'AI_QUOTA_IMPORT', analyticsPath).catch(() => {});
     const today = getTodayStr();
     const readyPlatforms = importedResetDate === today
       ? importedPlatforms.map((platform) => settleExpiredCheckIns(platform))
@@ -667,7 +669,7 @@ export default function AiQuotaTracker() {
                     aria-label={t('aria.openPlatform', { name: pickName(platform.nameZh, platform.nameEn) })}
                     title={t('aria.openPlatform', { name: pickName(platform.nameZh, platform.nameEn) })}
                     onClick={() => {
-                      trackResourceAction(null, 'TOOL', 'AI_QUOTA_OPEN_PLATFORM', ANALYTICS_PATH).catch(() => {});
+                      trackResourceAction(null, 'TOOL', 'AI_QUOTA_OPEN_PLATFORM', analyticsPath).catch(() => {});
                     }}
                     className="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-[#e52129] hover:bg-red-50 transition-colors"
                   >

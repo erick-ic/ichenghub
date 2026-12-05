@@ -25,6 +25,7 @@ import {
 } from '@/lib/codecard/codecard-service';
 import { saveHandoffFile } from '@/lib/tool-file-handoff';
 import { trackResourceAction } from '@/app/actions/statsActions';
+import { ensureLocaleAnalyticsPath } from '@/lib/analytics-path';
 
 const ANALYTICS_PATH = '/codecard';
 const useIsomorphicLayoutEffect =
@@ -37,6 +38,7 @@ interface CodeCardGeneratorProps {
 export default function CodeCardGenerator({ toolId = null }: CodeCardGeneratorProps) {
   const router = useRouter();
   const locale = useLocale();
+  const analyticsPath = ensureLocaleAnalyticsPath(ANALYTICS_PATH, locale);
   const isEn = locale === 'en';
   const [content, setContent] = useState<string>(INITIAL_CODECARD_CONTENT);
   const [options, setOptions] = useState<CodeCardOptions>(DEFAULT_CODECARD_OPTIONS);
@@ -184,32 +186,32 @@ export default function CodeCardGenerator({ toolId = null }: CodeCardGeneratorPr
     setExporting(true);
     try {
       await downloadCardPng(content, options);
-      trackResourceAction(toolId, 'TOOL', 'CODECARD_DOWNLOAD_PNG', ANALYTICS_PATH).catch(() => {});
+      trackResourceAction(toolId, 'TOOL', 'CODECARD_DOWNLOAD_PNG', analyticsPath).catch(() => {});
     } catch {
       // Silent export error
     } finally {
       setExporting(false);
     }
-  }, [content, options, exporting, toolId]);
+  }, [content, options, exporting, toolId, analyticsPath]);
 
   const handleDownloadWebp = useCallback(async () => {
     if (!content.trim() || exporting) return;
     setExporting(true);
     try {
       await downloadCardWebp(content, options);
-      trackResourceAction(toolId, 'TOOL', 'CODECARD_DOWNLOAD_WEBP', ANALYTICS_PATH).catch(() => {});
+      trackResourceAction(toolId, 'TOOL', 'CODECARD_DOWNLOAD_WEBP', analyticsPath).catch(() => {});
     } catch {
       // Silent export error
     } finally {
       setExporting(false);
     }
-  }, [content, options, exporting, toolId]);
+  }, [content, options, exporting, toolId, analyticsPath]);
 
   const handleDownloadSvg = useCallback(() => {
     if (!content.trim()) return;
     downloadCardSvg(content, options);
-    trackResourceAction(toolId, 'TOOL', 'CODECARD_DOWNLOAD_SVG', ANALYTICS_PATH).catch(() => {});
-  }, [content, options, toolId]);
+    trackResourceAction(toolId, 'TOOL', 'CODECARD_DOWNLOAD_SVG', analyticsPath).catch(() => {});
+  }, [content, options, toolId, analyticsPath]);
 
   const handleCopyPng = useCallback(async () => {
     if (!content.trim() || exporting) return;
@@ -226,13 +228,13 @@ export default function CodeCardGenerator({ toolId = null }: CodeCardGeneratorPr
         clearTimeout(copyTimerRef.current);
       }
       copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
-      trackResourceAction(toolId, 'TOOL', 'CODECARD_COPY_PNG', ANALYTICS_PATH).catch(() => {});
+      trackResourceAction(toolId, 'TOOL', 'CODECARD_COPY_PNG', analyticsPath).catch(() => {});
     } catch {
       setCopyError(true);
     } finally {
       setExporting(false);
     }
-  }, [content, options, exporting, toolId]);
+  }, [content, options, exporting, toolId, analyticsPath]);
 
   const handleSendToCompress = useCallback(async () => {
     if (!content.trim() || handoffBusy) return;
@@ -240,7 +242,7 @@ export default function CodeCardGenerator({ toolId = null }: CodeCardGeneratorPr
     try {
       const file = await createCardFileForHandoff(content, options);
       const handoffId = await saveHandoffFile(file);
-      trackResourceAction(toolId, 'TOOL', 'CODECARD_TO_COMPRESS', ANALYTICS_PATH).catch(() => {});
+      trackResourceAction(toolId, 'TOOL', 'CODECARD_TO_COMPRESS', analyticsPath).catch(() => {});
       router.push(`/imgcompress?handoff=${encodeURIComponent(handoffId)}`);
     } catch {
       // Fallback: navigate without handoff
@@ -248,7 +250,7 @@ export default function CodeCardGenerator({ toolId = null }: CodeCardGeneratorPr
     } finally {
       setHandoffBusy(false);
     }
-  }, [content, options, handoffBusy, router, toolId]);
+  }, [content, options, handoffBusy, router, toolId, analyticsPath]);
 
   const isTransparentBg =
     options.showBackground && options.background === 'transparent' && options.padding > 0;

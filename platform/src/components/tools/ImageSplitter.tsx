@@ -20,8 +20,9 @@ import {
   ChevronRight,
   RotateCcw,
 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { trackResourceAction } from '@/app/actions/statsActions';
+import { ensureLocaleAnalyticsPath } from '@/lib/analytics-path';
 import { createZipBlob, type ZipEntryInput } from '@/lib/zip-builder';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
@@ -153,6 +154,8 @@ function loadHtmlImage(url: string): Promise<HTMLImageElement> {
 
 export default function ImageSplitter({ toolId = null }: ImageSplitterProps) {
   const t = useTranslations('ImageSplitter');
+  const locale = useLocale();
+  const analyticsPath = ensureLocaleAnalyticsPath(ANALYTICS_PATH, locale);
 
   const [img, setImg] = useState<SourceImage | null>(null);
   const [rows, setRows] = useState(3);
@@ -571,7 +574,7 @@ export default function ImageSplitter({ toolId = null }: ImageSplitterProps) {
         const ext = EXT_MAP[format];
         const filename = `${base}_r${tile.row + 1}_c${tile.col + 1}.${ext}`;
         triggerDownload(blob, filename);
-        trackResourceAction(toolId, 'TOOL', 'IMAGE_SPLIT_DOWNLOAD_SINGLE', ANALYTICS_PATH).catch(
+        trackResourceAction(toolId, 'TOOL', 'IMAGE_SPLIT_DOWNLOAD_SINGLE', analyticsPath).catch(
           () => {},
         );
       } catch (err) {
@@ -581,7 +584,7 @@ export default function ImageSplitter({ toolId = null }: ImageSplitterProps) {
         setDownloadingIndex(null);
       }
     },
-    [img, downloadingIndex, isExportingAll, renderTileBlob, format, quality, triggerDownload, toolId, t],
+    [img, downloadingIndex, isExportingAll, renderTileBlob, format, quality, triggerDownload, toolId, t, analyticsPath],
   );
 
   const handleDownloadAllZip = useCallback(async () => {
@@ -603,7 +606,7 @@ export default function ImageSplitter({ toolId = null }: ImageSplitterProps) {
           return;
         }
         triggerDownload(blob, `${base}_1x1.${ext}`);
-        trackResourceAction(toolId, 'TOOL', 'IMAGE_SPLIT_DOWNLOAD_SINGLE', ANALYTICS_PATH).catch(
+        trackResourceAction(toolId, 'TOOL', 'IMAGE_SPLIT_DOWNLOAD_SINGLE', analyticsPath).catch(
           () => {},
         );
         return;
@@ -634,7 +637,7 @@ export default function ImageSplitter({ toolId = null }: ImageSplitterProps) {
       setDownloadedAllFeedback(true);
       if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
       feedbackTimerRef.current = setTimeout(() => setDownloadedAllFeedback(false), 2500);
-      trackResourceAction(toolId, 'TOOL', 'IMAGE_SPLIT_DOWNLOAD_ZIP', ANALYTICS_PATH).catch(
+      trackResourceAction(toolId, 'TOOL', 'IMAGE_SPLIT_DOWNLOAD_ZIP', analyticsPath).catch(
         () => {},
       );
     } catch (err) {
@@ -656,6 +659,7 @@ export default function ImageSplitter({ toolId = null }: ImageSplitterProps) {
     triggerDownload,
     toolId,
     t,
+    analyticsPath,
   ]);
 
   const totalTiles = rows * cols;

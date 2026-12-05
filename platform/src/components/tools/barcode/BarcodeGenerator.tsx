@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { useLocale } from 'next-intl';
 import { useDebounce } from 'use-debounce';
 import BarcodeConfigPanel from './BarcodeConfigPanel';
 import BarcodePreviewPanel from './BarcodePreviewPanel';
@@ -16,6 +17,7 @@ import {
   type BarcodeRenderResult,
 } from '@/lib/barcode/barcode-service';
 import { trackResourceAction } from '@/app/actions/statsActions';
+import { ensureLocaleAnalyticsPath } from '@/lib/analytics-path';
 
 const ANALYTICS_PATH = '/barcode';
 const INITIAL_VALUE = '123456789012';
@@ -25,6 +27,8 @@ interface BarcodeGeneratorProps {
 }
 
 export default function BarcodeGenerator({ toolId = null }: BarcodeGeneratorProps) {
+  const locale = useLocale();
+  const analyticsPath = ensureLocaleAnalyticsPath(ANALYTICS_PATH, locale);
   const [value, setValue] = useState<string>(INITIAL_VALUE);
   const [options, setOptions] = useState<BarcodeOptions>(DEFAULT_BARCODE_OPTIONS);
   const [result, setResult] = useState<BarcodeRenderResult | null>(null);
@@ -93,17 +97,17 @@ export default function BarcodeGenerator({ toolId = null }: BarcodeGeneratorProp
     if (!result) return;
     try {
       await downloadBarcodePng(result, options.background, options.format);
-      trackResourceAction(toolId, 'TOOL', 'BARCODE_DOWNLOAD_PNG', ANALYTICS_PATH).catch(() => {});
+      trackResourceAction(toolId, 'TOOL', 'BARCODE_DOWNLOAD_PNG', analyticsPath).catch(() => {});
     } catch {
       // 导出异常静默处理
     }
-  }, [result, options.background, options.format, toolId]);
+  }, [result, options.background, options.format, toolId, analyticsPath]);
 
   const handleDownloadSvg = useCallback(() => {
     if (!result) return;
     downloadBarcodeSvg(result.svgString, options.format);
-    trackResourceAction(toolId, 'TOOL', 'BARCODE_DOWNLOAD_SVG', ANALYTICS_PATH).catch(() => {});
-  }, [result, options.format, toolId]);
+    trackResourceAction(toolId, 'TOOL', 'BARCODE_DOWNLOAD_SVG', analyticsPath).catch(() => {});
+  }, [result, options.format, toolId, analyticsPath]);
 
   const handleCopyPng = useCallback(async () => {
     if (!result) return;
@@ -119,11 +123,11 @@ export default function BarcodeGenerator({ toolId = null }: BarcodeGeneratorProp
         clearTimeout(copyTimerRef.current);
       }
       copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
-      trackResourceAction(toolId, 'TOOL', 'BARCODE_COPY_PNG', ANALYTICS_PATH).catch(() => {});
+      trackResourceAction(toolId, 'TOOL', 'BARCODE_COPY_PNG', analyticsPath).catch(() => {});
     } catch {
       setCopyError(true);
     }
-  }, [result, options.background, toolId]);
+  }, [result, options.background, toolId, analyticsPath]);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">

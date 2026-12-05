@@ -24,8 +24,9 @@ import {
   Octagon,
   PenTool,
 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { trackResourceAction } from '@/app/actions/statsActions';
+import { ensureLocaleAnalyticsPath } from '@/lib/analytics-path';
 import RangeSlider from '@/components/ui/RangeSlider';
 import { consumeHandoffFile } from '@/lib/tool-file-handoff';
 
@@ -381,6 +382,8 @@ interface ImageCropperProps {
 
 export default function ImageCropper({ toolId = null }: ImageCropperProps) {
   const t = useTranslations('ImageCropper');
+  const locale = useLocale();
+  const analyticsPath = ensureLocaleAnalyticsPath(ANALYTICS_PATH, locale);
 
   // ===== 图像与视图状态 =====
   const [img, setImg] = useState<SourceImage | null>(null);
@@ -1322,7 +1325,7 @@ export default function ImageCropper({ toolId = null }: ImageCropperProps) {
         link.click();
         document.body.removeChild(link);
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        trackResourceAction(toolId, 'TOOL', 'IMAGE_CROP_SUCCESS', ANALYTICS_PATH).catch(() => {});
+        trackResourceAction(toolId, 'TOOL', 'IMAGE_CROP_SUCCESS', analyticsPath).catch(() => {});
       } catch (err) {
         console.error('Export failed:', err);
         setError(t('errorExport'));
@@ -1330,7 +1333,7 @@ export default function ImageCropper({ toolId = null }: ImageCropperProps) {
         setIsExporting(false);
       }
     });
-  }, [img, isExporting, exportBlob, format, t, toolId]);
+  }, [img, isExporting, exportBlob, format, t, toolId, analyticsPath]);
 
   // iOS Safari 穿透：Blob Promise 必须在点击事件中同步构造并立即交给 ClipboardItem
   const handleCopy = useCallback(() => {
@@ -1355,7 +1358,7 @@ export default function ImageCropper({ toolId = null }: ImageCropperProps) {
           setCopied(true);
           if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
           copiedTimerRef.current = setTimeout(() => setCopied(false), 2000);
-          trackResourceAction(toolId, 'TOOL', 'IMAGE_CROP_SUCCESS', ANALYTICS_PATH).catch(() => {});
+          trackResourceAction(toolId, 'TOOL', 'IMAGE_CROP_SUCCESS', analyticsPath).catch(() => {});
         })
         .catch(err => {
           console.error('Clipboard write failed:', err);
@@ -1369,7 +1372,7 @@ export default function ImageCropper({ toolId = null }: ImageCropperProps) {
       console.error('Clipboard write failed:', err);
       setError(t('errorCopy'));
     }
-  }, [img, exportBlob, t, toolId]);
+  }, [img, exportBlob, t, toolId, analyticsPath]);
 
   const freeRectMode = shape === 'rect' && aspect === 'free';
   const activeHandles = freeRectMode ? [...CORNER_HANDLES, ...EDGE_HANDLES] : CORNER_HANDLES;

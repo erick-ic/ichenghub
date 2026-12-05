@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import { incrementCounter } from '@/lib/counter';
+import { ensureLocaleAnalyticsPath, extractLocaleFromPath } from '@/lib/analytics-path';
 import { withMetrics } from '@/app/actions/withMetrics';
 import { auth } from '../../../../../auth';
 
@@ -30,6 +31,16 @@ async function handlePost(req: NextRequest) {
     const ip = xff ? xff.split(',')[0].trim() : req.headers.get('x-real-ip') || '127.0.0.1';
     const ipHash = crypto.createHash('sha256').update(ip).digest('hex');
     const userAgent = req.headers.get('user-agent') || null;
+    const referer = req.headers.get('referer');
+    let refererLocale: string | null = null;
+    if (referer) {
+      try {
+        refererLocale = extractLocaleFromPath(new URL(referer).pathname);
+      } catch {
+        refererLocale = null;
+      }
+    }
+    const blogPath = ensureLocaleAnalyticsPath(`/blog/${id}`, refererLocale);
 
     const now = new Date();
     const windowStart = new Date(now.getTime() - VIEW_WINDOW);
@@ -70,7 +81,7 @@ async function handlePost(req: NextRequest) {
           resourceId: id,
           resourceType: 'BLOG',
           actionType: 'VIEW',
-          path: `/blog/${id}`,
+          path: blogPath,
         },
       });
 

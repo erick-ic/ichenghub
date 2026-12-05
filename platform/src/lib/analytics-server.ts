@@ -2,7 +2,11 @@ import { headers } from 'next/headers';
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import { getBeijingTodayStart } from '@/lib/time';
-import { normalizeAnalyticsPath } from '@/lib/analytics-path';
+import {
+  ensureLocaleAnalyticsPath,
+  extractLocaleFromPath,
+  normalizeAnalyticsPath,
+} from '@/lib/analytics-path';
 import { auth } from '../../auth';
 
 export interface RecordAnalyticsParams {
@@ -115,10 +119,15 @@ export async function recordAnalyticsLog({
   }
 
   // 未显式传入 path 时，优先从 referer 提取路径部分，最后退回 fallbackPath
-  // 统一去除非根路径尾斜杠（如 /zh/ -> /zh、/en/ -> /en），避免统计与同日去重分裂
+  // 统一去除非根路径尾斜杠（如 /zh/ -> /zh、/en/ -> /en），并在缺少语言前缀时从 referer 兜底补齐
+  const refererPath = extractRefererPath(headerList);
   let logPath = normalizeAnalyticsPath(path);
   if (!logPath) {
-    logPath = normalizeAnalyticsPath(extractRefererPath(headerList) || fallbackPath);
+    logPath = normalizeAnalyticsPath(refererPath || fallbackPath);
+  }
+  const refererLocale = extractLocaleFromPath(refererPath);
+  if (logPath && refererLocale) {
+    logPath = ensureLocaleAnalyticsPath(logPath, refererLocale);
   }
 
   if (!skipDuplicateCheck) {
