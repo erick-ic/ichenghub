@@ -33,7 +33,7 @@ export interface RelatedGuideLink {
 }
 
 export interface ToolGuideContent {
-  slug: 'imgcompress' | 'imgcrop' | 'imgsplit' | 'qrcode' | 'barcode' | 'aiquota';
+  slug: 'imgcompress' | 'imgcrop' | 'imgsplit' | 'qrcode' | 'barcode' | 'codecard' | 'aiquota';
   path: string;
   name: string;
   applicationCategory: string;
@@ -809,6 +809,129 @@ const TOOL_GUIDES: Record<'zh' | 'en', Record<ToolGuideContent['slug'], ToolGuid
         },
       ],
     },
+    codecard: {
+      slug: 'codecard',
+      path: '/codecard',
+      name: '代码与提示词卡片生成器',
+      applicationCategory: 'DeveloperApplication',
+      overviewTitle: '浏览器本地版 Ray.so / Carbon 代码与 Prompt 分享图生成器',
+      overview:
+        '将代码片段或 AI 提示词一键排版为带 macOS 窗口框、流光渐变背景与语法高亮的高清卡片图，支持 1x/2x/3x PNG、WebP、矢量 SVG 导出以及无缝发送到本地图片压缩器，全程零上传。',
+      features: [
+        {
+          title: '代码与提示词双模式渲染',
+          desc: '代码模式内置 PrismJS 支持 TypeScript、Python、Go、Rust、SQL 等 16 种语言语法高亮；提示词模式专为 AI Prompt 设计，自动高亮 # 标题、{{变量}}、[占位符]、**加粗** 与角色前缀。',
+        },
+        {
+          title: '9 套高质感主题与 8 款流光背景',
+          desc: '提供 Midnight、Dracula、Nord、Monokai、Tokyo Night、Catppuccin、GitHub Light、Warm Paper 与 Solarized 暗/亮色主题，搭配 8 款多层次渐变与透明背景，满足深色技术风与明亮图文风。',
+        },
+        {
+          title: '社交比例预设与重点行 / Diff 标注',
+          desc: '支持自适应、16:9（博客/X）、4:3（PPT）、3:4（小红书竖屏）与 1:1 比例，并可通过“2, 5-7, +8, -3”语法精准标注蓝色重点行、绿色新增行与红色删除行。',
+        },
+        {
+          title: '高清 PNG / WebP / 矢量 SVG 与跨工具协同',
+          desc: '支持 1x/2x/3x Retina 倍率导出、一键复制图片到剪贴板，以及通过本地 IndexedDB 一键发送到「本地图片压缩器」继续瘦身。',
+        },
+      ],
+      howToTitle: '代码与提示词卡片使用步骤',
+      steps: [
+        {
+          title: '选择模式并粘贴内容',
+          desc: '切换「代码卡片」或「提示词卡片」模式，粘贴你的代码或 AI Prompt，也可点击「快速示例」立即预览效果。',
+        },
+        {
+          title: '挑选主题与渐变背景',
+          desc: '选择编程语言或自定义卡片标签、窗口文件名，并挑选契合发布平台的渐变背景与暗/亮卡片配色。',
+        },
+        {
+          title: '微调比例与重点行高亮',
+          desc: '展开「画布比例、窗口框与排版」，按需选择 16:9 / 3:4 比例、macOS 窗口样式、留白字号以及需要突出的重点行号。',
+        },
+        {
+          title: '导出高清图片或直接复制',
+          desc: '选择 1x / 2x / 3x 清晰度后，一键下载 PNG、WebP、SVG 或复制图片直接粘贴到技术博客、GitHub README、X 或小红书。',
+        },
+      ],
+      comparison: {
+        title: '不同导出格式适用场景对比',
+        description: '本工具同时提供 PNG、WebP 与 SVG 三种纯前端导出格式，可按发布平台灵活选择：',
+        headers: ['导出格式', '核心特点', '推荐发布场景'],
+        rows: [
+          ['PNG（2x / 3x）', '无损清晰、支持透明背景、兼容性最好', 'GitHub README、X/Twitter、小红书、微信公众号与技术文档'],
+          ['WebP（2x）', '同画质下体积比 PNG 小 50%–70%', '个人技术博客、独立站配图与对加载速度敏感的网页'],
+          ['SVG（矢量）', '无限放大不模糊、保留独立文本层', 'Keynote/PPT 演示、Figma 二次排版与高清印刷材料'],
+        ],
+      },
+      howItWorksTitle: '纯前端 Canvas 2D 与原生 SVG 双引擎渲染原理',
+      howItWorksParagraphs: [
+        '与依赖 DOM 截图（html2canvas / foreignObject）容易出现字体错位、阴影裁切或 Safari 跨域污染的方案不同，本工具采用纯前端词法分析 + Canvas 2D 排版引擎。代码模式通过浏览器内嵌的 PrismJS 将代码拆分为精确的语义 Token，提示词模式则通过轻量规则识别标题、角色前缀与模板变量占位符。',
+        '排版引擎实时测量中英文混排宽度并执行自动换行，随后按你选择的 1x/2x/3x Retina 倍率在 Canvas 上绘制多层流光渐变、柔和投影、macOS 窗口栏与锐利文字；导出 SVG 时则直接输出标准矢量节点，保证每张图片在各类屏幕上都清晰锐利。',
+      ],
+      privacyTitle: '零上传、纯本地处理承诺',
+      privacyPoints: [
+        '所有代码解析、Prompt 分词、Canvas/SVG 渲染、文件导出与剪贴板复制均在当前浏览器内存中完成。',
+        '你的业务源码、私有配置或未公开的提示词工程绝不会发送到任何远程服务器。',
+        '无需注册登录、无强制水印，底部署名可自由编辑或一键关闭。',
+      ],
+      useCases: [
+        '技术博客与 GitHub README：为关键代码片段与架构配置制作高颜值配图，提升文档阅读体验。',
+        'X / Twitter 与技术社区分享：用 16:9 或自适应卡片搭配重点行高亮，直观展示核心实现思路。',
+        '小红书 / 公众号 AI 提示词干货：用提示词模式 + 3:4 竖屏比例，自动突出变量占位符与角色结构。',
+        '团队分享与 PPT 演示：导出矢量 SVG 或透明背景 PNG，直接嵌入幻灯片中无损放大。',
+      ],
+      limitations: [
+        'Canvas 字体渲染依赖本机已安装的等宽与系统无衬线字体（如 JetBrains Mono、SF Mono、PingFang SC、Microsoft YaHei）。',
+        '单张卡片建议控制在 5–35 行以内，过长的代码片段会导致图片高度过大，不利于社交平台阅读。',
+      ],
+      faqs: [
+        {
+          question: '代码卡片和提示词卡片有什么区别？',
+          answer:
+            '代码模式使用 PrismJS 按编程语言进行语法高亮并默认显示行号；提示词模式采用更适合阅读的无衬线排版，自动为 # 标题、{{变量}}、[占位符]、**加粗** 与“角色：/任务：”等结构化前缀着色。',
+        },
+        {
+          question: '如何高亮指定的几行代码或标注 Diff 改动？',
+          answer:
+            '展开「画布比例、窗口框与排版」，在「行高亮 / Diff 标记」输入框中填写行号或区间：纯数字（如 2, 5-7）显示蓝色重点高亮，+ 前缀（如 +8）显示绿色新增，- 前缀（如 -3）显示红色删除。',
+        },
+        {
+          question: '2x 和 3x 导出有什么区别？',
+          answer:
+            '2x 适配绝大多数 Retina 屏幕、博客与社交媒体，文件体积与清晰度最均衡；3x 适合超高分屏展示或需要大幅裁切放大的场景。',
+        },
+        {
+          question: '我的私有代码或提示词会被上传吗？',
+          answer:
+            '不会。本工具 100% 在你的浏览器本地运行，不产生任何内容上传请求，即使断网也能正常渲染与导出。',
+        },
+      ],
+      relatedTools: [
+        {
+          name: '本地图片压缩器',
+          desc: '将导出的高清卡片图在浏览器本地无损或有损压缩，进一步减小博客配图体积。',
+          href: '/imgcompress',
+        },
+        {
+          name: '本地图片分割器',
+          desc: '将长代码卡片或长图按自定义分割线切成多张适合小红书/朋友圈发布的小图。',
+          href: '/imgsplit',
+        },
+      ],
+      relatedGuides: [
+        {
+          title: '代码与 AI 提示词卡片出图实战指南：比例、主题、Diff 标注与格式选型',
+          desc: '按博客、GitHub README、X/Twitter 与小红书场景梳理比例、主题、Diff 标记与导出格式选择。',
+          href: '/guides/code-and-prompt-card-guide',
+        },
+        {
+          title: 'JPG、PNG、WebP 与 HEIC 怎么选？网页图片格式与压缩实战指南',
+          desc: '掌握不同图片格式在技术博客与社交媒体中的画质与体积平衡。',
+          href: '/guides/image-format-compression-guide',
+        },
+      ],
+    },
   },
   en: {
     imgcompress: {
@@ -1561,6 +1684,129 @@ const TOOL_GUIDES: Record<'zh' | 'en', Record<ToolGuideContent['slug'], ToolGuid
           title: 'How Browser-Based File Processing Works',
           desc: 'Understand offscreen Canvas rendering and browser-local privacy guarantees.',
           href: '/guides/browser-based-file-processing',
+        },
+      ],
+    },
+    codecard: {
+      slug: 'codecard',
+      path: '/codecard',
+      name: 'Code & Prompt Card Generator',
+      applicationCategory: 'DeveloperApplication',
+      overviewTitle: 'Browser-Local Ray.so & Carbon Alternative for Code and AI Prompts',
+      overview:
+        'Render code snippets or structured AI prompts into polished macOS-framed cards with gradient backgrounds, syntax highlighting, and line emphasis—exported locally as Retina PNG, WebP, or vector SVG with zero uploads.',
+      features: [
+        {
+          title: 'Dual Code & AI Prompt Modes',
+          desc: 'Code mode uses PrismJS across 16 languages with optional line numbers; Prompt mode highlights headings, {{variables}}, [placeholders], **bold**, and role prefixes for readable AI prompt cards.',
+        },
+        {
+          title: '9 Curated Themes & 8 Gradient Backdrops',
+          desc: 'Switch between Midnight, Dracula, Nord, Monokai, Tokyo Night, Catppuccin, GitHub Light, Warm Paper, and Solarized paired with multi-stop mesh gradients or transparent output.',
+        },
+        {
+          title: 'Social Aspect Ratios & Focus / Diff Marks',
+          desc: 'Lock output to Auto, 16:9 (blogs/X), 4:3 (slides), 3:4 (portrait social), or 1:1 square, and annotate lines with "2, 5-7, +8, -3" for blue focus, green added, and red removed lines.',
+        },
+        {
+          title: 'Retina PNG / WebP / SVG & Compressor Handoff',
+          desc: 'Export at 1x, 2x, or 3x DPR, copy directly to clipboard, or hand off the rendered PNG straight to our local Image Compressor via IndexedDB.',
+        },
+      ],
+      howToTitle: 'How to Create a Code or Prompt Card',
+      steps: [
+        {
+          title: 'Pick Mode & Paste Content',
+          desc: 'Choose Code Card or Prompt Card, paste your snippet or AI prompt, or click a Quick Template to try ready-made examples.',
+        },
+        {
+          title: 'Choose Theme & Backdrop',
+          desc: 'Select the syntax language or prompt badge, customize the window title, and pick a gradient backdrop and light/dark theme.',
+        },
+        {
+          title: 'Fine-Tune Ratio & Line Emphasis',
+          desc: 'Expand Appearance & Layout to set aspect ratio, macOS window chrome, padding, font size, watermark, and highlighted line numbers.',
+        },
+        {
+          title: 'Export or Copy Instantly',
+          desc: 'Choose 1x/2x/3x resolution and download PNG, WebP, SVG, or copy the image directly into your blog, README, X post, or slide deck.',
+        },
+      ],
+      comparison: {
+        title: 'Export Format Comparison',
+        description: 'Pick the best format for where you plan to publish your card:',
+        headers: ['Format', 'Key Strengths', 'Best Use Cases'],
+        rows: [
+          ['PNG (2x / 3x)', 'Lossless sharpness, transparency support, universal compatibility', 'GitHub READMEs, X/Twitter posts, docs, and social media'],
+          ['WebP (2x)', '50%–70% smaller than PNG at virtually identical clarity', 'Technical blogs, personal websites, and fast-loading articles'],
+          ['SVG (Vector)', 'Infinitely scalable with crisp vector shapes and text', 'Keynote/PowerPoint slides, Figma editing, and print layouts'],
+        ],
+      },
+      howItWorksTitle: 'Pure Frontend Canvas 2D & Native SVG Rendering',
+      howItWorksParagraphs: [
+        'Unlike DOM-to-image approaches (html2canvas or SVG foreignObject) that often suffer from clipped shadows, inconsistent fonts, or Safari canvas tainting, this tool runs a deterministic tokenizer and layout engine directly in your browser.',
+        'Code snippets are tokenized with PrismJS while AI prompts use semantic pattern matching for variables, headings, and roles. The layout engine measures mixed Latin/CJK widths accurately, then renders multi-stop gradients, soft shadows, macOS window chrome, and crisp typography onto a Retina Canvas or standalone SVG.',
+      ],
+      privacyTitle: '100% Browser-Local Privacy Guarantee',
+      privacyPoints: [
+        'All syntax highlighting, layout calculation, Canvas/SVG rendering, and clipboard copy happen strictly inside local browser memory.',
+        'Proprietary code, internal configs, and private prompt engineering drafts are never transmitted to any server.',
+        'No account required and no forced branding—the footer signature can be customized or turned off with one click.',
+      ],
+      useCases: [
+        'Tech blogs & GitHub READMEs: turn key snippets into crisp visual anchors that stand out in feeds.',
+        'X / Twitter developer threads: highlight the exact lines that matter using 16:9 or Auto cards.',
+        'AI prompt sharing: format system prompts with clear variable pills and role labels in 3:4 portrait cards.',
+        'Talks & slide decks: export transparent PNGs or vector SVGs that stay razor-sharp on large projectors.',
+      ],
+      limitations: [
+        'Canvas typography uses locally installed system monospace and sans-serif fonts (e.g. JetBrains Mono, SF Mono, Inter, PingFang SC).',
+        'For best readability on social feeds, keep cards between 5 and 35 lines.',
+      ],
+      faqs: [
+        {
+          question: 'What is the difference between Code mode and Prompt mode?',
+          answer:
+            'Code mode uses PrismJS language grammars with monospace typography and optional line numbers. Prompt mode uses readable sans-serif typography and highlights # headings, {{variables}}, [placeholders], **bold** text, and role prefixes.',
+        },
+        {
+          question: 'How do I highlight lines or show Diff additions/removals?',
+          answer:
+            'Open "Frame & Layout" and enter comma-separated line numbers or ranges in "Line highlight / Diff marks": plain numbers (2, 5-7) show blue focus, + prefixes (+8) show green additions, and - prefixes (-3) show red removals.',
+        },
+        {
+          question: 'Should I export at 2x or 3x scale?',
+          answer:
+            '2x is ideal for Retina displays, blogs, and social platforms with a great balance of sharpness and file size. Use 3x when you need ultra-high-DPI assets or plan to crop/zoom later.',
+        },
+        {
+          question: 'Is my code or prompt uploaded anywhere?',
+          answer:
+            'No. Everything runs 100% locally in your browser with zero network requests for your content.',
+        },
+      ],
+      relatedTools: [
+        {
+          name: 'Local Image Compressor',
+          desc: 'Shrink exported PNG or WebP cards even further locally in your browser.',
+          href: '/imgcompress',
+        },
+        {
+          name: 'Local Image Splitter',
+          desc: 'Slice long cards into multi-slide carousels with draggable split lines.',
+          href: '/imgsplit',
+        },
+      ],
+      relatedGuides: [
+        {
+          title: 'Code & AI Prompt Card Design Guide: Aspect Ratios, Diff Highlights & Export Formats',
+          desc: 'Channel-by-channel recommendations for ratios, themes, diff marks, and PNG/WebP/SVG exports.',
+          href: '/guides/code-and-prompt-card-guide',
+        },
+        {
+          title: 'JPG, PNG, WebP & HEIC: Choosing the Right Format and Compression',
+          desc: 'Learn how to balance visual clarity and file size for blogs and social posts.',
+          href: '/guides/image-format-compression-guide',
         },
       ],
     },

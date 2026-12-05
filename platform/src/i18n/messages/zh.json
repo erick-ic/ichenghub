@@ -393,6 +393,76 @@
     },
     "privacy": "隐私声明：本工具所有条形码编码、预览、导出与复制均在浏览器本地完成，条码数据不会上传至服务器。"
   },
+  "CodeCard": {
+    "title": "代码与提示词卡片生成器",
+    "description": "纯浏览器本地将代码片段或 AI 提示词渲染为带 macOS 窗口框、渐变背景与语法高亮的高清 PNG / WebP / SVG 分享图。",
+    "metaTitle": "在线代码与提示词卡片截图生成器（本地版 Ray.so / Carbon）- 零上传高清导出",
+    "metaDescription": "免费纯前端代码与 AI 提示词精美卡片生成器，支持 16 种编程语言语法高亮、Prompt 变量语义着色、macOS 窗口框、流光渐变背景、行号与重点行高亮，一键导出 1x/2x/3x 高清 PNG、WebP 与矢量 SVG。",
+    "config": {
+      "title": "内容与样式配置",
+      "subtitle": "自由切换代码与提示词模式，实时调整主题与排版",
+      "resetStyle": "重置样式",
+      "resetDone": "已重置",
+      "modeCode": "代码卡片",
+      "modePrompt": "提示词卡片",
+      "quickTemplates": "快速示例",
+      "codeLabel": "代码片段",
+      "promptLabel": "AI 提示词内容",
+      "codePlaceholder": "粘贴或输入需要生成卡片的代码片段（支持 Tab 缩进）",
+      "promptPlaceholder": "粘贴或输入 AI 提示词，支持高亮 # 标题、'{{变量}}'、[占位符]、**加粗** 与角色前缀",
+      "linesCount": "{count} 行",
+      "copy": "复制",
+      "copied": "已复制",
+      "clear": "清空",
+      "languageLabel": "编程语言",
+      "promptTagLabel": "卡片标签",
+      "windowTitleLabel": "窗口标题 / 文件名",
+      "backgroundLabel": "背景样式",
+      "themeLabel": "卡片配色主题",
+      "appearanceTitle": "画布比例、窗口框与排版",
+      "aspectRatio": "画布比例预设",
+      "windowStyle": "窗口样式",
+      "padding": "背景留白",
+      "contentPadding": "代码内边距",
+      "cardWidth": "卡片宽度",
+      "fontSize": "字体大小",
+      "borderRadius": "窗口圆角",
+      "canvasBorderRadius": "画布圆角",
+      "highlightLines": "行高亮 / Diff 标记（可选）",
+      "highlightPlaceholder": "例如：2, 5-7, +8, -3",
+      "highlightHint": "纯数字为蓝重点，+ 前缀为绿新增，- 前缀为红删除",
+      "showLineNumbers": "显示行号",
+      "showBackground": "显示渐变背景",
+      "showWatermark": "显示底部署名水印"
+    },
+    "preview": {
+      "title": "实时预览与导出",
+      "subtitle": "Canvas 本地高清渲染，支持 PNG / WebP / SVG 与剪贴板直贴",
+      "scaleLabel": "导出清晰度倍率",
+      "scale1x": "1x 标清（体积最小）",
+      "scale2x": "2x 高清 Retina（推荐）",
+      "scale3x": "3x 超清（适合投影或裁切放大）",
+      "fullscreen": "大图预览",
+      "closePreview": "关闭预览",
+      "clickToZoom": "点击查看大图预览",
+      "empty": "在左侧输入代码或提示词后，将在此实时生成精美卡片"
+    },
+    "actions": {
+      "downloadPng": "下载 PNG",
+      "downloadWebp": "下载 WebP",
+      "downloadSvg": "下载 SVG",
+      "copyImage": "复制图片",
+      "copied": "已复制"
+    },
+    "synergy": {
+      "compressHint": "导出图片体积偏大？可无缝发送到本站本地图片压缩器继续瘦身。",
+      "sendToCompress": "发送到图片压缩器"
+    },
+    "errors": {
+      "copyFailed": "当前浏览器限制了剪贴板图片写入，请点击「下载 PNG」保存后使用。"
+    },
+    "privacy": "隐私声明：本工具所有语法高亮解析、Canvas/SVG 渲染、导出与复制均在浏览器本地完成，你的代码与提示词不会上传至任何服务器。"
+  },
   "AiQuota": {
     "indicatorType": "指标类型",
     "usageType": "额度消耗",

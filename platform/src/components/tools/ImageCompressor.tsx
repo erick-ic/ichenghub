@@ -9,6 +9,7 @@ import imageCompression from 'browser-image-compression';
 import { trackResourceAction } from '@/app/actions/statsActions';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
+import RangeSlider from '@/components/ui/RangeSlider';
 import { extractIccFromHeic, injectIccIntoJpeg } from '@/lib/heic-icc';
 import { consumeHandoffFile } from '@/lib/tool-file-handoff';
 
@@ -310,6 +311,14 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
     }
 
     const originalUrl = URL.createObjectURL(fileToProcess);
+    setPreviewMode(null);
+    pendingQualityRef.current = null;
+    setCompressedImage(prev => {
+      if (prev?.url) {
+        URL.revokeObjectURL(prev.url);
+      }
+      return null;
+    });
     setOriginalImage(prev => {
       if (prev?.url) {
         URL.revokeObjectURL(prev.url);
@@ -320,6 +329,10 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
         size: fileToProcess.size,
       };
     });
+
+    if (typeof window !== 'undefined' && window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
 
     await startCompression(fileToProcess, quality);
 
@@ -411,32 +424,13 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
     await trackResourceAction(toolId, 'TOOL', 'IMAGE_COMPRESS_SUCCESS', '/imgcompress');
   }, [compressedImage, originalImage, toolId]);
 
-  const handleReset = useCallback(() => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-      abortControllerRef.current = null;
-    }
+  const handleReselect = useCallback(() => {
+    if (isCompressing || !fileInputRef.current) return;
+    fileInputRef.current.value = '';
+    fileInputRef.current.click();
+  }, [isCompressing]);
 
-    setOriginalImage(prev => {
-      if (prev?.url) {
-        URL.revokeObjectURL(prev.url);
-      }
-      return null;
-    });
-    setCompressedImage(prev => {
-      if (prev?.url) {
-        URL.revokeObjectURL(prev.url);
-      }
-      return null;
-    });
-    setError(null);
-    setQuality(80);
-    setPreviewMode(null);
-    pendingQualityRef.current = null;
-  }, []);
-
-  const handleQualityChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = parseInt(e.target.value);
+  const handleQualityChange = useCallback((value: number) => {
     if (value >= 10 && value <= 100) {
       setQuality(value);
       
@@ -461,6 +455,13 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
   return (
     <div onPaste={handlePaste}>
       <div className="max-w-2xl mx-auto">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*,.heic,.heif,.avif,.svg,.bmp,.gif"
+        onChange={handleFileChange}
+        className="hidden"
+      />
       {!originalImage ? (
         <div
           className={`
@@ -477,13 +478,6 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
           onDrop={handleDrop}
           onClick={handleClick}
         >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*,.heic,.heif,.avif,.svg,.bmp,.gif"
-            onChange={handleFileChange}
-            className="hidden"
-          />
 
           <div className="flex flex-col items-center gap-4">
             <div className={`
@@ -513,14 +507,15 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
               <span className="text-sm font-medium text-gray-600">{t('compressionQuality')}</span>
               <span className="text-sm font-bold text-[#e52129]">{quality}%</span>
             </div>
-            <input
-              type="range"
-              min="10"
-              max="100"
+            <RangeSlider
+              min={10}
+              max={100}
+              step={1}
               value={quality}
-              onChange={handleQualityChange}
+              recommendedValue={80}
               disabled={isCompressing}
-              className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[#e52129] disabled:cursor-not-allowed"
+              onChange={handleQualityChange}
+              className="w-full"
             />
             <div className="flex justify-between mt-2 text-xs text-gray-400">
               <span>10% ({t('lowQuality')})</span>
@@ -611,9 +606,10 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
           )}
 
           <button
-            onClick={handleReset}
+            type="button"
+            onClick={handleReselect}
             disabled={isCompressing}
-            className="w-full py-3 border border-gray-200 text-gray-600 rounded-xl font-medium hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full py-3 border border-gray-200 text-gray-600 rounded-xl font-medium hover:bg-gray-50 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {t('resetButton')}
           </button>

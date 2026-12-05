@@ -195,8 +195,8 @@ export default async function ToolsPage({ params }: { params: Promise<{ locale: 
               </h2>
               <p className="text-sm text-zinc-600 leading-relaxed">
                 {isEnglish
-                  ? 'Every listed tool is manually checked for active official availability, clear practical value, and transparent pricing or free-tier boundaries before publication. External third-party websites are governed by their own privacy policies; for privacy-sensitive image, QR, or barcode tasks, try our browser-local utilities first.'
-                  : '目录中的每一款工具均需经过人工核验官网可用性、核心使用场景与基础免费/收费边界后才会收录。第三方工具受各自隐私政策约束；如果你需要处理敏感图片或生成静态二维码、条形码，建议优先使用本站的浏览器本地自研工具。'}
+                  ? 'Every listed tool is manually checked for active official availability, clear practical value, and transparent pricing or free-tier boundaries before publication. External third-party websites are governed by their own privacy policies; for privacy-sensitive image, code card, QR, or barcode tasks, try our browser-local utilities first.'
+                  : '目录中的每一款工具均需经过人工核验官网可用性、核心使用场景与基础免费/收费边界后才会收录。第三方工具受各自隐私政策约束；如果你需要处理敏感图片、制作代码/提示词卡片或生成静态二维码、条形码，建议优先使用本站的浏览器本地自研工具。'}
               </p>
             </section>
           </main>

@@ -13,15 +13,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const isEn = locale === 'en';
   const title = isEn ? 'Practical Guides & Privacy Insights' : '实用指南与隐私技术解读';
   const description = isEn
-    ? 'Step-by-step guides on browser-based file processing, image format conversion, image compression, grid splitting, shape cropping, static QR codes, barcode formats, and managing AI usage limits privately.'
-    : '围绕浏览器本地处理、图片格式转换与压缩、九宫格图片分割、形状裁剪透明导出、静态二维码、条形码选型与 AI 额度管理的原创实战指南。';
+    ? 'Step-by-step guides on browser-based file processing, image format conversion, image compression, grid splitting, shape cropping, static QR codes, barcode formats, code & prompt cards, and managing AI usage limits privately.'
+    : '围绕浏览器本地处理、图片格式转换与压缩、九宫格图片分割、形状裁剪透明导出、静态二维码、条形码选型、代码与提示词卡片出图及 AI 额度管理的原创实战指南。';
 
   return {
     title,
     description,
     keywords: isEn
-      ? ['browser-based processing', 'image format conversion', 'image compression guide', 'image grid splitter', 'WebP vs PNG', 'static QR code', 'barcode formats guide', 'AI quota management']
-      : ['浏览器本地处理', '图片格式转换', '图片压缩指南', '九宫格切图', '图片分割指南', 'WebP对比PNG', '静态二维码', '条形码格式指南', 'AI额度管理'],
+      ? ['browser-based processing', 'image format conversion', 'image compression guide', 'image grid splitter', 'WebP vs PNG', 'static QR code', 'barcode formats guide', 'code screenshot card guide', 'AI quota management']
+      : ['浏览器本地处理', '图片格式转换', '图片压缩指南', '九宫格切图', '图片分割指南', 'WebP对比PNG', '静态二维码', '条形码格式指南', '代码卡片出图指南', 'AI额度管理'],
     alternates: {
       canonical: `/${locale}/guides`,
       languages: {
@@ -62,8 +62,8 @@ export default async function GuidesIndexPage({ params }: Props) {
             </h1>
             <p className="text-base md:text-lg text-zinc-600 leading-relaxed">
               {isEn
-                ? 'Verified walkthroughs on image optimization, grid splitting, transparent cropping, barcode & QR standards, browser-local privacy, and AI quota workflows.'
-                : '围绕图片格式选择、九宫格切图分割、透明背景裁剪、条形码与二维码规范、浏览器本地隐私与 AI 额度管理编写的原创实用教程。'}
+                ? 'Verified walkthroughs on image optimization, grid splitting, transparent cropping, barcode & QR standards, code & prompt cards, browser-local privacy, and AI quota workflows.'
+                : '围绕图片格式选择、九宫格切图分割、透明背景裁剪、条形码与二维码规范、代码提示词卡片出图、浏览器本地隐私与 AI 额度管理编写的原创实用教程。'}
             </p>
           </header>
 

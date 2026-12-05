@@ -479,6 +479,74 @@ const GUIDES_DATA: Record<'zh' | 'en', GuideArticle[]> = {
         '使用纯浏览器本地工具生成条码，可避免内部 SKU 与单据编号上传至第三方服务器。',
       ],
     },
+    {
+      slug: 'code-and-prompt-card-guide',
+      category: '开发与创作',
+      title: '代码与 AI 提示词卡片出图实战指南：比例、主题、Diff 标注与格式选型',
+      summary:
+        '围绕技术博客、GitHub README、X/Twitter 与小红书场景，系统讲解代码截图与 Prompt 分享卡的画布比例、暗亮主题搭配、Diff 行高亮技巧以及 PNG/WebP/SVG 导出选择。',
+      audience: '开发者、技术博主、AI 提示词创作者与产品文档作者',
+      readingTime: '5 分钟阅读',
+      publishedAt: '2026-12-05',
+      updatedAt: '2026-12-05',
+      relatedToolHref: '/codecard',
+      relatedToolLabel: '打开代码与提示词卡片生成器',
+      sections: [
+        {
+          id: 'why-cards-work',
+          heading: '一、为什么技术内容与提示词分享更适合用卡片图？',
+          paragraphs: [
+            '在 X/Twitter、小红书、微信公众号或演示文稿里，直接贴大段纯文本代码或系统提示词往往会被平台折叠、破坏缩进或丢失语法高亮；而带 macOS 窗口框、柔和留白与清晰语法着色的卡片图，能在信息流中第一时间抓住读者注意力。',
+            '相比直接截屏编辑器，本地代码卡片生成器可以统一字号、隐藏杂乱的侧边栏与敏感路径，并在几秒内导出适配不同平台比例的 2x/3x Retina 高清成图。',
+          ],
+        },
+        {
+          id: 'platform-ratio-matrix',
+          heading: '二、不同发布平台的比例、主题与背景搭配建议',
+          paragraphs: [
+            '不同渠道对图片宽高比与底色融合度有各自特点，按发布目标挑选预设能大幅减少二次裁切：',
+          ],
+          table: {
+            headers: ['发布平台', '推荐比例与背景', '推荐主题与倍率'],
+            rows: [
+              ['技术博客 / GitHub README', '自适应比例 + 纯白/纯黑或透明背景', 'Midnight / GitHub Light + 2x WebP 或 PNG'],
+              ['X / Twitter 技术推文', '16:9 比例 + 落日霞光 / 深海极光渐变', 'Tokyo Night / Dracula + 2x PNG'],
+              ['小红书 / 公众号图文', '3:4 竖屏比例 + 奶油紫雾 / 珊瑚绯红', 'Warm Paper / Midnight + 15–16px 字号 + 2x PNG'],
+              ['PPT / Keynote / Figma', '4:3 或透明悬浮窗（保留留白投影）', '导出矢量 SVG 或 3x 透明 PNG'],
+            ],
+          },
+        },
+        {
+          id: 'diff-and-prompt-tips',
+          heading: '三、用重点行 / Diff 标注与提示词变量高亮提升可读性',
+          paragraphs: [
+            '一张优秀的技术配图不是把 80 行源码原样塞进去，而是用 8–20 行聚焦一个核心知识点，再配合视觉强调引导读者视线：',
+          ],
+          bullets: [
+            '重点行与 Diff 标注：在「行高亮 / Diff 标记」中输入纯数字（如 2, 5-7）可蓝色突出核心逻辑；加 + 前缀（+8）标绿表示新增/推荐写法，加 - 前缀（-3）标红表示删除/错误示例。',
+            'AI 提示词语义高亮：切换到「提示词卡片」模式后，# 标题、{{变量}}、[占位符]、<标签>、**加粗** 以及“角色：/任务：/输出要求：”等前缀会自动着色，无需手工调色。',
+            '去白角技巧：若导出纯代码块（关闭背景）并用于不支持透明通道的平台（如微信或自动转 JPG 的场景），把「窗口圆角」调为 0px 即可获得零白角的纯实色矩形图。',
+          ],
+        },
+        {
+          id: 'format-and-workflow',
+          heading: '四、PNG、WebP、SVG 怎么选，以及与压缩工具的协同',
+          paragraphs: [
+            '对大多数社交平台与文档，2x PNG 在清晰度与兼容性之间最稳妥；如果发布到个人技术博客，优先导出 2x WebP，通常能比同画质 PNG 节省 50%–70% 体积；需要放到幻灯片或 Figma 二次编辑时，直接导出矢量 SVG。',
+            '如果导出 3x 超清 PNG 后觉得文件偏大，可以直接点击预览区底部的「发送到图片压缩器」，通过浏览器本地 IndexedDB 零上传接力压缩，全程不离开当前设备。',
+          ],
+        },
+      ],
+      limitations: [
+        '单张卡片建议控制在 5–30 行以内；过长的代码或提示词在手机竖屏信息流中字号会被压小，建议拆分为多张卡片或用本站「本地图片分割器」切片。',
+        'Canvas 本地渲染依赖系统已安装的等宽与无衬线字体，不同操作系统间字体字形可能存在轻微差异。',
+      ],
+      keyTakeaways: [
+        '先选发布平台比例（16:9 / 3:4 / 自适应），再配暗亮主题与背景，出图效率最高。',
+        '善用 2, 5-7（蓝重点）、+8（绿新增）、-3（红删除）行标记，让代码对比一目了然。',
+        '所有语法分词与 Canvas/SVG 导出均在本地浏览器完成，私有代码与提示词零上传。',
+      ],
+    },
   ],
   en: [
     {
@@ -931,6 +999,74 @@ const GUIDES_DATA: Record<'zh' | 'en', GuideArticle[]> = {
         'Use CODE128 for internal inventory, EAN-13 / UPC-A for retail packaging, and ITF-14 for outer shipping cartons.',
         'Ample quiet-zone margins, black-on-white contrast, and SVG exports for print are the three pillars of reliable scanning.',
         'Generating barcodes locally in your browser keeps internal SKUs and tracking numbers off third-party servers.',
+      ],
+    },
+    {
+      slug: 'code-and-prompt-card-guide',
+      category: 'Dev & Writing',
+      title: 'Code & AI Prompt Card Design Guide: Aspect Ratios, Diff Highlights & Export Formats',
+      summary:
+        'Practical recommendations for turning code snippets and AI prompts into crisp shareable visuals for tech blogs, GitHub READMEs, X/Twitter, and slides—covering ratios, themes, diff marks, and PNG/WebP/SVG exports.',
+      audience: 'Developers, technical writers, prompt engineers, and creators',
+      readingTime: '5 min read',
+      publishedAt: '2026-12-05',
+      updatedAt: '2026-12-05',
+      relatedToolHref: '/codecard',
+      relatedToolLabel: 'Open Code & Prompt Card Generator',
+      sections: [
+        {
+          id: 'why-cards-work',
+          heading: '1. Why Visual Cards Outperform Plain Text on Social Feeds',
+          paragraphs: [
+            'On X/Twitter, newsletters, and social feeds, pasting raw code blocks or multi-section AI prompts often breaks indentation and strips syntax colors. A macOS-framed card with balanced padding and crisp syntax highlighting immediately anchors reader attention.',
+            'Compared to raw IDE screenshots, a browser-local card generator keeps typography uniform, hides noisy sidebars or private file paths, and exports exact 2x/3x Retina images in seconds.',
+          ],
+        },
+        {
+          id: 'platform-ratio-matrix',
+          heading: '2. Recommended Ratios, Backdrops & Themes by Channel',
+          paragraphs: [
+            'Choosing the right canvas ratio and backdrop up front prevents awkward auto-cropping on target platforms:',
+          ],
+          table: {
+            headers: ['Channel', 'Recommended Ratio & Backdrop', 'Theme & Scale'],
+            rows: [
+              ['Tech Blogs & GitHub READMEs', 'Auto ratio + Pure White / Pure Black or Transparent', 'Midnight / GitHub Light at 2x WebP or PNG'],
+              ['X / Twitter Dev Threads', '16:9 ratio + Sunset or Ocean gradient', 'Tokyo Night / Dracula at 2x PNG'],
+              ['Portrait Social Cards', '3:4 Portrait + Candy or Coral gradient', 'Warm Paper / Midnight, 15–16px font, 2x PNG'],
+              ['Slides & Figma Decks', '4:3 or Transparent floating window', 'Vector SVG or 3x Transparent PNG'],
+            ],
+          },
+        },
+        {
+          id: 'diff-and-prompt-tips',
+          heading: '3. Guiding the Reader with Line Marks & Prompt Highlighting',
+          paragraphs: [
+            'The best code visuals focus on 8–20 lines that illustrate one clear idea rather than dumping an entire file:',
+          ],
+          bullets: [
+            'Focus & Diff Marks: Use plain numbers (2, 5-7) for blue focus lines, + prefixes (+8) for green added/recommended lines, and - prefixes (-3) for red removed/anti-pattern lines.',
+            'Prompt Mode Styling: Switching to Prompt Card automatically highlights # headings, {{variables}}, [placeholders], <tags>, **bold** text, and Role:/Goal:/Constraints: prefixes.',
+            'Zero White Corners: When exporting a background-free code block for platforms that flatten alpha to white, set Window radius to 0px for a clean edge-to-edge solid rectangle.',
+          ],
+        },
+        {
+          id: 'format-and-workflow',
+          heading: '4. Choosing PNG, WebP, or SVG & Local Compression Handoff',
+          paragraphs: [
+            '2x PNG is the safest all-around default for social feeds and READMEs. For personal tech blogs where page weight matters, 2x WebP typically cuts file size by 50%–70% with virtually identical clarity. Export SVG whenever you need infinite scaling in Keynote, PowerPoint, or Figma.',
+            'If a 3x PNG feels heavier than needed, click "Send to Compressor" below the preview to hand the file straight to our Local Image Compressor via browser-local IndexedDB—still with zero server uploads.',
+          ],
+        },
+      ],
+      limitations: [
+        'Keep cards to roughly 5–30 lines for comfortable mobile readability; split longer tutorials into multiple focused cards.',
+        'Local Canvas rendering relies on installed system monospace and sans-serif fonts, so glyph metrics may vary slightly across operating systems.',
+      ],
+      keyTakeaways: [
+        'Match canvas ratio to your destination first (16:9, 3:4, or Auto) before tweaking padding and font size.',
+        'Use focus and + / - diff line marks to make before-and-after code comparisons immediately scannable.',
+        'Everything runs 100% locally in your browser—proprietary code and private prompts never leave your device.',
       ],
     },
   ],

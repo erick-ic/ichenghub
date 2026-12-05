@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { trackResourceAction } from '@/app/actions/statsActions';
+import RangeSlider from '@/components/ui/RangeSlider';
 
 // Analytics 路径标签（仅含页面路径，不含任何用户图片数据）
 const ANALYTICS_PATH = '/imgcrop';
@@ -1541,15 +1542,15 @@ export default function ImageCropper({ toolId = null }: ImageCropperProps) {
                     </span>
                   </div>
                   <div className="px-1.5">
-                    <input
-                      type="range"
+                    <RangeSlider
                       min={0}
                       max={50}
                       step={1}
                       value={radiusPct}
-                      onChange={e => setRadiusPct(clamp(parseInt(e.target.value, 10), 0, 50))}
-                      className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[#e52129]"
-                      aria-label={t('cornerRadius')}
+                      recommendedValue={15}
+                      onChange={(v) => setRadiusPct(clamp(v, 0, 50))}
+                      ariaLabel={t('cornerRadius')}
+                      className="w-full"
                     />
                   </div>
                 </div>
@@ -1692,15 +1693,15 @@ export default function ImageCropper({ toolId = null }: ImageCropperProps) {
             <div className="mt-2 shrink-0 flex flex-wrap items-center gap-x-3 gap-y-1.5 px-1">
               <div className="flex items-center gap-2 flex-1 min-w-[140px] sm:flex-none">
                 <ZoomIn className="w-4 h-4 text-gray-400 shrink-0" />
-                <input
-                  type="range"
+                <RangeSlider
                   min={0.5}
                   max={3}
                   step={0.01}
                   value={zoom}
-                  onChange={e => setZoom(clamp(parseFloat(e.target.value), 0.5, 3))}
-                  className="w-full sm:w-28 h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[#e52129]"
-                  aria-label={t('zoomLabel')}
+                  recommendedValue={1}
+                  onChange={(v) => setZoom(clamp(v, 0.5, 3))}
+                  ariaLabel={t('zoomLabel')}
+                  className="w-full sm:w-28"
                 />
                 <span className="text-xs font-medium text-gray-500 w-9 text-right tabular-nums">
                   {zoom.toFixed(2)}x

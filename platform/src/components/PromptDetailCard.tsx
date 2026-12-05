@@ -1,11 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { Copy, Check } from 'lucide-react';
+import { Copy, Check, Image as ImageIcon } from 'lucide-react';
 import { useLocale } from 'next-intl';
-import { usePathname } from '@/navigation';
+import { usePathname, useRouter } from '@/navigation';
 import { trackResourceAction } from '@/app/actions/statsActions';
 import { copyToClipboard } from '@/lib/copyUtils';
+import {
+  CODECARD_HANDOFF_STORAGE_KEY,
+  type CodeCardDraftHandoff,
+} from '@/lib/codecard/codecard-service';
 
 export interface PromptDetailData {
   id: string;
@@ -30,9 +34,30 @@ export default function PromptDetailCard({ data, isEnglish = false, isPortrait =
   const [copied, setCopied] = useState(false);
   const locale = useLocale();
   const pathname = usePathname();
+  const router = useRouter();
 
   const displayedPromptText =
     isEnglish && data.promptTextEn?.trim() ? data.promptTextEn : data.promptText;
+  const displayedTitle =
+    isEnglish && data.titleEn?.trim() ? data.titleEn : data.title;
+
+  const handleMakeCard = () => {
+    try {
+      const payload: CodeCardDraftHandoff = {
+        mode: 'prompt',
+        title: displayedTitle || 'prompt.md',
+        promptTag: data.platformName || data.category || 'Prompt',
+        content: displayedPromptText,
+        createdAt: Date.now(),
+      };
+      window.sessionStorage.setItem(CODECARD_HANDOFF_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage failures
+    }
+    const fullPath = `/${locale}${pathname}`;
+    trackResourceAction(data.id, 'PROMPT', 'MAKE_CARD', fullPath).catch(() => {});
+    router.push('/codecard');
+  };
 
   const handleCopy = async () => {
     const success = await copyToClipboard(displayedPromptText);
@@ -53,27 +78,40 @@ export default function PromptDetailCard({ data, isEnglish = false, isPortrait =
             <span className="text-white/80 text-sm font-semibold">
               {isEnglish ? 'Prompt' : '提示词'}
             </span>
-            <button
-              onClick={handleCopy}
-              className="group flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-white/10 transition-all"
-              title={isEnglish ? 'Copy Prompt' : '复制提示词'}
-            >
-              {copied ? (
-                <>
-                  <Check size={14} className="text-green-400" />
-                  <span className="text-green-400 text-xs opacity-0 group-hover:opacity-100 transition-opacity">
-                    {isEnglish ? 'Copied!' : '已复制！'}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Copy size={14} className="text-white/60" />
-                  <span className="text-white/60 text-xs opacity-0 group-hover:opacity-100 transition-opacity">
-                    {isEnglish ? 'Copy' : '复制'}
-                  </span>
-                </>
-              )}
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handleMakeCard}
+                className="group flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-white/10 transition-all"
+                title={isEnglish ? 'Create Share Card' : '生成提示词卡片'}
+              >
+                <ImageIcon size={14} className="text-white/60 group-hover:text-white transition-colors" />
+                <span className="text-white/60 text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                  {isEnglish ? 'Card' : '制图'}
+                </span>
+              </button>
+              <button
+                onClick={handleCopy}
+                className="group flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-white/10 transition-all"
+                title={isEnglish ? 'Copy Prompt' : '复制提示词'}
+              >
+                {copied ? (
+                  <>
+                    <Check size={14} className="text-green-400" />
+                    <span className="text-green-400 text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                      {isEnglish ? 'Copied!' : '已复制！'}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Copy size={14} className="text-white/60" />
+                    <span className="text-white/60 text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                      {isEnglish ? 'Copy' : '复制'}
+                    </span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
           <div className="p-4 font-mono text-xs leading-relaxed text-white/90 whitespace-pre-wrap break-all max-h-64 overflow-y-auto scrollbar-thin scrollbar-thumb-zinc-600 scrollbar-track-zinc-800">
@@ -91,27 +129,40 @@ export default function PromptDetailCard({ data, isEnglish = false, isPortrait =
           <span className="text-zinc-700 text-sm font-semibold">
             {isEnglish ? 'Prompt' : '提示词'}
           </span>
-          <button
-            onClick={handleCopy}
-            className="group flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-500/30 hover:shadow-lg hover:shadow-blue-500/40 hover:from-blue-600 hover:to-indigo-700 hover:-translate-y-0.5 active:scale-[0.95] transition-all duration-300"
-            title={isEnglish ? 'Copy Prompt' : '复制提示词'}
-          >
-            {copied ? (
-              <>
-                <span className="text-sm font-semibold whitespace-nowrap">
-                  {isEnglish ? 'Copied!' : '已复制！'}
-                </span>
-                <Check size={16} />
-              </>
-            ) : (
-              <>
-                <span className="text-sm font-semibold whitespace-nowrap">
-                  {isEnglish ? 'Copy' : '复制'}
-                </span>
-                <Copy size={16} />
-              </>
-            )}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleMakeCard}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-zinc-700 hover:border-[#e52129]/40 hover:text-[#e52129] transition-all duration-200 cursor-pointer"
+              title={isEnglish ? 'Create Share Card' : '生成精美提示词卡片'}
+            >
+              <ImageIcon size={15} />
+              <span className="text-sm font-medium whitespace-nowrap">
+                {isEnglish ? 'Make Card' : '生成卡片'}
+              </span>
+            </button>
+            <button
+              onClick={handleCopy}
+              className="group flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-500/30 hover:shadow-lg hover:shadow-blue-500/40 hover:from-blue-600 hover:to-indigo-700 hover:-translate-y-0.5 active:scale-[0.95] transition-all duration-300"
+              title={isEnglish ? 'Copy Prompt' : '复制提示词'}
+            >
+              {copied ? (
+                <>
+                  <span className="text-sm font-semibold whitespace-nowrap">
+                    {isEnglish ? 'Copied!' : '已复制！'}
+                  </span>
+                  <Check size={16} />
+                </>
+              ) : (
+                <>
+                  <span className="text-sm font-semibold whitespace-nowrap">
+                    {isEnglish ? 'Copy' : '复制'}
+                  </span>
+                  <Copy size={16} />
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         <div className="p-6 font-mono text-sm leading-relaxed text-zinc-700 whitespace-pre-wrap break-all max-h-96 overflow-y-auto scrollbar-thin scrollbar-thumb-zinc-300 scrollbar-track-zinc-100 bg-zinc-50">

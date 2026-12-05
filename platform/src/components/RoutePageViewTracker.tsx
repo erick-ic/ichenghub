@@ -19,6 +19,7 @@ const DEDICATED_TRACKED_PATTERNS: RegExp[] = [
   /^\/prompts\/[^/]+$/,
   /^\/qrcode$/,
   /^\/barcode$/,
+  /^\/codecard$/,
   /^\/imgcompress$/,
   /^\/imgcrop$/,
   /^\/imgsplit$/,

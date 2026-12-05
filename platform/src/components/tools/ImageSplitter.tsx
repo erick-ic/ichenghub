@@ -25,6 +25,7 @@ import { trackResourceAction } from '@/app/actions/statsActions';
 import { createZipBlob, type ZipEntryInput } from '@/lib/zip-builder';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
+import RangeSlider from '@/components/ui/RangeSlider';
 
 const ANALYTICS_PATH = '/imgsplit';
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
@@ -859,15 +860,15 @@ export default function ImageSplitter({ toolId = null }: ImageSplitterProps) {
                       >
                         <Minus className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                       </button>
-                      <input
+                      <RangeSlider
                         id="split-rows"
-                        type="range"
                         min={MIN_GRID}
                         max={MAX_GRID}
                         step={1}
                         value={rows}
-                        onChange={(e) => updateRows(parseInt(e.target.value, 10))}
-                        className="flex-1 min-w-0 h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[#e52129]"
+                        recommendedValue={3}
+                        onChange={(v) => updateRows(v)}
+                        className="flex-1 min-w-0"
                       />
                       <button
                         type="button"
@@ -896,15 +897,15 @@ export default function ImageSplitter({ toolId = null }: ImageSplitterProps) {
                       >
                         <Minus className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                       </button>
-                      <input
+                      <RangeSlider
                         id="split-cols"
-                        type="range"
                         min={MIN_GRID}
                         max={MAX_GRID}
                         step={1}
                         value={cols}
-                        onChange={(e) => updateCols(parseInt(e.target.value, 10))}
-                        className="flex-1 min-w-0 h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[#e52129]"
+                        recommendedValue={3}
+                        onChange={(v) => updateCols(v)}
+                        className="flex-1 min-w-0"
                       />
                       <button
                         type="button"
@@ -954,15 +955,15 @@ export default function ImageSplitter({ toolId = null }: ImageSplitterProps) {
                         <label htmlFor="split-quality" className="text-xs font-medium text-gray-600 shrink-0">
                           {t('qualityLabel')}
                         </label>
-                        <input
+                        <RangeSlider
                           id="split-quality"
-                          type="range"
                           min={60}
                           max={100}
                           step={1}
                           value={quality}
-                          onChange={(e) => setQuality(clamp(parseInt(e.target.value, 10), 60, 100))}
-                          className="flex-1 sm:flex-none sm:w-24 h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[#e52129]"
+                          recommendedValue={92}
+                          onChange={(v) => setQuality(clamp(v, 60, 100))}
+                          className="flex-1 sm:flex-none sm:w-28"
                         />
                         <span className="text-xs font-semibold text-[#e52129] tabular-nums w-9 text-right shrink-0">
                           {quality}%

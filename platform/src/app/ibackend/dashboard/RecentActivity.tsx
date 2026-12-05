@@ -100,6 +100,16 @@ function getActionIcon(actionType: string) {
       return <Download className="w-3 h-3 text-amber-500" />
     case 'BARCODE_COPY_PNG':
       return <Copy className="w-3 h-3 text-green-500" />
+    // CodeCard actions
+    case 'CODECARD_DOWNLOAD_PNG':
+    case 'CODECARD_DOWNLOAD_WEBP':
+    case 'CODECARD_DOWNLOAD_SVG':
+      return <Download className="w-3 h-3 text-amber-500" />
+    case 'CODECARD_COPY_PNG':
+      return <Copy className="w-3 h-3 text-green-500" />
+    case 'CODECARD_TO_COMPRESS':
+    case 'MAKE_CARD':
+      return <FileImage className="w-3 h-3 text-emerald-500" />
     // Image compressor actions
     case 'IMAGE_COMPRESS_SUCCESS':
       return <FileImage className="w-3 h-3 text-emerald-500" />

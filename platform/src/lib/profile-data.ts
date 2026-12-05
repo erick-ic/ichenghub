@@ -12,6 +12,10 @@ export const TOOL_OVERVIEW_ACTIONS = [
   'BARCODE_DOWNLOAD_PNG',
   'BARCODE_DOWNLOAD_SVG',
   'BARCODE_COPY_PNG',
+  'CODECARD_DOWNLOAD_PNG',
+  'CODECARD_DOWNLOAD_WEBP',
+  'CODECARD_DOWNLOAD_SVG',
+  'CODECARD_COPY_PNG',
   'IMAGE_COMPRESS_SUCCESS',
 ] as const;
 
@@ -129,6 +133,7 @@ function distinctResourceIds(
 const STATIC_TOOL_NAME_MAP: Record<string, string> = {
   '/qrcode': '极简二维码生成器',
   '/barcode': '本地条形码生成器',
+  '/codecard': '代码与提示词卡片生成器',
   '/imgcompress': '图片压缩器',
   '/imgcrop': '图片裁剪工坊',
   '/imgsplit': '本地图片分割器',
@@ -140,6 +145,7 @@ const STATIC_TOOL_NAME_MAP: Record<string, string> = {
 const STATIC_TOOL_CANONICAL_URL: Record<string, string> = {
   极简二维码生成器: '/qrcode',
   本地条形码生成器: '/barcode',
+  代码与提示词卡片生成器: '/codecard',
   图片压缩器: '/imgcompress',
   图片裁剪工坊: '/imgcrop',
   本地图片分割器: '/imgsplit',

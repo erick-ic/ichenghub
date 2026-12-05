@@ -226,7 +226,7 @@ html {
 /* 防止 iOS Safari 在表单控件字号小于 16px 时聚焦自动放大页面，同时保持 viewport 可缩放无障碍标准 */
 @media (max-width: 767px) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-  textarea {
+  textarea:not(.code-editor-input) {
     font-size: 16px !important;
   }
 }
@@ -948,4 +948,86 @@ html {
 
 .admin-scroll-tabs::-webkit-scrollbar {
   display: none;
+}
+
+/* 全站统一滑块样式（RangeSlider）：透明原生轨道 + 品牌红描边白芯滑块，跨浏览器一致 */
+.icheng-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  margin: 0;
+}
+
+.icheng-range:focus {
+  outline: none;
+}
+
+.icheng-range::-webkit-slider-runnable-track {
+  height: 6px;
+  background: transparent;
+  border-radius: 9999px;
+}
+
+.icheng-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2.5px solid #e52129;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.icheng-range:not(:disabled):hover::-webkit-slider-thumb {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 4px rgba(229, 33, 41, 0.14), 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.icheng-range:not(:disabled):focus-visible::-webkit-slider-thumb,
+.icheng-range:not(:disabled):active::-webkit-slider-thumb {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 5px rgba(229, 33, 41, 0.18), 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+
+.icheng-range:disabled::-webkit-slider-thumb {
+  border-color: #d4d4d8;
+  background: #f4f4f5;
+  box-shadow: none;
+}
+
+.icheng-range::-moz-range-track {
+  height: 6px;
+  background: transparent;
+  border-radius: 9999px;
+}
+
+.icheng-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2.5px solid #e52129;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.icheng-range:not(:disabled):hover::-moz-range-thumb {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 4px rgba(229, 33, 41, 0.14), 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.icheng-range:not(:disabled):focus-visible::-moz-range-thumb,
+.icheng-range:not(:disabled):active::-moz-range-thumb {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 5px rgba(229, 33, 41, 0.18), 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+
+.icheng-range:disabled::-moz-range-thumb {
+  border-color: #d4d4d8;
+  background: #f4f4f5;
+  box-shadow: none;
 }

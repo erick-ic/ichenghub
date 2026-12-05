@@ -94,6 +94,18 @@ const BUILTIN_TOOLS: BuiltInSearchEntry[] = [
     keywords: ['条形码', '条码', '条形码生成', 'barcode', 'code128', 'ean13', 'upc', 'code39', 'itf14'],
   },
   {
+    id: 'builtin-codecard',
+    title: '代码与提示词卡片生成器',
+    titleEn: 'Code & Prompt Card Generator',
+    description: '本地版 Ray.so / Carbon：将代码片段或 AI 提示词渲染为带 macOS 窗口框、渐变背景与语法高亮的高清 PNG/WebP/SVG 图。',
+    descriptionEn: 'Local Ray.so / Carbon alternative: render code snippets or AI prompts into macOS-framed PNG, WebP, and SVG cards with syntax highlighting.',
+    url: '/codecard',
+    category: '自研工具',
+    categoryEn: 'Built-in Tools',
+    type: 'tool',
+    keywords: ['代码卡片', '代码截图', '提示词卡片', 'ray.so', 'carbon', 'codecard', 'code screenshot', 'prompt card', '语法高亮', 'macos'],
+  },
+  {
     id: 'builtin-aiquota',
     title: 'AI 额度追踪器',
     titleEn: 'AI Quota Tracker',

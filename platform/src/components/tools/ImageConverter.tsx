@@ -29,6 +29,7 @@ import { usePathname, useRouter } from '@/navigation';
 import { trackResourceAction } from '@/app/actions/statsActions';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
+import RangeSlider from '@/components/ui/RangeSlider';
 import {
   FORMAT_SPECS,
   findConversionPair,
@@ -799,16 +800,18 @@ export default function ImageConverter({
                 {isEn ? 'Quality' : '输出画质'}
               </span>
               <div className="flex items-center gap-2.5 flex-1 sm:flex-none max-w-[200px] sm:max-w-none">
-                <input
-                  type="range"
+                <RangeSlider
                   min={50}
                   max={100}
+                  step={1}
                   value={quality}
-                  onChange={(e) => {
-                    setQuality(Number(e.target.value));
+                  recommendedValue={88}
+                  recommendedTitle={isEn ? 'Recommended: 88% (double-click to reset)' : '推荐值：88%（双击滑块快速恢复）'}
+                  onChange={(nextQuality) => {
+                    setQuality(nextQuality);
                     invalidateResultsForNewSettings();
                   }}
-                  className="h-1.5 flex-1 sm:flex-none sm:w-24 accent-[#e52129] cursor-pointer"
+                  className="flex-1 sm:flex-none sm:w-28"
                 />
                 <span className="text-xs font-semibold tabular-nums text-zinc-800 w-9 text-right sm:text-left">
                   {quality}%

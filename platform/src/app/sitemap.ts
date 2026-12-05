@@ -30,6 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
     { path: '/qrcode', priority: 0.8, changeFrequency: 'monthly' as const },
     { path: '/barcode', priority: 0.8, changeFrequency: 'monthly' as const },
+    { path: '/codecard', priority: 0.85, changeFrequency: 'monthly' as const },
     { path: '/aiquota', priority: 0.8, changeFrequency: 'weekly' as const },
     { path: '/about', priority: 0.7, changeFrequency: 'monthly' as const },
     { path: '/editorial-policy', priority: 0.6, changeFrequency: 'monthly' as const },

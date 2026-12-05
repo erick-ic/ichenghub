@@ -393,6 +393,76 @@
     },
     "privacy": "Privacy: All barcode encoding, preview, export, and copying run locally in your browser—your data is never uploaded."
   },
+  "CodeCard": {
+    "title": "Code & Prompt Card Generator",
+    "description": "Turn code snippets or AI prompts into crisp macOS-framed PNG, WebP, and SVG cards locally in your browser.",
+    "metaTitle": "Code & Prompt Screenshot Card Generator (Local Ray.so / Carbon Alternative)",
+    "metaDescription": "Free browser-local code and AI prompt card generator with zero uploads. Features 16+ language syntax highlighting, prompt placeholder styling, macOS window frames, gradient backgrounds, line highlights, and 1x/2x/3x PNG, WebP, and SVG export.",
+    "config": {
+      "title": "Content & Styling",
+      "subtitle": "Switch between Code and Prompt modes with live theme and layout controls",
+      "resetStyle": "Reset style",
+      "resetDone": "Reset",
+      "modeCode": "Code Card",
+      "modePrompt": "Prompt Card",
+      "quickTemplates": "Quick templates",
+      "codeLabel": "Code snippet",
+      "promptLabel": "AI Prompt content",
+      "codePlaceholder": "Paste or type code to render (Tab key inserts 2 spaces)",
+      "promptPlaceholder": "Paste an AI prompt — highlights # headings, '{{variables}}', [placeholders], **bold**, and role prefixes",
+      "linesCount": "{count} lines",
+      "copy": "Copy",
+      "copied": "Copied",
+      "clear": "Clear",
+      "languageLabel": "Language",
+      "promptTagLabel": "Card badge",
+      "windowTitleLabel": "Window title / filename",
+      "backgroundLabel": "Background",
+      "themeLabel": "Card theme",
+      "appearanceTitle": "Frame & Layout",
+      "aspectRatio": "Aspect ratio preset",
+      "windowStyle": "Window frame",
+      "padding": "Outer padding",
+      "contentPadding": "Inner padding",
+      "cardWidth": "Card width",
+      "fontSize": "Font size",
+      "borderRadius": "Window radius",
+      "canvasBorderRadius": "Canvas radius",
+      "highlightLines": "Line highlight / Diff marks (optional)",
+      "highlightPlaceholder": "e.g. 2, 5-7, +8, -3",
+      "highlightHint": "Plain = blue focus, + = green added, - = red removed",
+      "showLineNumbers": "Show line numbers",
+      "showBackground": "Show gradient background",
+      "showWatermark": "Show footer signature"
+    },
+    "preview": {
+      "title": "Live Preview & Export",
+      "subtitle": "Retina local Canvas rendering with PNG, WebP, SVG & clipboard copy",
+      "scaleLabel": "Export resolution scale",
+      "scale1x": "1x Standard (smallest file)",
+      "scale2x": "2x Retina HD (Recommended)",
+      "scale3x": "3x Ultra HD (for slides & cropping)",
+      "fullscreen": "Preview",
+      "closePreview": "Close preview",
+      "clickToZoom": "Click to open full-size preview",
+      "empty": "Enter code or prompt text on the left to preview your card live"
+    },
+    "actions": {
+      "downloadPng": "Download PNG",
+      "downloadWebp": "Download WebP",
+      "downloadSvg": "Download SVG",
+      "copyImage": "Copy image",
+      "copied": "Copied"
+    },
+    "synergy": {
+      "compressHint": "Need an even smaller file? Send the rendered card straight to our local Image Compressor.",
+      "sendToCompress": "Send to Compressor"
+    },
+    "errors": {
+      "copyFailed": "Your browser blocked copying PNG to clipboard. Please use \"Download PNG\" instead."
+    },
+    "privacy": "Privacy: All syntax tokenization, Canvas/SVG rendering, export, and clipboard copy run locally in your browser—your code and prompts never leave your device."
+  },
   "AiQuota": {
     "indicatorType": "Metric type",
     "usageType": "Quota usage",

@@ -10,6 +10,11 @@ const TOOL_ACTION_LABELS: Record<string, string> = {
   BARCODE_DOWNLOAD_PNG: '下载 PNG 条形码',
   BARCODE_DOWNLOAD_SVG: '下载 SVG 条形码',
   BARCODE_COPY_PNG: '复制条形码图片',
+  CODECARD_DOWNLOAD_PNG: '下载 PNG 代码卡片',
+  CODECARD_DOWNLOAD_WEBP: '下载 WebP 代码卡片',
+  CODECARD_DOWNLOAD_SVG: '下载 SVG 代码卡片',
+  CODECARD_COPY_PNG: '复制代码卡片图片',
+  CODECARD_TO_COMPRESS: '代码卡片跳转压缩',
   IMAGE_COMPRESS_SUCCESS: '压缩图片',
   IMAGE_CROP_SUCCESS: '裁剪图片',
   IMAGE_SPLIT_DOWNLOAD_SINGLE: '单张下载切图',
@@ -31,6 +36,7 @@ const TOOL_ACTION_LABELS: Record<string, string> = {
 const RESOURCE_ACTION_LABELS: Record<string, Record<string, string>> = {
   PROMPT: {
     COPY: '复制提示词',
+    MAKE_CARD: '生成提示词卡片',
     VIEW: '浏览提示词',
     LIKE: '点赞提示词',
     FAVORITE: '收藏提示词',

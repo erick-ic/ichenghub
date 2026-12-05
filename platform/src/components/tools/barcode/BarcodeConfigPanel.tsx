@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { RotateCcw, ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
+import RangeSlider from '@/components/ui/RangeSlider';
 import {
   BARCODE_FORMATS,
   DEFAULT_BARCODE_OPTIONS,
@@ -177,6 +178,8 @@ export default function BarcodeConfigPanel({
                 max={4}
                 step={0.5}
                 value={options.width}
+                recommendedValue={DEFAULT_BARCODE_OPTIONS.width}
+                recommendedTitle={isEn ? `Recommended: ${DEFAULT_BARCODE_OPTIONS.width}px (double-click to reset)` : `推荐值：${DEFAULT_BARCODE_OPTIONS.width}px（双击滑块快速恢复）`}
                 onChange={(v) => onOptionsChange({ width: v })}
               />
 
@@ -188,6 +191,8 @@ export default function BarcodeConfigPanel({
                 max={200}
                 step={5}
                 value={options.height}
+                recommendedValue={DEFAULT_BARCODE_OPTIONS.height}
+                recommendedTitle={isEn ? `Recommended: ${DEFAULT_BARCODE_OPTIONS.height}px (double-click to reset)` : `推荐值：${DEFAULT_BARCODE_OPTIONS.height}px（双击滑块快速恢复）`}
                 onChange={(v) => onOptionsChange({ height: v })}
               />
 
@@ -199,6 +204,8 @@ export default function BarcodeConfigPanel({
                 max={36}
                 step={1}
                 value={options.fontSize}
+                recommendedValue={DEFAULT_BARCODE_OPTIONS.fontSize}
+                recommendedTitle={isEn ? `Recommended: ${DEFAULT_BARCODE_OPTIONS.fontSize}px (double-click to reset)` : `推荐值：${DEFAULT_BARCODE_OPTIONS.fontSize}px（双击滑块快速恢复）`}
                 disabled={!options.displayValue}
                 onChange={(v) => onOptionsChange({ fontSize: v })}
               />
@@ -211,6 +218,8 @@ export default function BarcodeConfigPanel({
                 max={40}
                 step={2}
                 value={options.margin}
+                recommendedValue={DEFAULT_BARCODE_OPTIONS.margin}
+                recommendedTitle={isEn ? `Recommended: ${DEFAULT_BARCODE_OPTIONS.margin}px (double-click to reset)` : `推荐值：${DEFAULT_BARCODE_OPTIONS.margin}px（双击滑块快速恢复）`}
                 onChange={(v) => onOptionsChange({ margin: v })}
               />
             </div>
@@ -273,6 +282,8 @@ interface SliderFieldProps {
   max: number;
   step: number;
   value: number;
+  recommendedValue?: number;
+  recommendedTitle?: string;
   disabled?: boolean;
   onChange: (value: number) => void;
 }
@@ -285,6 +296,8 @@ function SliderField({
   max,
   step,
   value,
+  recommendedValue,
+  recommendedTitle,
   disabled = false,
   onChange,
 }: SliderFieldProps) {
@@ -298,16 +311,16 @@ function SliderField({
           {valueText}
         </span>
       </div>
-      <input
+      <RangeSlider
         id={id}
-        type="range"
         min={min}
         max={max}
         step={step}
         value={value}
+        recommendedValue={recommendedValue}
+        recommendedTitle={recommendedTitle}
         disabled={disabled}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full h-1.5 rounded-lg appearance-none bg-gray-200 accent-[#e52129] cursor-pointer disabled:cursor-not-allowed"
+        onChange={onChange}
       />
     </div>
   );
