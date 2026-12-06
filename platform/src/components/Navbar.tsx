@@ -23,10 +23,19 @@ const Navbar: React.FC<NavbarProps> = ({ locale, isLoggedIn, userImage }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [isScrolling, setIsScrolling] = useState(false);
+  const [searchQueryString, setSearchQueryString] = useState('');
   const progressRef = useRef<HTMLDivElement>(null);
 
   useBodyScrollLock(mobileMenuOpen);
   useEscapeKey(mobileMenuOpen, () => setMobileMenuOpen(false));
+
+  // 路由切换时自动关闭移动端抽屉，并同步当前查询参数供语言切换保留
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setSearchQueryString(window.location.search || '');
+  }, [pathname]);
+
+  const localeHref = searchQueryString ? `${pathname}${searchQueryString}` : pathname;
 
   useEffect(() => {
     let rafId = 0;
@@ -147,7 +156,7 @@ const Navbar: React.FC<NavbarProps> = ({ locale, isLoggedIn, userImage }) => {
       <div className="hidden md:flex items-center space-x-3">
         {/* 语言切换按钮 */}
         <Link
-          href={pathname}
+          href={localeHref}
           locale={nextLocale}
           className="text-sm font-medium text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-md transition-colors uppercase tracking-wider"
         >
@@ -221,7 +230,11 @@ const Navbar: React.FC<NavbarProps> = ({ locale, isLoggedIn, userImage }) => {
             <div className="px-4 pt-3.5 pb-5 space-y-3.5">
               {/* 移动端搜索框 */}
               <div>
-                <GlobalSearch items={searchItems} isEnglish={locale === 'en'} />
+                <GlobalSearch
+                  items={searchItems}
+                  isEnglish={locale === 'en'}
+                  onNavigate={() => setMobileMenuOpen(false)}
+                />
               </div>
 
               {/* 移动端主导航列表 */}
@@ -264,7 +277,7 @@ const Navbar: React.FC<NavbarProps> = ({ locale, isLoggedIn, userImage }) => {
                 </span>
                 <div className="inline-flex items-center rounded-lg bg-zinc-100/90 p-0.5 border border-zinc-200/70">
                   <Link
-                    href={pathname}
+                    href={localeHref}
                     locale="zh"
                     onClick={() => setMobileMenuOpen(false)}
                     className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${
@@ -276,7 +289,7 @@ const Navbar: React.FC<NavbarProps> = ({ locale, isLoggedIn, userImage }) => {
                     {locale === 'en' ? 'ZH' : '中文'}
                   </Link>
                   <Link
-                    href={pathname}
+                    href={localeHref}
                     locale="en"
                     onClick={() => setMobileMenuOpen(false)}
                     className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${

@@ -22,9 +22,10 @@ export interface PromptData {
 
 interface PromptCardProps {
   data: PromptData;
+  onBeforeNavigate?: () => void;
 }
 
-export default function PromptCard({ data }: PromptCardProps) {
+export default function PromptCard({ data, onBeforeNavigate }: PromptCardProps) {
   const [copied, setCopied] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
@@ -43,6 +44,7 @@ export default function PromptCard({ data }: PromptCardProps) {
   };
 
   const handleCardClick = () => {
+    onBeforeNavigate?.();
     router.push(`/prompts/${data.id}`);
   };
 

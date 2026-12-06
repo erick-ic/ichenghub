@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import Image from 'next/image'
 import { Plus, Pencil, Trash2, ChevronUp, ChevronDown, ArrowUpToLine, Eye, Heart, Star } from 'lucide-react'
@@ -56,11 +56,21 @@ export function PromptTable({ prompts }: PromptTableProps) {
   const [previewImage, setPreviewImage] = useState<string | null>(null)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [deletingPrompt, setDeletingPrompt] = useState<Prompt | null>(null)
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    }
+  }, [])
 
   const showToastMessage = (message: string, type: 'success' | 'error' = 'success') => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
     setToast({ message, type })
-    setTimeout(() => setToast(null), 3000)
+    toastTimerRef.current = setTimeout(() => setToast(null), 3000)
   }
+
+  const isFiltered = Boolean(searchParams.get('q')) || statusFilter !== 'ALL' || categoryFilter !== 'ALL'
 
   useEffect(() => {
     if (searchParams.get('create') === '1') {
@@ -244,7 +254,7 @@ export function PromptTable({ prompts }: PromptTableProps) {
                 {editingPrompt ? '修改提示词信息，点击保存后将更新到数据库。' : '填写提示词信息，点击保存后将添加到数据库。'}
               </DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleFormSubmit}>
+            <form key={editingPrompt?.id ?? 'new'} onSubmit={handleFormSubmit}>
               <input type="hidden" name="id" value={editingPrompt?.id || ''} />
               <div className="flex flex-col gap-4 pb-4">
                 <div className="grid grid-cols-2 gap-4">
@@ -452,9 +462,9 @@ export function PromptTable({ prompts }: PromptTableProps) {
                         variant="ghost"
                         size="icon"
                         onClick={() => handleMoveUp(prompt)}
-                        disabled={loadingId === prompt.id || prompts.indexOf(prompt) === 0}
-                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${prompts.indexOf(prompt) === 0 ? 'cursor-not-allowed opacity-30' : 'hover:bg-blue-50 hover:text-blue-600'}`}
-                        title="上移"
+                        disabled={isFiltered || loadingId === prompt.id || prompts.indexOf(prompt) === 0}
+                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${isFiltered || prompts.indexOf(prompt) === 0 ? 'cursor-not-allowed opacity-30' : 'hover:bg-blue-50 hover:text-blue-600'}`}
+                        title={isFiltered ? '清空筛选后可调整排序' : '上移'}
                       >
                         <ChevronUp className="h-3.5 w-3.5" />
                       </Button>
@@ -462,9 +472,9 @@ export function PromptTable({ prompts }: PromptTableProps) {
                         variant="ghost"
                         size="icon"
                         onClick={() => handleMoveDown(prompt)}
-                        disabled={loadingId === prompt.id || prompts.indexOf(prompt) === prompts.length - 1}
-                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${prompts.indexOf(prompt) === prompts.length - 1 ? 'cursor-not-allowed opacity-30' : 'hover:bg-blue-50 hover:text-blue-600'}`}
-                        title="下移"
+                        disabled={isFiltered || loadingId === prompt.id || prompts.indexOf(prompt) === prompts.length - 1}
+                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${isFiltered || prompts.indexOf(prompt) === prompts.length - 1 ? 'cursor-not-allowed opacity-30' : 'hover:bg-blue-50 hover:text-blue-600'}`}
+                        title={isFiltered ? '清空筛选后可调整排序' : '下移'}
                       >
                         <ChevronDown className="h-3.5 w-3.5" />
                       </Button>

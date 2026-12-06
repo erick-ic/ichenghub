@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Check } from 'lucide-react';
@@ -30,15 +30,29 @@ export default function ClientLayout({ children, locale }: ClientLayoutProps) {
   const [copied, setCopied] = useState(false);
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
   const [sessionResolved, setSessionResolved] = useState(false);
+  const isPopStateRef = useRef(false);
 
   // 根布局无法感知语言段，这里按当前 locale 修正 <html lang>，供搜索引擎与读屏软件识别页面语言。
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
 
-  // 路由切换时（无锚点 hash）立即回到页面顶部，避免受历史滚动位置或 smooth 滚动动画残留影响。
+  // 记录浏览器前进/后退（popstate），避免覆盖原生或页面自定义的返回滚动位置恢复。
+  useEffect(() => {
+    const onPopState = () => {
+      isPopStateRef.current = true;
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  // 前向路由切换时（无锚点 hash 且非浏览器后退/前进）立即回到页面顶部，避免受历史滚动位置残留影响。
   useEffect(() => {
     if (typeof window === 'undefined' || window.location.hash) return;
+    if (isPopStateRef.current) {
+      isPopStateRef.current = false;
+      return;
+    }
     const scrollTop = () => {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
       document.documentElement.scrollTop = 0;

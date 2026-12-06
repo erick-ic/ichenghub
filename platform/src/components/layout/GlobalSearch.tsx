@@ -32,14 +32,16 @@ const TYPE_META: Record<SearchItem['type'], { color: string; colorDark: string; 
 interface GlobalSearchProps {
   items: SearchItem[];
   isEnglish: boolean;
+  onNavigate?: () => void;
 }
 
-export function GlobalSearch({ items, isEnglish }: GlobalSearchProps) {
+export function GlobalSearch({ items, isEnglish, onNavigate }: GlobalSearchProps) {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const mobileInputRef = useRef<HTMLInputElement>(null);
+  const desktopInputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const locale = isEnglish ? 'en' : 'zh';
@@ -113,6 +115,7 @@ export function GlobalSearch({ items, isEnglish }: GlobalSearchProps) {
     setIsOpen(false);
     setQuery('');
     setResults([]);
+    onNavigate?.();
   };
 
   // 监听输入变化
@@ -135,22 +138,29 @@ export function GlobalSearch({ items, isEnglish }: GlobalSearchProps) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // 打开时聚焦输入框
+  // 打开时聚焦桌面端输入框（仅当桌面端输入框可见）
   useEffect(() => {
-    if (isOpen && inputRef.current) {
-      inputRef.current.focus();
+    if (isOpen && desktopInputRef.current && desktopInputRef.current.offsetParent !== null) {
+      desktopInputRef.current.focus();
     }
   }, [isOpen]);
 
   // 清空搜索
-  const handleClear = () => {
+  const handleClear = (target: 'mobile' | 'desktop') => {
     setQuery('');
     setResults([]);
-    inputRef.current?.focus();
+    const ref = target === 'mobile' ? mobileInputRef : desktopInputRef;
+    ref.current?.focus();
   };
 
   // 处理键盘事件
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      setIsOpen(false);
+      e.currentTarget.blur();
+      return;
+    }
     if (e.key === 'Enter') {
       e.preventDefault();
       if (results.length > 0) {
@@ -176,7 +186,7 @@ export function GlobalSearch({ items, isEnglish }: GlobalSearchProps) {
         <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-zinc-100/80 border border-zinc-200/80 shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)] focus-within:bg-white focus-within:border-zinc-400 focus-within:ring-2 focus-within:ring-zinc-900/5 transition-all">
           <Search className="w-4 h-4 text-zinc-400 shrink-0" />
           <input
-            ref={inputRef}
+            ref={mobileInputRef}
             type="text"
             value={query}
             onChange={handleChange}
@@ -185,7 +195,7 @@ export function GlobalSearch({ items, isEnglish }: GlobalSearchProps) {
             className="flex-1 min-w-0 bg-transparent text-base text-zinc-900 outline-none placeholder:text-zinc-400"
           />
           {query && (
-            <button onClick={handleClear} className="text-zinc-400 hover:text-zinc-600 p-0.5 rounded-full hover:bg-zinc-200/60 transition-colors">
+            <button type="button" onClick={() => handleClear('mobile')} aria-label={isEnglish ? 'Clear search' : '清空搜索'} className="text-zinc-400 hover:text-zinc-600 p-0.5 rounded-full hover:bg-zinc-200/60 transition-colors">
               <X className="w-4 h-4" />
             </button>
           )}
@@ -257,20 +267,26 @@ export function GlobalSearch({ items, isEnglish }: GlobalSearchProps) {
         >
           <Search className="w-4 h-4 text-gray-400 flex-shrink-0" />
           <input
-            ref={inputRef}
+            ref={desktopInputRef}
             type="text"
             value={query}
             onChange={handleChange}
+            onFocus={() => setIsOpen(true)}
             onKeyDown={handleKeyDown}
             placeholder={isEnglish ? 'Search...' : '搜索...'}
             className="bg-transparent text-sm outline-none flex-1 placeholder:text-gray-400"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsOpen(true);
+            }}
           />
           {query && (
             <button
+              type="button"
+              aria-label={isEnglish ? 'Clear search' : '清空搜索'}
               onClick={(e) => {
                 e.stopPropagation();
-                handleClear();
+                handleClear('desktop');
               }}
               className="text-gray-400 hover:text-gray-600"
             >

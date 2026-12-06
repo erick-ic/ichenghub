@@ -1,9 +1,9 @@
 "use client"
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams, usePathname, useRouter } from 'next/navigation'
 import { useDebouncedCallback } from 'use-debounce'
-import { Search } from 'lucide-react'
+import { Search, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 
 export function SearchBar() {
@@ -12,6 +12,10 @@ export function SearchBar() {
   const router = useRouter()
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '')
 
+  useEffect(() => {
+    setSearchQuery(searchParams.get('q') || '')
+  }, [searchParams])
+
   const handleSearch = useDebouncedCallback((term: string) => {
     const params = new URLSearchParams(searchParams)
     if (term) {
@@ -19,7 +23,7 @@ export function SearchBar() {
     } else {
       params.delete('q')
     }
-    router.replace(`${pathname}?${params.toString()}`)
+    router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`)
   }, 300)
 
   return (
@@ -33,8 +37,24 @@ export function SearchBar() {
           setSearchQuery(e.target.value)
           handleSearch(e.target.value)
         }}
-        className="pl-10"
+        className="pl-10 pr-8"
       />
+      {searchQuery && (
+        <button
+          type="button"
+          onClick={() => {
+            setSearchQuery('')
+            handleSearch.cancel()
+            const params = new URLSearchParams(searchParams)
+            params.delete('q')
+            router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`)
+          }}
+          aria-label="清空搜索"
+          className="absolute right-2.5 top-1/2 z-10 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      )}
     </div>
   )
 }

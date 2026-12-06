@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useRef } from "react"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
 import { useDebouncedCallback } from "use-debounce"
 import { Input } from "@/components/ui/input"
@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { ToolIcon } from "@/components/ui/ToolIcon"
-import { Plus, Search, Pencil, Trash2, ChevronUp, ChevronDown, ArrowUpToLine } from "lucide-react"
+import { Plus, Search, Pencil, Trash2, ChevronUp, ChevronDown, ArrowUpToLine, X } from "lucide-react"
 import { AdminSelect } from "./AdminSelect"
 import { AdminDeleteDialog } from "./AdminDeleteDialog"
 import { AdminToast } from "./AdminToast"
@@ -65,10 +65,23 @@ export function LinkTable({ links }: LinkTableProps) {
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
   const [loadingId, setLoadingId] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [searchValue, setSearchValue] = useState(searchParams.get('q') || '')
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    setSearchValue(searchParams.get('q') || '')
+  }, [searchParams])
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    }
+  }, [])
 
   const showToastMessage = (message: string, type: 'success' | 'error' = 'success') => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
     setToast({ message, type })
-    setTimeout(() => setToast(null), 3000)
+    toastTimerRef.current = setTimeout(() => setToast(null), 3000)
   }
 
   useEffect(() => {
@@ -91,6 +104,8 @@ export function LinkTable({ links }: LinkTableProps) {
     () => Array.from(new Set(links.map((l) => l.category).filter(Boolean))),
     [links]
   )
+
+  const isFiltered = Boolean(searchParams.get('q')) || statusFilter !== 'ALL' || categoryFilter !== 'ALL'
 
   const filteredLinks = useMemo(
     () =>
@@ -240,10 +255,29 @@ export function LinkTable({ links }: LinkTableProps) {
             <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input
               placeholder="搜索链接..."
-              defaultValue={searchParams.get('q') || ''}
-              onChange={(e) => handleSearch(e.target.value)}
-              className="pl-10"
+              value={searchValue}
+              onChange={(e) => {
+                setSearchValue(e.target.value)
+                handleSearch(e.target.value)
+              }}
+              className="pl-10 pr-8"
             />
+            {searchValue && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchValue('')
+                  handleSearch.cancel()
+                  const params = new URLSearchParams(searchParams)
+                  params.delete('q')
+                  router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`)
+                }}
+                aria-label="清空搜索"
+                className="absolute right-2.5 top-1/2 z-10 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
           <AdminSelect
             value={categoryFilter}
@@ -354,7 +388,7 @@ export function LinkTable({ links }: LinkTableProps) {
               </DialogDescription>
             </DialogHeader>
             {editingLink && (
-              <form onSubmit={async (e) => {
+              <form key={editingLink.id} onSubmit={async (e) => {
                 e.preventDefault()
                 const formData = new FormData(e.currentTarget)
                 await handleEditLink(null, formData)
@@ -514,9 +548,9 @@ export function LinkTable({ links }: LinkTableProps) {
                         variant="ghost"
                         size="icon"
                         onClick={() => handleMoveUp(link)}
-                        disabled={loadingId === link.id || links.indexOf(link) === 0}
-                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${links.indexOf(link) === 0 ? 'cursor-not-allowed opacity-30' : 'hover:bg-blue-50 hover:text-blue-600'}`}
-                        title="上移"
+                        disabled={isFiltered || loadingId === link.id || links.indexOf(link) === 0}
+                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${isFiltered || links.indexOf(link) === 0 ? 'cursor-not-allowed opacity-30' : 'hover:bg-blue-50 hover:text-blue-600'}`}
+                        title={isFiltered ? '清空筛选后可调整排序' : '上移'}
                       >
                         <ChevronUp className="h-3.5 w-3.5" />
                       </Button>
@@ -524,9 +558,9 @@ export function LinkTable({ links }: LinkTableProps) {
                         variant="ghost"
                         size="icon"
                         onClick={() => handleMoveDown(link)}
-                        disabled={loadingId === link.id || links.indexOf(link) === links.length - 1}
-                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${links.indexOf(link) === links.length - 1 ? 'cursor-not-allowed opacity-30' : 'hover:bg-blue-50 hover:text-blue-600'}`}
-                        title="下移"
+                        disabled={isFiltered || loadingId === link.id || links.indexOf(link) === links.length - 1}
+                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${isFiltered || links.indexOf(link) === links.length - 1 ? 'cursor-not-allowed opacity-30' : 'hover:bg-blue-50 hover:text-blue-600'}`}
+                        title={isFiltered ? '清空筛选后可调整排序' : '下移'}
                       >
                         <ChevronDown className="h-3.5 w-3.5" />
                       </Button>

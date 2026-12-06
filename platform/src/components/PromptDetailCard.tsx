@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Copy, Check, Image as ImageIcon } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { usePathname, useRouter } from '@/navigation';
@@ -35,6 +35,11 @@ export default function PromptDetailCard({ data, isEnglish = false, isPortrait =
   const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
+
+  // 进入或切换提示词详情页时始终从顶部开始浏览，与列表页滚动位置互不干扰
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [data.id]);
 
   const displayedPromptText =
     isEnglish && data.promptTextEn?.trim() ? data.promptTextEn : data.promptText;

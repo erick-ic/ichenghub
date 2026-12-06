@@ -133,6 +133,31 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
   const isProcessing = useRef(false);
   const abortControllerRef = useRef<AbortController | null>(null);
   const pendingQualityRef = useRef<number | null>(null);
+  const originalUrlRef = useRef<string | null>(null);
+  const compressedUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    originalUrlRef.current = originalImage?.url ?? null;
+  }, [originalImage]);
+
+  useEffect(() => {
+    compressedUrlRef.current = compressedImage?.url ?? null;
+  }, [compressedImage]);
+
+  // 组件卸载时中止进行中的压缩任务并释放所有 Blob Object URL，防止大图片常驻内存
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+      if (originalUrlRef.current) {
+        URL.revokeObjectURL(originalUrlRef.current);
+        originalUrlRef.current = null;
+      }
+      if (compressedUrlRef.current) {
+        URL.revokeObjectURL(compressedUrlRef.current);
+        compressedUrlRef.current = null;
+      }
+    };
+  }, []);
 
   const formatFileSize = useCallback((bytes: number): string => {
     if (bytes === 0) return '0 B';

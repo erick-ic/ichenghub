@@ -1,7 +1,7 @@
 'use client';
 
 import { Link2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface ExternalTool {
   id: string;
@@ -23,32 +23,73 @@ interface SidebarNavProps {
   isEnglish: boolean;
 }
 
+function findVisibleCategoryElement(encodedCategory: string): HTMLElement | null {
+  const candidates = Array.from(
+    document.querySelectorAll<HTMLElement>(`[data-category="${encodedCategory}"]`)
+  );
+  return candidates.find((el) => el.offsetParent !== null && el.getBoundingClientRect().height > 0) ?? null;
+}
+
+function safeDecodeCategory(raw: string | null): string {
+  if (!raw) return '';
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 export function SidebarNav({ categories, tools, isEnglish }: SidebarNavProps) {
   const [activeCategory, setActiveCategory] = useState('');
+  const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
+    const handleScroll = () => {
+      if (rafRef.current) return;
+
+      rafRef.current = requestAnimationFrame(() => {
+        const sections = document.querySelectorAll<HTMLElement>('[data-category]');
+        let currentCategory = '';
+
+        sections.forEach((section) => {
+          if (section.offsetParent === null) return;
+          const rect = section.getBoundingClientRect();
+          if (rect.height === 0) return;
+          if (rect.top <= 120 && rect.bottom >= 120) {
+            currentCategory = safeDecodeCategory(section.getAttribute('data-category'));
+          }
+        });
+
+        setActiveCategory(currentCategory);
+        rafRef.current = null;
+      });
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+      }
+    };
   }, []);
 
   const handleCategoryClick = (category: string) => {
     setActiveCategory(category);
-    
+
     if (!category) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    
-    const escapedCategory = encodeURIComponent(category);
-    const selector = `[data-category="${escapedCategory}"]`;
-    
-    const element = document.querySelector(selector);
+
+    const element = findVisibleCategoryElement(encodeURIComponent(category));
     if (element) {
-      const offset = 80;
-      const elementTop = element.getBoundingClientRect().top + window.pageYOffset;
+      const offset = 88;
+      const elementTop = element.getBoundingClientRect().top + window.scrollY;
       window.scrollTo({
-        top: elementTop - offset,
-        behavior: 'smooth'
+        top: Math.max(0, elementTop - offset),
+        behavior: 'smooth',
       });
-    } else {
     }
   };
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useRef } from "react"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
 import Image from 'next/image'
 import { useDebouncedCallback } from "use-debounce"
@@ -22,7 +22,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Plus, Search, Pencil, Trash2, ChevronUp, ChevronDown, ArrowUpToLine, Star } from "lucide-react"
+import { Plus, Search, Pencil, Trash2, ChevronUp, ChevronDown, ArrowUpToLine, Star, X } from "lucide-react"
 import { ToolForm } from "./ToolForm"
 import { AdminSelect } from "./AdminSelect"
 import { AdminDeleteDialog } from "./AdminDeleteDialog"
@@ -66,12 +66,25 @@ export function ToolTable({ tools }: ToolTableProps) {
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL')
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
   const [loadingId, setLoadingId] = useState<string | null>(null)
+  const [searchValue, setSearchValue] = useState(searchParams.get('q') || '')
   const [isLogoPreviewOpen, setIsLogoPreviewOpen] = useState(false)
   const [previewLogoUrl, setPreviewLogoUrl] = useState('')
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    setSearchValue(searchParams.get('q') || '')
+  }, [searchParams])
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    }
+  }, [])
 
   const showToastMessage = (message: string, type: 'success' | 'error' = 'success') => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
     setToast({ message, type })
-    setTimeout(() => setToast(null), 3000)
+    toastTimerRef.current = setTimeout(() => setToast(null), 3000)
   }
 
   useEffect(() => {
@@ -94,6 +107,8 @@ export function ToolTable({ tools }: ToolTableProps) {
     () => Array.from(new Set(tools.map((t) => t.category).filter(Boolean))),
     [tools]
   )
+
+  const isFiltered = Boolean(searchParams.get('q')) || statusFilter !== 'ALL' || featuredFilter !== 'ALL' || categoryFilter !== 'ALL'
 
   const filteredTools = useMemo(
     () =>
@@ -263,10 +278,29 @@ export function ToolTable({ tools }: ToolTableProps) {
             <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input
               placeholder="搜索工具..."
-              defaultValue={searchParams.get('q') || ''}
-              onChange={(e) => handleSearch(e.target.value)}
-              className="pl-10"
+              value={searchValue}
+              onChange={(e) => {
+                setSearchValue(e.target.value)
+                handleSearch(e.target.value)
+              }}
+              className="pl-10 pr-8"
             />
+            {searchValue && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchValue('')
+                  handleSearch.cancel()
+                  const params = new URLSearchParams(searchParams)
+                  params.delete('q')
+                  router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`)
+                }}
+                aria-label="清空搜索"
+                className="absolute right-2.5 top-1/2 z-10 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
           <AdminSelect
             value={categoryFilter}
@@ -342,6 +376,7 @@ export function ToolTable({ tools }: ToolTableProps) {
             </DialogHeader>
             {editingTool && (
               <ToolForm
+                key={editingTool.id}
                 action={handleEditTool}
                 defaultValues={{
                   id: editingTool.id,
@@ -533,9 +568,9 @@ export function ToolTable({ tools }: ToolTableProps) {
                         variant="ghost"
                         size="icon"
                         onClick={() => handleMoveUp(tool)}
-                        disabled={loadingId === tool.id || tools.indexOf(tool) === 0}
-                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${tools.indexOf(tool) === 0 ? 'cursor-not-allowed opacity-30' : 'hover:bg-blue-50 hover:text-blue-600'}`}
-                        title="上移"
+                        disabled={isFiltered || loadingId === tool.id || tools.indexOf(tool) === 0}
+                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${isFiltered || tools.indexOf(tool) === 0 ? 'cursor-not-allowed opacity-30' : 'hover:bg-blue-50 hover:text-blue-600'}`}
+                        title={isFiltered ? '清空筛选后可调整排序' : '上移'}
                       >
                         <ChevronUp className="h-3.5 w-3.5" />
                       </Button>
@@ -543,9 +578,9 @@ export function ToolTable({ tools }: ToolTableProps) {
                         variant="ghost"
                         size="icon"
                         onClick={() => handleMoveDown(tool)}
-                        disabled={loadingId === tool.id || tools.indexOf(tool) === tools.length - 1}
-                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${tools.indexOf(tool) === tools.length - 1 ? 'cursor-not-allowed opacity-30' : 'hover:bg-blue-50 hover:text-blue-600'}`}
-                        title="下移"
+                        disabled={isFiltered || loadingId === tool.id || tools.indexOf(tool) === tools.length - 1}
+                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${isFiltered || tools.indexOf(tool) === tools.length - 1 ? 'cursor-not-allowed opacity-30' : 'hover:bg-blue-50 hover:text-blue-600'}`}
+                        title={isFiltered ? '清空筛选后可调整排序' : '下移'}
                       >
                         <ChevronDown className="h-3.5 w-3.5" />
                       </Button>

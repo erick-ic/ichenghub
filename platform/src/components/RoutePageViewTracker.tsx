@@ -41,6 +41,8 @@ function hasDedicatedTracker(pathname: string): boolean {
   return DEDICATED_TRACKED_PATTERNS.some((pattern) => pattern.test(normalized));
 }
 
+const PROMPT_LIST_STATE_KEY = 'ichenghub:prompts-list-state';
+
 /**
  * 全局前台页面 PV 兜底埋点（纯客户端、浏览器空闲时执行，零阻塞首屏与服务端缓存）。
  * 覆盖 /submit、/links、/about、/contact、/profile、/privacy、/terms 及未来新增的普通页面；
@@ -50,7 +52,20 @@ export default function RoutePageViewTracker({ locale }: RoutePageViewTrackerPro
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!pathname || hasDedicatedTracker(pathname)) {
+    if (!pathname) return;
+
+    // 离开提示词及其联动制图链路（/prompts、/codecard）进入其他频道时，清理提示词列表滚动快照，
+    // 既支持「列表 → 详情 → 生成卡片 → 返回详情 → 返回列表」保留浏览位置，又避免跨频道重进时误恢复。
+    const normalized = stripLocalePrefix(pathname);
+    if (!/^\/(prompts|codecard)(\/|$)/.test(normalized)) {
+      try {
+        window.sessionStorage.removeItem(PROMPT_LIST_STATE_KEY);
+      } catch {
+        // 忽略 sessionStorage 异常
+      }
+    }
+
+    if (hasDedicatedTracker(pathname)) {
       return;
     }
 

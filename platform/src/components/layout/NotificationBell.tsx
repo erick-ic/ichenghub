@@ -80,15 +80,20 @@ export default function NotificationBell({
   }, [open]);
 
   const markRead = async (id?: string) => {
-    await fetch('/api/notifications', {
-      method: 'PATCH',
-      keepalive: true,
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(id ? { id } : {}),
-    });
-    setItems((current) => current.map((item) => !id || item.id === id ? { ...item, readAt: item.readAt || new Date().toISOString() } : item));
-    setUnreadCount((current) => id ? Math.max(0, current - (items.find((item) => item.id === id)?.readAt ? 0 : 1)) : 0);
+    try {
+      const response = await fetch('/api/notifications', {
+        method: 'PATCH',
+        keepalive: true,
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(id ? { id } : {}),
+      });
+      if (!response.ok) return;
+      setItems((current) => current.map((item) => !id || item.id === id ? { ...item, readAt: item.readAt || new Date().toISOString() } : item));
+      setUnreadCount((current) => id ? Math.max(0, current - (items.find((item) => item.id === id)?.readAt ? 0 : 1)) : 0);
+    } catch {
+      // 网络异常时保持原未读态，下次聚焦自动同步
+    }
   };
 
   const notificationPanel = (

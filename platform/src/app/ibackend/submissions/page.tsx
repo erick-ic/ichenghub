@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Check, X, Trash2, Clock, CheckCircle, XCircle, Search, RefreshCw, ExternalLink, Copy, RotateCcw, User, AlertTriangle, Plus, Link2 } from 'lucide-react';
@@ -74,7 +74,21 @@ export default function AdminSubmissionsPage() {
   const [selectedItem, setSelectedItem] = useState<SubmissionItem | null>(null);
   const [reviewNote, setReviewNote] = useState('');
   const [savingNote, setSavingNote] = useState(false);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [operationStatus, setOperationStatus] = useState<{ success: boolean; message: string } | null>(null);
+  const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
+    };
+  }, []);
+
+  const showOperationStatus = (status: { success: boolean; message: string }) => {
+    if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
+    setOperationStatus(status);
+    statusTimerRef.current = setTimeout(() => setOperationStatus(null), 3000);
+  };
 
   useEffect(() => {
     setSelectedItem(null);
@@ -118,6 +132,8 @@ export default function AdminSubmissionsPage() {
   };
 
   const handleStatusChange = async (id: string, status: string) => {
+    if (updatingId === id) return;
+    setUpdatingId(id);
     try {
       if (mode === 'TOOL') {
         await updateSubmissionStatus(id, status, selectedItem?.id === id ? reviewNote : undefined);
@@ -125,21 +141,21 @@ export default function AdminSubmissionsPage() {
         await updateDemandStatus(id, status, selectedItem?.id === id ? reviewNote : undefined);
       }
       setSelectedItem((current) => current?.id === id ? { ...current, status } : current);
-      setOperationStatus({ success: true, message: '状态更新成功' });
+      showOperationStatus({ success: true, message: '状态更新成功' });
       loadData();
       router.refresh();
     } catch (error) {
-      setOperationStatus({ success: false, message: '操作失败' });
+      showOperationStatus({ success: false, message: '操作失败' });
+    } finally {
+      setUpdatingId(null);
     }
-    setTimeout(() => setOperationStatus(null), 3000);
   };
 
   const handleSaveNote = async () => {
     if (!selectedItem || savingNote) return;
     const trimmed = reviewNote.trim();
     if (!trimmed) {
-      setOperationStatus({ success: false, message: '请先填写处理说明' });
-      setTimeout(() => setOperationStatus(null), 3000);
+      showOperationStatus({ success: false, message: '请先填写处理说明' });
       return;
     }
     setSavingNote(true);
@@ -147,14 +163,13 @@ export default function AdminSubmissionsPage() {
       await updateSubmissionReviewNote(selectedItem.id, mode, trimmed);
       setSelectedItem({ ...selectedItem, reviewNote: trimmed });
       setReviewNote(trimmed);
-      setOperationStatus({ success: true, message: '处理说明已保存' });
+      showOperationStatus({ success: true, message: '处理说明已保存' });
       loadData(true);
     } catch (error) {
-      setOperationStatus({ success: false, message: error instanceof Error ? error.message : '保存失败' });
+      showOperationStatus({ success: false, message: error instanceof Error ? error.message : '保存失败' });
     } finally {
       setSavingNote(false);
     }
-    setTimeout(() => setOperationStatus(null), 3000);
   };
 
   const handleDelete = async () => {
@@ -166,16 +181,15 @@ export default function AdminSubmissionsPage() {
       } else {
         await deleteDemand(deleteConfirm.id);
       }
-      setOperationStatus({ success: true, message: '删除成功' });
+      showOperationStatus({ success: true, message: '删除成功' });
       setDeleteConfirm(null);
       loadData();
       router.refresh();
     } catch (error) {
-      setOperationStatus({ success: false, message: '删除失败' });
+      showOperationStatus({ success: false, message: '删除失败' });
     } finally {
       setDeleting(false);
     }
-    setTimeout(() => setOperationStatus(null), 3000);
   };
 
   const getStatusBadge = (status: string) => {
@@ -488,6 +502,7 @@ export default function AdminSubmissionsPage() {
                           <>
                             <Button
                               size="sm"
+                              disabled={updatingId === item.id}
                               className="bg-green-500 hover:bg-green-600 text-white shadow-md hover:shadow-lg"
                               onClick={(event) => { event.stopPropagation(); handleStatusChange(item.id, 'APPROVED'); }}
                               title="通过"
@@ -497,6 +512,7 @@ export default function AdminSubmissionsPage() {
                             <Button
                               size="sm"
                               variant="outline"
+                              disabled={updatingId === item.id}
                               className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
                               onClick={(event) => { event.stopPropagation(); handleStatusChange(item.id, 'REJECTED'); }}
                               title="拒绝"
@@ -653,19 +669,19 @@ export default function AdminSubmissionsPage() {
                   </>
                 )}
                 {selectedItem.status !== 'PENDING' && (
-                  <Button size="sm" variant="outline" className="whitespace-nowrap px-3" onClick={() => handleStatusChange(selectedItem.id, 'PENDING')}>
+                  <Button size="sm" variant="outline" disabled={updatingId === selectedItem.id} className="whitespace-nowrap px-3" onClick={() => handleStatusChange(selectedItem.id, 'PENDING')}>
                     <RotateCcw className="mr-1.5 h-3.5 w-3.5 shrink-0" />
                     恢复待审核
                   </Button>
                 )}
                 {selectedItem.status !== 'REJECTED' && (
-                  <Button size="sm" variant="outline" className="whitespace-nowrap border-red-200 px-3 text-red-600 hover:bg-red-50" onClick={() => handleStatusChange(selectedItem.id, 'REJECTED')}>
+                  <Button size="sm" variant="outline" disabled={updatingId === selectedItem.id} className="whitespace-nowrap border-red-200 px-3 text-red-600 hover:bg-red-50" onClick={() => handleStatusChange(selectedItem.id, 'REJECTED')}>
                     <X className="mr-1.5 h-3.5 w-3.5 shrink-0" />
                     拒绝
                   </Button>
                 )}
                 {selectedItem.status !== 'APPROVED' && (
-                  <Button size="sm" className="whitespace-nowrap bg-green-600 px-3 text-white hover:bg-green-700" onClick={() => handleStatusChange(selectedItem.id, 'APPROVED')}>
+                  <Button size="sm" disabled={updatingId === selectedItem.id} className="whitespace-nowrap bg-green-600 px-3 text-white hover:bg-green-700" onClick={() => handleStatusChange(selectedItem.id, 'APPROVED')}>
                     <Check className="mr-1.5 h-3.5 w-3.5 shrink-0" />
                     通过
                   </Button>

@@ -302,11 +302,6 @@ function ActivityRow({ activity, detailed = false }: { activity: ActivityItem; d
             >
               {activity.actorLabel}
             </span>
-            {activity.isSignedIn && (
-              <span className="inline-flex h-[18px] shrink-0 items-center rounded bg-emerald-50 px-1.5 text-[10px] font-medium leading-none text-emerald-700 ring-1 ring-inset ring-emerald-200/70">
-                已登录
-              </span>
-            )}
             <span className="shrink-0 text-[10px] leading-4 text-slate-400" title={activity.exactTime}>
               {activity.timeAgo}
             </span>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useDebouncedCallback } from 'use-debounce'
@@ -85,6 +85,11 @@ export default function UserManagement({ tab, users, deletedUsers, stats, provid
   const searchParams = useSearchParams()
   const [selectedUser, setSelectedUser] = useState<AdminUserRow | null>(null)
   const [selectedDeletedUser, setSelectedDeletedUser] = useState<AdminDeletedUserRow | null>(null)
+  const [searchValue, setSearchValue] = useState(filters.query)
+
+  useEffect(() => {
+    setSearchValue(filters.query)
+  }, [filters.query])
   const hasOpenDrawer = selectedUser !== null || selectedDeletedUser !== null
   useBodyScrollLock(hasOpenDrawer)
   useEscapeKey(hasOpenDrawer, () => {
@@ -164,14 +169,30 @@ export default function UserManagement({ tab, users, deletedUsers, stats, provid
       <div className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-[#e52129]/20 hover:shadow-xl">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="relative flex-1 lg:max-w-md">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input
-              key={tab}
-              defaultValue={filters.query}
-              onChange={(event) => handleSearch(event.target.value)}
-              placeholder={tab === 'deleted' ? '搜索昵称、邮箱或原用户 ID...' : '搜索昵称或邮箱...'}
-              className="pl-9"
+              value={searchValue}
+              onChange={(event) => {
+                setSearchValue(event.target.value)
+                handleSearch(event.target.value)
+              }}
+              placeholder={tab === 'deleted' ? '搜索昵称、邮箱或原用户 ID...' : '搜索昵称、邮箱或用户 ID...'}
+              className="pl-9 pr-8"
             />
+            {searchValue && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchValue('')
+                  handleSearch.cancel()
+                  updateParams({ q: null, page: null })
+                }}
+                aria-label="清空搜索"
+                className="absolute right-2.5 top-1/2 z-10 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
           {tab === 'active' && (
             <>

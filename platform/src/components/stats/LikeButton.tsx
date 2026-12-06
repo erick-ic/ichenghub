@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Heart } from 'lucide-react';
 import { toggleLike } from '@/app/actions/statsActions';
 import AnimatedNumber from './AnimatedNumber';
@@ -22,11 +22,26 @@ export default function LikeButton({
   const [likesCount, setLikesCount] = useState(initialCount);
   const [isAnimating, setIsAnimating] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
+    };
+  }, []);
+
+  const showError = (msg: string) => {
+    if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
+    setErrorMessage(msg);
+    errorTimerRef.current = setTimeout(() => setErrorMessage(null), 2500);
+  };
 
   const handleLike = async () => {
     if (isAnimating) return;
 
     setIsAnimating(true);
+    setErrorMessage(null);
 
     const prevLiked = isLiked;
     const prevCount = likesCount;
@@ -36,26 +51,29 @@ export default function LikeButton({
 
     try {
       const result = await toggleLike(promptId);
-      
+
       if (!result.success) {
         setIsLiked(prevLiked);
         setLikesCount(prevCount);
         console.error('点赞失败:', result.message);
-        alert(result.message || '操作失败，请重试');
+        showError(isEnglish ? 'Action failed, please retry' : (result.message || '操作失败，请重试'));
       }
     } catch (error) {
       setIsLiked(prevLiked);
       setLikesCount(prevCount);
       console.error('点赞请求失败:', error);
-      alert('网络错误，请重试');
+      showError(isEnglish ? 'Network error, please retry' : '网络错误，请重试');
     } finally {
       setIsAnimating(false);
     }
   };
 
   return (
-    <div 
-      className="relative bg-white/90 backdrop-blur-md border border-zinc-100 rounded-2xl p-5 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer overflow-hidden h-24"
+    <button
+      type="button"
+      aria-pressed={isLiked}
+      disabled={isAnimating}
+      className="relative w-full text-left bg-white/90 backdrop-blur-md border border-zinc-100 rounded-2xl p-5 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer overflow-hidden h-24 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30 disabled:cursor-wait"
       onClick={handleLike}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -86,7 +104,12 @@ export default function LikeButton({
               <Heart className="w-5 h-5 text-red-400 absolute animate-heartbeat-liked-secondary opacity-50" fill="currentColor" />
             )}
           </div>
-          <span className="text-zinc-500 text-sm font-medium">{isEnglish ? 'Likes' : '点赞'}</span>
+          <div className="min-w-0">
+            <span className="block text-zinc-500 text-sm font-medium">{isEnglish ? 'Likes' : '点赞'}</span>
+            {errorMessage && (
+              <span className="block text-[11px] text-red-500 truncate">{errorMessage}</span>
+            )}
+          </div>
         </div>
         <AnimatedNumber value={likesCount} className={`text-3xl font-bold text-zinc-900 transition-all duration-300 ${
           isAnimating ? 'scale-125 text-red-500' : ''
@@ -128,6 +151,6 @@ export default function LikeButton({
           animation: like-pop 0.5s ease-out;
         }
       `}</style>
-    </div>
+    </button>
   );
 }

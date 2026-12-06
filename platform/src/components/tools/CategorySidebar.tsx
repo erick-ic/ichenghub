@@ -15,6 +15,22 @@ interface CategorySidebarProps {
   isEnglish: boolean;
 }
 
+function findVisibleCategoryElement(encodedCategory: string): HTMLElement | null {
+  const candidates = Array.from(
+    document.querySelectorAll<HTMLElement>(`[data-category="${encodedCategory}"]`)
+  );
+  return candidates.find((el) => el.offsetParent !== null && el.getBoundingClientRect().height > 0) ?? null;
+}
+
+function safeDecodeCategory(raw: string | null): string {
+  if (!raw) return '';
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 export default function CategorySidebar({ categories, totalCount, isEnglish }: CategorySidebarProps) {
   const [activeCategory, setActiveCategory] = useState<string>('');
   const rafRef = useRef<number | null>(null);
@@ -24,16 +40,18 @@ export default function CategorySidebar({ categories, totalCount, isEnglish }: C
       if (rafRef.current) return;
 
       rafRef.current = requestAnimationFrame(() => {
-        const sections = document.querySelectorAll('[data-category]');
+        const sections = document.querySelectorAll<HTMLElement>('[data-category]');
         let currentCategory = '';
-        
+
         sections.forEach((section) => {
+          if (section.offsetParent === null) return;
           const rect = section.getBoundingClientRect();
-          if (rect.top <= 100 && rect.bottom >= 100) {
-            currentCategory = section.getAttribute('data-category') || '';
+          if (rect.height === 0) return;
+          if (rect.top <= 120 && rect.bottom >= 120) {
+            currentCategory = safeDecodeCategory(section.getAttribute('data-category'));
           }
         });
-        
+
         setActiveCategory(currentCategory);
         rafRef.current = null;
       });
@@ -50,22 +68,19 @@ export default function CategorySidebar({ categories, totalCount, isEnglish }: C
 
   const handleCategoryClick = (categoryName: string) => {
     setActiveCategory(categoryName);
-    
+
     if (!categoryName) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    
-    const escapedCategory = encodeURIComponent(categoryName);
-    const selector = `[data-category="${escapedCategory}"]`;
-    
-    const element = document.querySelector(selector);
+
+    const element = findVisibleCategoryElement(encodeURIComponent(categoryName));
     if (element) {
-      const offset = 80;
-      const elementTop = element.getBoundingClientRect().top + window.pageYOffset;
+      const offset = 88;
+      const elementTop = element.getBoundingClientRect().top + window.scrollY;
       window.scrollTo({
-        top: elementTop - offset,
-        behavior: 'smooth'
+        top: Math.max(0, elementTop - offset),
+        behavior: 'smooth',
       });
     }
   };

@@ -8,6 +8,16 @@ import { scrollTabIntoCenter } from '@/lib/scroll-tab';
 
 type SortMode = 'recommended' | 'latest' | 'hottest';
 
+const PROMPT_LIST_STATE_KEY = 'ichenghub:prompts-list-state';
+const PROMPT_LIST_STATE_TTL_MS = 30 * 60 * 1000;
+
+interface SavedPromptListState {
+  scrollY: number;
+  category: string;
+  sortMode: SortMode;
+  savedAt: number;
+}
+
 interface PromptLibraryClientProps {
   prompts: PromptData[];
   isEnglish: boolean;
@@ -16,6 +26,8 @@ interface PromptLibraryClientProps {
 export default function PromptLibraryClient({ prompts, isEnglish }: PromptLibraryClientProps) {
   const [activeCategory, setActiveCategory] = useState<string>('ALL');
   const [sortMode, setSortMode] = useState<SortMode>('recommended');
+  const [pendingScrollY, setPendingScrollY] = useState<number | null>(null);
+  const [pendingCenterCategory, setPendingCenterCategory] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -32,6 +44,117 @@ export default function PromptLibraryClient({ prompts, isEnglish }: PromptLibrar
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count);
   }, [prompts]);
+
+  // 从详情页返回列表时，恢复离开前的分类、排序与滚动位置（一次性消费，避免影响重新访问）；
+  // 若无快照（例如从外部直达详情页后点击带 scroll={false} 的面包屑返回），则重置到顶部避免继承详情页滚动位置。
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(PROMPT_LIST_STATE_KEY);
+      if (!raw) {
+        if (window.scrollY > 0) {
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+        return;
+      }
+      window.sessionStorage.removeItem(PROMPT_LIST_STATE_KEY);
+
+      const saved = JSON.parse(raw) as Partial<SavedPromptListState>;
+      if (
+        typeof saved.savedAt !== 'number'
+        || Date.now() - saved.savedAt > PROMPT_LIST_STATE_TTL_MS
+      ) {
+        if (window.scrollY > 0) {
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+        return;
+      }
+
+      if (
+        typeof saved.category === 'string'
+        && (saved.category === 'ALL' || categories.some((c) => c.name === saved.category))
+      ) {
+        setActiveCategory(saved.category);
+        if (saved.category !== 'ALL') {
+          setPendingCenterCategory(saved.category);
+        }
+      }
+      if (saved.sortMode === 'recommended' || saved.sortMode === 'latest' || saved.sortMode === 'hottest') {
+        setSortMode(saved.sortMode);
+      }
+      if (typeof saved.scrollY === 'number' && saved.scrollY > 0) {
+        setPendingScrollY(saved.scrollY);
+      }
+    } catch {
+      // 忽略 sessionStorage 异常
+    }
+  }, [categories]);
+
+  useEffect(() => {
+    if (pendingScrollY === null) return;
+
+    let cancelled = false;
+    const cancelOnUserScroll = () => {
+      cancelled = true;
+    };
+    window.addEventListener('wheel', cancelOnUserScroll, { passive: true, once: true });
+    window.addEventListener('touchstart', cancelOnUserScroll, { passive: true, once: true });
+
+    const restore = () => {
+      if (cancelled) return;
+      window.scrollTo({ top: pendingScrollY, behavior: 'instant' });
+    };
+
+    const raf1 = window.requestAnimationFrame(() => {
+      restore();
+      window.requestAnimationFrame(restore);
+    });
+    const timer = window.setTimeout(() => {
+      restore();
+      setPendingScrollY(null);
+    }, 80);
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(raf1);
+      window.clearTimeout(timer);
+      window.removeEventListener('wheel', cancelOnUserScroll);
+      window.removeEventListener('touchstart', cancelOnUserScroll);
+    };
+  }, [pendingScrollY]);
+
+  // 恢复靠后的分类时，将对应横向分类胶囊居中滚入视野
+  useEffect(() => {
+    if (!pendingCenterCategory) return;
+    const container = scrollRef.current;
+    if (!container) return;
+
+    const raf = window.requestAnimationFrame(() => {
+      const buttons = container.querySelectorAll<HTMLButtonElement>('button[data-category]');
+      for (const btn of buttons) {
+        if (btn.dataset.category === pendingCenterCategory) {
+          scrollTabIntoCenter(btn);
+          break;
+        }
+      }
+      setPendingCenterCategory(null);
+    });
+
+    return () => window.cancelAnimationFrame(raf);
+  }, [pendingCenterCategory]);
+
+  const saveListStateBeforeNavigate = useCallback(() => {
+    try {
+      const payload: SavedPromptListState = {
+        scrollY: window.scrollY,
+        category: activeCategory,
+        sortMode,
+        savedAt: Date.now(),
+      };
+      window.sessionStorage.setItem(PROMPT_LIST_STATE_KEY, JSON.stringify(payload));
+    } catch {
+      // 忽略 sessionStorage 异常
+    }
+  }, [activeCategory, sortMode]);
 
   const updateScrollArrows = useCallback(() => {
     const el = scrollRef.current;
@@ -142,6 +265,7 @@ export default function PromptLibraryClient({ prompts, isEnglish }: PromptLibrar
           >
             <button
               type="button"
+              data-category="ALL"
               onClick={(e) => {
                 setActiveCategory('ALL');
                 scrollTabIntoCenter(e.currentTarget);
@@ -168,6 +292,7 @@ export default function PromptLibraryClient({ prompts, isEnglish }: PromptLibrar
                 <button
                   key={cat.name}
                   type="button"
+                  data-category={cat.name}
                   onClick={(e) => {
                     setActiveCategory(cat.name);
                     scrollTabIntoCenter(e.currentTarget);
@@ -252,7 +377,7 @@ export default function PromptLibraryClient({ prompts, isEnglish }: PromptLibrar
               delayMs={(index % 4) * 70}
               className="h-full"
             >
-              <PromptCard data={prompt} />
+              <PromptCard data={prompt} onBeforeNavigate={saveListStateBeforeNavigate} />
             </ScrollReveal>
           ))}
         </div>

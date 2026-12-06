@@ -169,7 +169,7 @@ export default async function PromptDetailPage({ params }: PageProps) {
               {isEnglish ? 'Home' : '首页'}
             </Link>
             <span className="shrink-0 text-zinc-400">/</span>
-            <Link href="/prompts" className="shrink-0 whitespace-nowrap hover:text-zinc-800 transition-colors font-medium">
+            <Link href="/prompts" scroll={false} className="shrink-0 whitespace-nowrap hover:text-zinc-800 transition-colors font-medium">
               {isEnglish ? 'Prompt List' : '提示词列表'}
             </Link>
             <span className="shrink-0 text-zinc-400">/</span>

@@ -47,6 +47,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Search
   const requestedPage = Math.max(1, Number.parseInt(searchParams.page || '1', 10) || 1)
   const where: Prisma.UserWhereInput = {
     ...(query ? { OR: [
+      { id: { contains: query, mode: 'insensitive' } },
       { name: { contains: query, mode: 'insensitive' } },
       { email: { contains: query, mode: 'insensitive' } },
       { accounts: { some: { providerEmail: { contains: query, mode: 'insensitive' } } } },
@@ -125,7 +126,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Search
     const result = await prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
       SELECT u."id" FROM "User" u
       LEFT JOIN "AnalyticsLog" l ON l."userId" = u."id"
-      WHERE (${query === ''} OR COALESCE(u."name", '') ILIKE ${pattern} OR COALESCE(u."email", '') ILIKE ${pattern} OR EXISTS (
+      WHERE (${query === ''} OR u."id" ILIKE ${pattern} OR COALESCE(u."name", '') ILIKE ${pattern} OR COALESCE(u."email", '') ILIKE ${pattern} OR EXISTS (
         SELECT 1 FROM "Account" aq WHERE aq."userId" = u."id" AND COALESCE(aq."providerEmail", '') ILIKE ${pattern}
       ))
       AND (${provider === 'all'} OR EXISTS (
