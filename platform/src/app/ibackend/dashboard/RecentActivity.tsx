@@ -12,6 +12,11 @@ import {
   Download,
   Type,
   Link as LinkIcon,
+  Unlink,
+  UserPlus,
+  LogIn,
+  GitMerge,
+  UserX,
   AlertCircle,
   FileImage,
   Heart,
@@ -45,6 +50,7 @@ export interface ActivityItem {
   resourceName: string
   path: string
   actorLabel: string
+  actorImage?: string | null
   isSignedIn: boolean
   timeAgo: string
   exactTime: string
@@ -69,64 +75,77 @@ function isKeyInteraction(activity: ActivityItem): boolean {
   return !(activity.actionType === 'VIEW' && activity.resourceType === 'PAGE')
 }
 
-function getActionIcon(actionType: string) {
+function getActionIcon(actionType: string, sizeClass = 'w-3 h-3') {
   switch (actionType) {
     case 'CLICK':
-      return <MousePointerClick className="w-3 h-3 text-blue-500" />
+      return <MousePointerClick className={`${sizeClass} text-blue-500`} />
     case 'COPY':
-      return <Copy className="w-3 h-3 text-green-500" />
+      return <Copy className={`${sizeClass} text-green-500`} />
     case 'VIEW':
-      return <Eye className="w-3 h-3 text-purple-500" />
+      return <Eye className={`${sizeClass} text-purple-500`} />
     case 'LIKE':
-      return <Heart className="w-3 h-3 text-rose-500" />
+      return <Heart className={`${sizeClass} text-rose-500`} />
     case 'FAVORITE':
-      return <Star className="w-3 h-3 text-amber-500" />
+      return <Star className={`${sizeClass} text-amber-500`} />
     // QR Code actions
     case 'QR_MODE_TEXT':
-      return <Type className="w-3 h-3 text-indigo-500" />
+      return <Type className={`${sizeClass} text-indigo-500`} />
     case 'QR_MODE_URL':
-      return <LinkIcon className="w-3 h-3 text-indigo-500" />
+      return <LinkIcon className={`${sizeClass} text-indigo-500`} />
     case 'QR_GENERATE_SUCCESS':
-      return <QrCode className="w-3 h-3 text-emerald-500" />
+      return <QrCode className={`${sizeClass} text-emerald-500`} />
     case 'QR_GENERATE_FAILURE':
-      return <AlertCircle className="w-3 h-3 text-rose-500" />
+      return <AlertCircle className={`${sizeClass} text-rose-500`} />
     case 'QR_DOWNLOAD_SVG':
-      return <Download className="w-3 h-3 text-amber-500" />
+      return <Download className={`${sizeClass} text-amber-500`} />
     case 'QR_DOWNLOAD_PNG':
-      return <Download className="w-3 h-3 text-amber-500" />
+      return <Download className={`${sizeClass} text-amber-500`} />
     // Barcode actions
     case 'BARCODE_DOWNLOAD_SVG':
     case 'BARCODE_DOWNLOAD_PNG':
-      return <Download className="w-3 h-3 text-amber-500" />
+      return <Download className={`${sizeClass} text-amber-500`} />
     case 'BARCODE_COPY_PNG':
-      return <Copy className="w-3 h-3 text-green-500" />
+      return <Copy className={`${sizeClass} text-green-500`} />
     // CodeCard actions
     case 'CODECARD_DOWNLOAD_PNG':
     case 'CODECARD_DOWNLOAD_WEBP':
     case 'CODECARD_DOWNLOAD_SVG':
-      return <Download className="w-3 h-3 text-amber-500" />
+      return <Download className={`${sizeClass} text-amber-500`} />
     case 'CODECARD_COPY_PNG':
-      return <Copy className="w-3 h-3 text-green-500" />
+      return <Copy className={`${sizeClass} text-green-500`} />
     case 'CODECARD_TO_COMPRESS':
     case 'MAKE_CARD':
-      return <FileImage className="w-3 h-3 text-emerald-500" />
+      return <FileImage className={`${sizeClass} text-emerald-500`} />
     // Video to GIF actions
     case 'VIDEOGIF_GENERATE_SUCCESS':
     case 'VIDEOGIF_COMPRESS_SMALLER':
     case 'VIDEOGIF_TO_CONVERT':
-      return <FileImage className="w-3 h-3 text-emerald-500" />
+      return <FileImage className={`${sizeClass} text-emerald-500`} />
     case 'VIDEOGIF_DOWNLOAD_GIF':
-      return <Download className="w-3 h-3 text-amber-500" />
+      return <Download className={`${sizeClass} text-amber-500`} />
     // Image compressor actions
     case 'IMAGE_COMPRESS_SUCCESS':
-      return <FileImage className="w-3 h-3 text-emerald-500" />
+      return <FileImage className={`${sizeClass} text-emerald-500`} />
     // Submission actions
     case 'SUBMIT_TOOL':
-      return <Send className="w-3 h-3 text-emerald-600" />
+      return <Send className={`${sizeClass} text-emerald-600`} />
     case 'SUBMIT_DEMAND':
-      return <Send className="w-3 h-3 text-amber-600" />
+      return <Send className={`${sizeClass} text-amber-600`} />
+    // Account lifecycle actions
+    case 'REGISTER':
+      return <UserPlus className={`${sizeClass} text-emerald-600`} />
+    case 'SIGN_IN':
+      return <LogIn className={`${sizeClass} text-blue-500`} />
+    case 'LINK_PROVIDER':
+      return <LinkIcon className={`${sizeClass} text-indigo-500`} />
+    case 'UNLINK_PROVIDER':
+      return <Unlink className={`${sizeClass} text-amber-600`} />
+    case 'MERGE_ACCOUNT':
+      return <GitMerge className={`${sizeClass} text-purple-600`} />
+    case 'DELETE_ACCOUNT':
+      return <UserX className={`${sizeClass} text-rose-500`} />
     default:
-      return <Globe className="w-3 h-3 text-slate-400" />
+      return <Globe className={`${sizeClass} text-slate-400`} />
   }
 }
 
@@ -222,6 +241,47 @@ function PathActions({ path, compact = false }: { path: string; compact?: boolea
   )
 }
 
+function ActivityAvatar({ activity, detailed = false }: { activity: ActivityItem; detailed?: boolean }) {
+  const [imgError, setImgError] = useState(false)
+
+  if (!activity.isSignedIn) {
+    return (
+      <div className={`flex w-7 flex-shrink-0 items-center justify-center ${detailed ? 'mt-0.5' : ''}`}>
+        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100">
+          {getActionIcon(activity.actionType)}
+        </div>
+      </div>
+    )
+  }
+
+  const initial = (activity.actorLabel || '?').trim().charAt(0).toUpperCase() || '?'
+
+  return (
+    <div className={`relative h-7 w-7 flex-shrink-0 ${detailed ? 'mt-0.5' : ''}`}>
+      {activity.actorImage && !imgError ? (
+        // OAuth 头像来源随登录渠道扩展，保留原始远程地址，避免限制到单一图片域名。
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={activity.actorImage}
+          alt={activity.actorLabel}
+          onError={() => setImgError(true)}
+          className="h-7 w-7 rounded-full object-cover ring-1 ring-slate-200/90"
+        />
+      ) : (
+        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-50 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200/80">
+          {initial}
+        </div>
+      )}
+      <span
+        className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-slate-200/80"
+        aria-hidden="true"
+      >
+        {getActionIcon(activity.actionType, 'h-2.5 w-2.5')}
+      </span>
+    </div>
+  )
+}
+
 function ActivityRow({ activity, detailed = false }: { activity: ActivityItem; detailed?: boolean }) {
   const actionLabel = getAnalyticsActionLabel(activity.actionType, activity.resourceType)
 
@@ -232,13 +292,7 @@ function ActivityRow({ activity, detailed = false }: { activity: ActivityItem; d
       }`}
     >
       <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
-        <div
-          className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 ${
-            detailed ? 'mt-0.5' : ''
-          }`}
-        >
-          {getActionIcon(activity.actionType)}
-        </div>
+        <ActivityAvatar activity={activity} detailed={detailed} />
         <div className="min-w-0 flex-1 overflow-hidden">
           <div className="flex min-h-[18px] min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
             <span
@@ -274,7 +328,7 @@ function ActivityRow({ activity, detailed = false }: { activity: ActivityItem; d
         </div>
       </div>
       {!detailed && (
-        <div className="pl-9 sm:flex sm:max-w-[46%] sm:shrink-0 sm:justify-end sm:pl-0">
+        <div className="pl-10 sm:flex sm:max-w-[46%] sm:shrink-0 sm:justify-end sm:pl-0">
           <PathActions path={activity.path} compact />
         </div>
       )}

@@ -4,6 +4,7 @@ import prisma from '@/lib/prisma'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { normalizeAnalyticsPath } from '@/lib/analytics-path'
 import { getAnalyticsActionLabel } from '@/lib/analytics-labels'
+import { formatAccountResourceName } from '@/lib/account-analytics'
 
 export const dynamic = 'force-dynamic'
 
@@ -146,7 +147,7 @@ async function hydrateLogs(rows: RawLogRow[]) {
     userIds.size > 0
       ? prisma.user.findMany({
           where: { id: { in: Array.from(userIds) } },
-          select: { id: true, name: true, email: true },
+          select: { id: true, name: true, email: true, image: true },
         })
       : Promise.resolve([]),
   ])
@@ -159,7 +160,7 @@ async function hydrateLogs(rows: RawLogRow[]) {
     ...toolSubmissions.map((s): [string, string] => [s.id, s.name]),
     ...demands.map((d): [string, string] => [d.id, d.title]),
   ])
-  const userMap = new Map(users.map((u) => [u.id, { name: u.name, email: u.email }]))
+  const userMap = new Map(users.map((u) => [u.id, { name: u.name, email: u.email, image: u.image }]))
 
   return rows.map((log) => {
     const normalizedPath = normalizeAnalyticsPath(log.path)
@@ -176,15 +177,19 @@ async function hydrateLogs(rows: RawLogRow[]) {
       resourceName =
         (log.resourceId && submissionMap.get(log.resourceId)) ||
         (log.actionType === 'SUBMIT_DEMAND' ? '功能许愿' : '工具推荐')
+    } else if (log.resourceType === 'ACCOUNT') {
+      resourceName = formatAccountResourceName(log.resourceId)
     } else if (log.resourceType === 'PAGE') {
       resourceName = normalizedPath || 'Unknown Page'
     }
 
     let actorLabel = maskIP(log.ipHash)
+    let actorImage: string | null = null
     let isSignedIn = false
     if (log.userId) {
       const user = userMap.get(log.userId)
       actorLabel = user?.name?.trim() || maskEmail(user?.email) || `用户 #${log.userId.slice(0, 6)}`
+      actorImage = user?.image || null
       isSignedIn = true
     }
 
@@ -195,6 +200,7 @@ async function hydrateLogs(rows: RawLogRow[]) {
       resourceName,
       path: normalizedPath,
       actorLabel,
+      actorImage,
       isSignedIn,
       timeAgo: getTimeAgo(log.timestamp),
       exactTime: formatBeijingShortTime(log.timestamp),

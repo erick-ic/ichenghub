@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma'
 import { getBeijingDayKey, getBeijingHour } from '@/lib/time'
 import { normalizeAnalyticsPath } from '@/lib/analytics-path'
+import { formatAccountResourceName } from '@/lib/account-analytics'
 import {
   Eye,
   Users,
@@ -92,14 +93,14 @@ function maskEmail(email: string | null | undefined): string | null {
 function resolveActivityActor(
   userId: string | null,
   ipHash: string | null,
-  userMap: Map<string, { name: string | null; email: string | null }>
-): { actorLabel: string; isSignedIn: boolean } {
+  userMap: Map<string, { name: string | null; email: string | null; image: string | null }>
+): { actorLabel: string; actorImage: string | null; isSignedIn: boolean } {
   if (userId) {
     const user = userMap.get(userId)
     const displayName = user?.name?.trim() || maskEmail(user?.email) || `用户 #${userId.slice(0, 6)}`
-    return { actorLabel: displayName, isSignedIn: true }
+    return { actorLabel: displayName, actorImage: user?.image || null, isSignedIn: true }
   }
-  return { actorLabel: maskIP(ipHash), isSignedIn: false }
+  return { actorLabel: maskIP(ipHash), actorImage: null, isSignedIn: false }
 }
 
 const RECENT_ACTIVITY_LIMIT = 100
@@ -506,13 +507,13 @@ async function getAnalyticsData(range: DashboardRange) {
     recentUserIds.length > 0
       ? prisma.user.findMany({
           where: { id: { in: recentUserIds } },
-          select: { id: true, name: true, email: true },
+          select: { id: true, name: true, email: true, image: true },
         })
       : Promise.resolve([]),
   ])
 
   const recentUserMap = new Map(
-    recentUsers.map((user) => [user.id, { name: user.name, email: user.email }])
+    recentUsers.map((user) => [user.id, { name: user.name, email: user.email, image: user.image }])
   )
 
   const submissionNameMap = new Map<string, string>([
@@ -535,10 +536,12 @@ async function getAnalyticsData(range: DashboardRange) {
       resourceName =
         (log.resourceId && submissionNameMap.get(log.resourceId)) ||
         (log.actionType === 'SUBMIT_DEMAND' ? '功能许愿' : '工具推荐')
+    } else if (log.resourceType === 'ACCOUNT') {
+      resourceName = formatAccountResourceName(log.resourceId)
     } else if (log.resourceType === 'PAGE') {
       resourceName = normalizedPath || 'Unknown Page'
     }
-    const { actorLabel, isSignedIn } = resolveActivityActor(log.userId, log.ipHash, recentUserMap)
+    const { actorLabel, actorImage, isSignedIn } = resolveActivityActor(log.userId, log.ipHash, recentUserMap)
     return {
       id: log.id,
       actionType: log.actionType,
@@ -546,6 +549,7 @@ async function getAnalyticsData(range: DashboardRange) {
       resourceName,
       path: normalizedPath,
       actorLabel,
+      actorImage,
       isSignedIn,
       timeAgo: getTimeAgo(log.timestamp),
       exactTime: formatBeijingShortTime(log.timestamp),

@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import Image from 'next/image'
-import { Plus, Pencil, Trash2, ChevronUp, ChevronDown, ArrowUpToLine, Eye, Heart, MessageSquare } from 'lucide-react'
+import { Plus, Pencil, Trash2, ChevronUp, ChevronDown, ArrowUpToLine, Eye, Heart, Star } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog'
@@ -32,7 +32,7 @@ interface Prompt {
   promptTextEn: string | null
   views: number
   likes: number
-  comments: number
+  favorites: number
   status: number
   sortOrder: number
   createdAt: Date
@@ -412,9 +412,9 @@ export function PromptTable({ prompts }: PromptTableProps) {
                         <Heart className="h-3 w-3 text-slate-400" />
                         {prompt.likes}
                       </span>
-                      <span className="flex items-center gap-1" title="评论">
-                        <MessageSquare className="h-3 w-3 text-slate-400" />
-                        {prompt.comments}
+                      <span className="flex items-center gap-1" title="收藏">
+                        <Star className="h-3 w-3 text-slate-400" />
+                        {prompt.favorites}
                       </span>
                     </div>
                   </TableCell>

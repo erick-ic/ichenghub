@@ -63,6 +63,14 @@ const RESOURCE_ACTION_LABELS: Record<string, Record<string, string>> = {
     SUBMIT_TOOL: '提交工具推荐',
     SUBMIT_DEMAND: '提交功能许愿',
   },
+  ACCOUNT: {
+    REGISTER: '注册账号',
+    SIGN_IN: '登录账号',
+    LINK_PROVIDER: '绑定平台',
+    UNLINK_PROVIDER: '解绑平台',
+    MERGE_ACCOUNT: '合并账号',
+    DELETE_ACCOUNT: '注销账号',
+  },
 }
 
 const GENERIC_ACTION_LABELS: Record<string, string> = {

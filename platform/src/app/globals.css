@@ -466,6 +466,14 @@ html {
   .admin-users-table td:nth-child(6)::before { content: "注册时间"; }
   .admin-users-table td:nth-child(7)::before { content: "操作"; }
 
+  .admin-deleted-users-table td:nth-child(1)::before { content: "原用户信息"; }
+  .admin-deleted-users-table td:nth-child(2)::before { content: "原绑定平台"; }
+  .admin-deleted-users-table td:nth-child(3)::before { content: "归档原因"; }
+  .admin-deleted-users-table td:nth-child(4)::before { content: "收藏 / 提交 / 足迹"; }
+  .admin-deleted-users-table td:nth-child(5)::before { content: "原注册时间"; }
+  .admin-deleted-users-table td:nth-child(6)::before { content: "注销时间"; }
+  .admin-deleted-users-table td:nth-child(7)::before { content: "操作"; }
+
   .admin-submissions-table td:nth-child(1)::before { content: "名称 / 标题"; }
   .admin-submissions-table td:nth-child(2)::before { content: "链接 / 详情"; }
   .admin-submissions-table td:nth-child(3)::before { content: "推荐理由 / 参考"; }
@@ -474,13 +482,13 @@ html {
   .admin-submissions-table td:nth-child(6)::before { content: "操作"; }
 
   /* 紧凑记录卡：统一为「标题+开关 → 分类/统计元信息 → 底部分割线（左排序/右操作）」结构。 */
-  .admin-main :is(.admin-tools-table, .admin-links-table, .admin-prompts-table, .admin-users-table, .admin-submissions-table) tbody tr:not(:has(td[colspan])) {
+  .admin-main :is(.admin-tools-table, .admin-links-table, .admin-prompts-table, .admin-users-table, .admin-deleted-users-table, .admin-submissions-table) tbody tr:not(:has(td[colspan])) {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0;
     padding: 0.875rem 1rem;
   }
 
-  .admin-main :is(.admin-tools-table, .admin-links-table, .admin-prompts-table, .admin-users-table, .admin-submissions-table) tbody tr > td:not([colspan]) {
+  .admin-main :is(.admin-tools-table, .admin-links-table, .admin-prompts-table, .admin-users-table, .admin-deleted-users-table, .admin-submissions-table) tbody tr > td:not([colspan]) {
     display: flex;
     min-height: 0;
     gap: 0.5rem;
@@ -488,7 +496,7 @@ html {
     padding: 0;
   }
 
-  .admin-main :is(.admin-tools-table, .admin-links-table, .admin-prompts-table, .admin-users-table, .admin-submissions-table) tbody tr > td:not([colspan])::before {
+  .admin-main :is(.admin-tools-table, .admin-links-table, .admin-prompts-table, .admin-users-table, .admin-deleted-users-table, .admin-submissions-table) tbody tr > td:not([colspan])::before {
     display: none;
   }
 
@@ -675,6 +683,15 @@ html {
   .admin-main .admin-users-table td:nth-child(4) { grid-column: 2; grid-row: 3; color: rgb(100 116 139); }
   .admin-main .admin-users-table td:nth-child(4)::after { content: " 个提交"; }
   .admin-main .admin-users-table td:nth-child(7) { grid-column: 1 / -1; grid-row: 4; justify-content: flex-end; border-top: 1px solid rgb(241 245 249); margin-top: 0.35rem; padding-top: 0.55rem; }
+
+  .admin-main .admin-deleted-users-table td:nth-child(4),
+  .admin-main .admin-deleted-users-table td:nth-child(5) { display: none !important; }
+  .admin-main .admin-deleted-users-table td:nth-child(1) { grid-column: 1 / -1; grid-row: 1; }
+  .admin-main .admin-deleted-users-table td:nth-child(2) { grid-column: 1; grid-row: 2; }
+  .admin-main .admin-deleted-users-table td:nth-child(3) { grid-column: 2; grid-row: 2; justify-content: flex-end; }
+  .admin-main .admin-deleted-users-table td:nth-child(6) { grid-column: 1 / -1; grid-row: 3; color: rgb(100 116 139); font-size: 0.75rem; }
+  .admin-main .admin-deleted-users-table td:nth-child(6)::before { display: inline; content: "注销于 "; }
+  .admin-main .admin-deleted-users-table td:nth-child(7) { grid-column: 1 / -1; grid-row: 4; justify-content: flex-end; border-top: 1px solid rgb(241 245 249); margin-top: 0.35rem; padding-top: 0.55rem; }
 
   .admin-main .admin-submissions-table td:nth-child(3) { display: none !important; }
   .admin-main .admin-submissions-table td:nth-child(1) { grid-column: 1; grid-row: 1; font-weight: 600; }

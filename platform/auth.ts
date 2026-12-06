@@ -12,6 +12,28 @@ import {
   readActiveSessionUserId,
 } from '@/lib/account-lifecycle';
 import { recordApiError, recordFailed } from '@/app/actions/metricsActions';
+import { recordAccountAnalyticsEvent } from '@/lib/account-analytics';
+
+// 标记刚刚在 events.linkAccount 中完成“已登录用户新增绑定”的键，避免紧随其后的 events.signIn 重复记一条 SIGN_IN
+const recentlyLinkedAccountKeys = new Map<string, number>();
+
+function markRecentlyLinked(userId: string, provider: string) {
+  const now = Date.now();
+  recentlyLinkedAccountKeys.set(`${userId}:${provider}`, now);
+  if (recentlyLinkedAccountKeys.size > 100) {
+    for (const [key, ts] of recentlyLinkedAccountKeys.entries()) {
+      if (now - ts > 15_000) recentlyLinkedAccountKeys.delete(key);
+    }
+  }
+}
+
+function consumeRecentlyLinked(userId: string, provider: string): boolean {
+  const key = `${userId}:${provider}`;
+  const ts = recentlyLinkedAccountKeys.get(key);
+  if (!ts) return false;
+  recentlyLinkedAccountKeys.delete(key);
+  return Date.now() - ts <= 15_000;
+}
 
 // GitHub / Google 在国内服务器网络下无法直连或会间歇性超时；
 // 服务端 OIDC/OAuth 请求统一走带重试与可选反代的 fetch，避免网络抖动直接导致登录失败。
@@ -34,6 +56,36 @@ interface GiteeEmail {
 
 function isEmail(value: unknown): value is string {
   return typeof value === 'string' && value.includes('@');
+}
+
+function extractVerifiedOAuthEmail(
+  provider: string | undefined,
+  profile: Record<string, unknown> | undefined,
+): string | null {
+  if (!profile || !('email' in profile) || !isEmail(profile.email)) return null;
+  if (provider === 'google' && profile.email_verified !== true) return null;
+  return profile.email;
+}
+
+async function persistAccountProviderEmail(
+  provider: string,
+  providerAccountId: string,
+  email: string,
+  stage: string,
+) {
+  try {
+    await prisma.account.update({
+      where: {
+        provider_providerAccountId: {
+          provider,
+          providerAccountId,
+        },
+      },
+      data: { providerEmail: email },
+    });
+  } catch (error) {
+    console.warn(`[auth] Could not persist providerEmail on ${stage}:`, error);
+  }
 }
 
 function Gitee(config: OAuthUserConfig<GiteeProfile>): OAuthConfig<GiteeProfile> {
@@ -109,17 +161,22 @@ function GitHubResilient() {
         if (!profileResponse.ok) {
           throw new Error(`GitHub user profile request failed: ${profileResponse.status}`);
         }
-        const profile = await profileResponse.json();
+        // 公开资料中的邮箱不带验证状态，先清空，统一从 /user/emails 中仅采纳已验证邮箱。
+        const profile = { ...await profileResponse.json(), email: null as string | null };
 
-        // 没有公开邮箱时再查一次已验证邮箱列表
-        if (!profile.email) {
-          const emailResponse = await githubFetch('https://api.github.com/user/emails', { headers });
-          if (emailResponse.ok) {
-            const emails = await emailResponse.json() as Array<{ email?: string; primary?: boolean }>;
-            const preferred = Array.isArray(emails)
-              ? emails.find((item) => item.primary) ?? emails[0]
-              : null;
-            if (preferred?.email) profile.email = preferred.email;
+        const emailResponse = await githubFetch('https://api.github.com/user/emails', { headers });
+        if (emailResponse.ok) {
+          const emails = await emailResponse.json() as Array<{
+            email?: unknown;
+            primary?: unknown;
+            verified?: unknown;
+          }>;
+          if (Array.isArray(emails)) {
+            const verified = emails.filter((item) => item != null && item.verified === true && isEmail(item.email));
+            const preferred = verified.find((item) => item.primary === true) ?? verified[0];
+            if (preferred && isEmail(preferred.email)) {
+              profile.email = preferred.email;
+            }
           }
         }
 
@@ -252,12 +309,23 @@ function extractCauseNode(input: unknown): {
   return { code, syscall, message, provider, next: obj.cause };
 }
 
+function resolveAuthErrorStatus(type: string, message?: string): number {
+  if (type === 'OAuthAccountNotLinked' || type === 'AccountNotLinked') return 409;
+  if (type === 'AccessDenied') return 403;
+  if (type === 'InvalidProvider' || (message && /provider with id ["'][^"']+["'] not found/i.test(message))) {
+    return 404;
+  }
+  return 500;
+}
+
 function getSafeAuthErrorDetail(error: Error) {
   const type = resolveAuthErrorType(error);
   const message = error.message ? sanitizeErrorText(error.message) : undefined;
+  const status = resolveAuthErrorStatus(type, message);
 
   const causeChain: Array<{ name?: string; code?: string; syscall?: string; message?: string }> = [];
-  let provider: string | undefined;
+  const directProvider = (error as Error & { provider?: unknown }).provider;
+  let provider: string | undefined = typeof directProvider === 'string' ? directProvider : undefined;
   let primaryCode: string | undefined =
     typeof (error as Error & { code?: unknown }).code === 'string'
       ? ((error as Error & { code?: string }).code)
@@ -282,16 +350,23 @@ function getSafeAuthErrorDetail(error: Error) {
     cursor = node.next;
   }
 
-  // 兜底从消息文本中推断 provider（例如 GitHub/Gitee 自定义 fetch 报错）
+  // 兜底从消息文本中推断 provider（先提取显式点名的 provider，再排除 "Available providers: [...]" 避免误判）
   if (!provider) {
-    const combined = `${message || ''} ${causeChain.map((c) => c.message || '').join(' ')}`.toLowerCase();
-    if (combined.includes('github')) provider = 'github';
-    else if (combined.includes('gitee')) provider = 'gitee';
-    else if (combined.includes('google')) provider = 'google';
+    const rawCombined = `${message || ''} ${causeChain.map((c) => c.message || '').join(' ')}`;
+    const explicitMatch = rawCombined.match(/provider with id ["']([a-z0-9_-]+)["']/i);
+    if (explicitMatch?.[1]) {
+      provider = explicitMatch[1].toLowerCase();
+    } else {
+      const cleaned = rawCombined.replace(/available providers:\s*\[[^\]]*\]/gi, '').toLowerCase();
+      if (cleaned.includes('github')) provider = 'github';
+      else if (cleaned.includes('gitee')) provider = 'gitee';
+      else if (cleaned.includes('google')) provider = 'google';
+    }
   }
 
   return {
     type,
+    status,
     provider,
     detail: JSON.stringify(
       {
@@ -307,9 +382,21 @@ function getSafeAuthErrorDetail(error: Error) {
   };
 }
 
+const baseAdapter = PrismaAdapter(prisma);
+const oauthIdentityAdapter = {
+  ...baseAdapter,
+  // 站内账号唯一性由第三方平台账号 (provider, providerAccountId) 决定，不通过邮箱隐式关联或阻断登录：
+  // - 未绑定过的新平台账号（即使同邮箱）直接创建独立站内账号并成功登录；
+  // - 解绑后再次使用该平台登录也会作为全新独立账号，不会自动绑回旧账号；
+  // - 需要整合多平台时，在个人中心主动「绑定」或确认「合并账号」。
+  async getUserByEmail() {
+    return null;
+  },
+};
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  // 复用项目内 Prisma 单例，会话持久化到 PostgreSQL
-  adapter: PrismaAdapter(prisma),
+  // 复用项目内 Prisma 单例，会话持久化到 PostgreSQL，并严格按平台账号作为唯一身份
+  adapter: oauthIdentityAdapter,
   providers: [
     GitHubResilient(),
     GoogleResilient(),
@@ -328,14 +415,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
   logger: {
     error(error) {
-      // PM2 保留完整服务端错误，后台面板仅记录脱敏后的诊断字段。
-      console.error('[auth][error]', error);
-      recordFailed();
-      const { type, provider, detail } = getSafeAuthErrorDetail(error);
+      const { type, status, provider, detail } = getSafeAuthErrorDetail(error);
+      const isExpectedClientRejection = status >= 400 && status < 500;
+      if (isExpectedClientRejection) {
+        // 预期内的安全拦截/客户端取消（如 OAuthAccountNotLinked / AccessDenied / 非法 provider）：
+        // 降级为 4xx 记录，不计入服务端 5xx 失败率统计。
+        console.warn(`[auth][${status}]`, error.message);
+      } else {
+        // PM2 保留完整服务端错误，后台面板仅记录脱敏后的诊断字段。
+        console.error('[auth][error]', error);
+        recordFailed();
+      }
       const providerTag = provider ? ` (${provider})` : '';
       void recordApiError({
         message: `Auth.js ${type}${providerTag}`,
-        status: 500,
+        status,
         path: provider ? `/api/auth/${provider}` : '/api/auth',
         method: 'AUTH',
         detail,
@@ -343,46 +437,55 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
   events: {
-    async linkAccount({ account, profile }) {
+    async linkAccount({ user, account, profile }) {
+      // Auth.js 传入 linkAccount 的 profile 是 provider.profile() 标准化后的对象（不含 email_verified），
+      // Google / Gitee / GitHub 各自的 profile() 已在之前完成邮箱校验，此处直接使用即可。
       const email = profile && 'email' in profile && isEmail(profile.email)
-        && (account.provider !== 'google' || ('email_verified' in profile && profile.email_verified === true))
         ? profile.email
         : null;
-      if (!email || !account.provider || !account.providerAccountId) return;
-      try {
-        await prisma.account.update({
-          where: {
-            provider_providerAccountId: {
+      if (email && account.provider && account.providerAccountId) {
+        await persistAccountProviderEmail(account.provider, account.providerAccountId, email, 'linkAccount');
+      }
+
+      // 区分“新用户首次注册自动关联首个账号”与“已登录用户在个人中心绑定新平台”
+      if (user?.id && account.provider) {
+        try {
+          const accountCount = await prisma.account.count({ where: { userId: user.id } });
+          if (accountCount > 1) {
+            markRecentlyLinked(user.id, account.provider);
+            void recordAccountAnalyticsEvent({
+              actionType: 'LINK_PROVIDER',
               provider: account.provider,
-              providerAccountId: account.providerAccountId,
-            },
-          },
-          data: { providerEmail: email },
-        });
-      } catch (error) {
-        console.warn('[auth] Could not persist providerEmail on linkAccount:', error);
+              userId: user.id,
+            });
+          }
+        } catch (error) {
+          console.warn('[auth] Could not record LINK_PROVIDER analytics:', error);
+        }
       }
     },
-    async signIn({ user, account, profile }) {
-      const email = profile && 'email' in profile && isEmail(profile.email)
-        && (account?.provider !== 'google' || ('email_verified' in profile && profile.email_verified === true))
-        ? profile.email
-        : null;
+    async signIn({ user, account, profile, isNewUser }) {
+      const email = extractVerifiedOAuthEmail(account?.provider, profile as Record<string, unknown> | undefined);
 
       // 同步当前登录平台对应的真实邮箱到 Account.providerEmail，供后台按平台展示
       if (email && account?.provider && account?.providerAccountId) {
-        try {
-          await prisma.account.update({
-            where: {
-              provider_providerAccountId: {
-                provider: account.provider,
-                providerAccountId: account.providerAccountId,
-              },
-            },
-            data: { providerEmail: email },
+        await persistAccountProviderEmail(account.provider, account.providerAccountId, email, 'signIn');
+      }
+
+      // 记录账号注册或登录事件（刚完成新增平台绑定的回调跳过 SIGN_IN 避免重复记账）
+      if (user?.id && account?.provider) {
+        if (isNewUser) {
+          void recordAccountAnalyticsEvent({
+            actionType: 'REGISTER',
+            provider: account.provider,
+            userId: user.id,
           });
-        } catch (error) {
-          console.warn('[auth] Could not persist providerEmail on signIn:', error);
+        } else if (!consumeRecentlyLinked(user.id, account.provider)) {
+          void recordAccountAnalyticsEvent({
+            actionType: 'SIGN_IN',
+            provider: account.provider,
+            userId: user.id,
+          });
         }
       }
 
@@ -401,7 +504,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     // 1. 每个站内用户在同一平台最多只能绑定 1 个账号（防止绕过前端按钮或并发换号绑定第二个同平台账号）；
     // 2. 若该外部账号已属于另一个站内用户，说明用户完成了双边身份证明（当前 Session + 本次 OAuth 回调），
     //    签发短时效合并确认令牌并引导至个人中心二次确认弹窗，而非直接报 OAuthAccountNotLinked。
-    async signIn({ account }) {
+    async signIn({ account, profile }) {
       if (account?.provider && account?.providerAccountId) {
         try {
           const currentUserId = await readActiveSessionUserId();
@@ -431,6 +534,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             }
 
             if (existingAccount && existingAccount.userId !== currentUserId) {
+              // 触发合并确认时会跳过 events.signIn，此处先将本次 OAuth 校验过的邮箱同步到副账号，避免合并归档丢邮箱
+              const verifiedEmail = extractVerifiedOAuthEmail(
+                account.provider,
+                profile as Record<string, unknown> | undefined,
+              );
+              if (verifiedEmail) {
+                await persistAccountProviderEmail(
+                  account.provider,
+                  account.providerAccountId,
+                  verifiedEmail,
+                  'mergeIntent',
+                );
+              }
+
               const token = await createMergeIntentToken({
                 targetUserId: currentUserId,
                 sourceUserId: existingAccount.userId,

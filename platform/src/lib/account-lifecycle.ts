@@ -18,6 +18,9 @@ export interface MergeIntentPayload {
 
 export interface AccountMergePreview {
   provider: string;
+  targetName: string | null;
+  targetEmailMasked: string | null;
+  targetProviders: string[];
   sourceName: string | null;
   sourceEmailMasked: string | null;
   sourceProviders: string[];
@@ -150,10 +153,14 @@ export async function getMergePreview(
 ): Promise<AccountMergePreview | null> {
   if (!targetUserId || !sourceUserId || targetUserId === sourceUserId) return null;
 
-  const [targetAccounts, sourceUser] = await Promise.all([
-    prisma.account.findMany({
-      where: { userId: targetUserId },
-      select: { provider: true },
+  const [targetUser, sourceUser] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: targetUserId },
+      select: {
+        name: true,
+        email: true,
+        accounts: { select: { provider: true } },
+      },
     }),
     prisma.user.findUnique({
       where: { id: sourceUserId },
@@ -175,14 +182,18 @@ export async function getMergePreview(
     }),
   ]);
 
-  if (!sourceUser) return null;
+  if (!targetUser || !sourceUser) return null;
 
-  const targetProviderSet = new Set(targetAccounts.map((item) => item.provider));
+  const targetProviders = Array.from(new Set(targetUser.accounts.map((item) => item.provider)));
+  const targetProviderSet = new Set(targetProviders);
   const sourceProviders = Array.from(new Set(sourceUser.accounts.map((item) => item.provider)));
   const conflictingProviders = sourceProviders.filter((item) => targetProviderSet.has(item));
 
   return {
     provider,
+    targetName: targetUser.name,
+    targetEmailMasked: maskEmail(targetUser.email),
+    targetProviders,
     sourceName: sourceUser.name,
     sourceEmailMasked: maskEmail(sourceUser.email),
     sourceProviders,

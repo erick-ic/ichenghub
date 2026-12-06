@@ -183,7 +183,7 @@ model SystemMetrics {
 model User {
   id              String               @id @default(cuid())
   name            String?
-  email           String?              @unique
+  email           String?
   emailVerified   DateTime?
   image           String?
   createdAt       DateTime             @default(now()) @db.Timestamptz(0)
@@ -196,6 +196,8 @@ model User {
   toolSubmissions ToolSubmission[]
   toolDemands     ToolDemand[]
   notifications   Notification[]
+
+  @@index([email])
 }
 
 model Notification {

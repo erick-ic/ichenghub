@@ -4,6 +4,7 @@ import { signOut } from '../../../auth';
 import UserAvatar from './UserAvatar';
 import LogoutButton from './LogoutButton';
 import AccountConnections from './AccountConnections';
+import ProfileNicknameEditor from './ProfileNicknameEditor';
 import type { AccountMergePreview } from '@/lib/account-lifecycle';
 
 export interface ProfileUser {
@@ -45,9 +46,7 @@ export default async function ProfileSidebar({ user, providers, accountStatus, m
       <div className="rounded-2xl border border-gray-100 bg-white p-6 text-center shadow-sm transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
         <UserAvatar image={user.image} name={user.name} />
 
-        <h1 className="mt-4 truncate text-lg font-bold text-gray-900" title={user.name ?? ''}>
-          {user.name}
-        </h1>
+        <ProfileNicknameEditor initialName={user.name} locale={locale} />
 
         {joinedAt && (
           <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-gray-400">

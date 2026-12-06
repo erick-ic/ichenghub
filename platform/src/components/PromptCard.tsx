@@ -1,6 +1,6 @@
 'use client';
 
-import { Copy, Check, Eye, Heart, MessageCircle } from 'lucide-react';
+import { Copy, Check, Eye, Heart, Star } from 'lucide-react';
 import { useState } from 'react';
 import { useRouter, usePathname } from '@/navigation';
 import { useLocale } from 'next-intl';
@@ -16,7 +16,7 @@ export interface PromptData {
   promptText: string;
   views: number;
   likes: number;
-  comments: number;
+  favorites: number;
   createdAt?: string;
 }
 
@@ -92,21 +92,29 @@ export default function PromptCard({ data }: PromptCardProps) {
           {data.promptText}
         </p>
 
-        <div className="mt-auto flex items-center justify-between pt-2.5 border-t border-zinc-100 text-zinc-400 text-xs">
-          <div className="flex items-center gap-3.5">
-            <span className="inline-flex items-center gap-1 tabular-nums">
+        <div className="mt-auto flex items-center justify-between gap-2 pt-2.5 border-t border-zinc-100 text-zinc-400 text-xs">
+          <div className="flex items-center gap-3.5 shrink-0">
+            <span className="inline-flex items-center gap-1 tabular-nums" title={locale === 'en' ? 'Views' : '浏览'}>
               <Eye size={13} />
               {data.views}
             </span>
-            <span className="inline-flex items-center gap-1 tabular-nums">
+            <span className="inline-flex items-center gap-1 tabular-nums" title={locale === 'en' ? 'Likes' : '点赞'}>
               <Heart size={13} />
               {data.likes}
             </span>
-            <span className="inline-flex items-center gap-1 tabular-nums">
-              <MessageCircle size={13} />
-              {data.comments}
+            <span className="inline-flex items-center gap-1 tabular-nums" title={locale === 'en' ? 'Favorites' : '收藏'}>
+              <Star size={13} />
+              {data.favorites}
             </span>
           </div>
+          {data.platform && (
+            <span
+              className="max-w-[44%] truncate rounded-md bg-zinc-100/80 px-2 py-0.5 text-[11px] font-medium text-zinc-500"
+              title={data.platform}
+            >
+              {data.platform}
+            </span>
+          )}
         </div>
       </div>
     </article>

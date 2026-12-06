@@ -12,6 +12,8 @@ import {
   mergeUserAccounts,
   verifyMergeIntentToken,
 } from '@/lib/account-lifecycle';
+import { recordAccountAnalyticsEvent } from '@/lib/account-analytics';
+import { type NicknameValidationError, validateNickname } from '@/lib/nickname';
 
 const SUPPORTED_PROVIDERS = new Set(['github', 'gitee', 'google']);
 
@@ -31,6 +33,47 @@ function clearMergeIntentCookie() {
     path: '/',
     maxAge: 0,
   });
+}
+
+export type UpdateNicknameResult =
+  | { ok: true; name: string; unchanged?: boolean }
+  | { ok: false; error: 'unauthorized' | NicknameValidationError | 'failed' };
+
+export async function updateUserNickname(rawName: string, locale: string): Promise<UpdateNicknameResult> {
+  const session = await auth();
+  if (!session?.user?.id) return { ok: false, error: 'unauthorized' };
+
+  const validation = validateNickname(typeof rawName === 'string' ? rawName : '');
+  if (!validation.ok) return { ok: false, error: validation.error };
+  const normalized = validation.value;
+
+  try {
+    const current = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { name: true },
+    });
+    if (!current) return { ok: false, error: 'unauthorized' };
+    if (current.name === normalized) {
+      return { ok: true, name: normalized, unchanged: true };
+    }
+
+    await prisma.user.update({
+      where: { id: session.user.id },
+      data: { name: normalized },
+    });
+
+    // 全站缓存刷新：覆盖中英文个人页、全局布局以及后台用户管理与数据看板
+    revalidatePath(profilePath(locale));
+    revalidatePath('/zh/profile');
+    revalidatePath('/en/profile');
+    revalidatePath('/ibackend/users');
+    revalidatePath('/ibackend/dashboard');
+    revalidatePath('/', 'layout');
+    return { ok: true, name: normalized };
+  } catch (error) {
+    console.error('[profile] Failed to update user nickname:', error);
+    return { ok: false, error: 'failed' };
+  }
 }
 
 export async function linkOAuthAccount(provider: string, locale: string) {
@@ -92,6 +135,13 @@ export async function unlinkOAuthAccount(provider: string, locale: string) {
 
   if (status !== 'unlinked') redirect(profilePath(locale, status));
 
+  void recordAccountAnalyticsEvent({
+    actionType: 'UNLINK_PROVIDER',
+    provider,
+    userId,
+    path: `/${safeLocale(locale)}/profile`,
+  });
+
   revalidatePath(profilePath(locale));
   redirect(profilePath(locale, 'unlinked'));
 }
@@ -119,6 +169,13 @@ export async function confirmAccountMerge(locale: string) {
     redirect(profilePath(locale, 'merge-expired'));
   }
 
+  void recordAccountAnalyticsEvent({
+    actionType: 'MERGE_ACCOUNT',
+    provider: intent.provider,
+    userId: intent.targetUserId,
+    path: `/${safeLocale(locale)}/profile`,
+  });
+
   revalidatePath(profilePath(locale));
   redirect(profilePath(locale, 'merged'));
 }
@@ -132,7 +189,15 @@ export async function deleteCurrentAccount(locale: string) {
   const session = await auth();
   if (!session?.user?.id) redirect(profilePath(locale));
 
-  await deleteUserAccount(session.user.id);
+  const deleted = await deleteUserAccount(session.user.id);
+  if (deleted) {
+    void recordAccountAnalyticsEvent({
+      actionType: 'DELETE_ACCOUNT',
+      provider: null,
+      userId: null,
+      path: `/${safeLocale(locale)}/profile`,
+    });
+  }
 
   // 清除会话与合并意图 Cookie（数据库中的 Session 已随 User 级联删除）
   const cookieStore = cookies();

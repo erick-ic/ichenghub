@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { createPortal, useFormStatus } from 'react-dom';
-import { AlertTriangle, GitMerge, Link2, Loader2, ShieldCheck, Trash2, Unlink, X } from 'lucide-react';
+import { AlertTriangle, ArrowDown, GitMerge, Link2, Loader2, ShieldCheck, Trash2, Unlink, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
@@ -273,7 +273,7 @@ export default function AccountConnections({ locale, providers, status, mergePre
         >
           <div role="dialog" aria-modal="true" aria-labelledby="merge-account-title" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-800">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-200/70">
                 <GitMerge className="h-5 w-5" aria-hidden="true" />
               </div>
               <div className="min-w-0 flex-1">
@@ -286,49 +286,101 @@ export default function AccountConnections({ locale, providers, status, mergePre
               </div>
             </div>
 
-            <div className="mt-4 rounded-xl border border-gray-100 bg-gray-50/70 p-3.5 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-gray-500">{t('merge.sourceAccount')}</span>
-                <span className="truncate font-medium text-gray-900">
-                  {mergePreview.sourceName || t('merge.unnamed')}
-                  {mergePreview.sourceEmailMasked ? ` (${mergePreview.sourceEmailMasked})` : ''}
+            {/* 合并方向可视化：被并入账号（将注销） -> 当前账号（将保留） */}
+            <div className="mt-4 space-y-2 text-xs">
+              <div className="rounded-xl border border-gray-200/90 bg-gray-50/70 p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-gray-500">{t('merge.sourceAccount')}</span>
+                  <span className="inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-600 ring-1 ring-inset ring-red-200/70">
+                    {t('merge.willCloseBadge')}
+                  </span>
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <span className="truncate text-sm font-semibold text-gray-900">
+                    {mergePreview.sourceName || t('merge.unnamed')}
+                    {mergePreview.sourceEmailMasked ? (
+                      <span className="ml-1 text-xs font-normal text-gray-500">({mergePreview.sourceEmailMasked})</span>
+                    ) : null}
+                  </span>
+                  <div className="flex shrink-0 items-center gap-1">
+                    {mergePreview.sourceProviders.map((item) => (
+                      <span
+                        key={item}
+                        className="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-0.5 text-[11px] font-medium text-gray-700"
+                      >
+                        <ProviderBrandIcon provider={item} className="h-3 w-3 shrink-0" />
+                        {formatProviderName(item)}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="mt-3 grid grid-cols-3 gap-2 border-t border-gray-200/70 pt-2.5 text-center">
+                  <div>
+                    <p className="text-sm font-semibold tabular-nums text-gray-900">{mergePreview.favoriteCount}</p>
+                    <p className="text-[11px] text-gray-500">{t('merge.favoritesLabel')}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold tabular-nums text-gray-900">{mergePreview.submissionCount}</p>
+                    <p className="text-[11px] text-gray-500">{t('merge.submissionsLabel')}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold tabular-nums text-gray-900">{mergePreview.activityCount}</p>
+                    <p className="text-[11px] text-gray-500">{t('merge.activitiesLabel')}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-center">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200/70">
+                  <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                  {t('merge.transferHint')}
                 </span>
               </div>
 
-              <div className="mt-2.5 flex items-center justify-between gap-2">
-                <span className="text-gray-500">{t('merge.providersLabel')}</span>
-                <div className="flex items-center gap-1.5">
-                  {mergePreview.sourceProviders.map((item) => (
-                    <span
-                      key={item}
-                      className="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-0.5 text-[11px] font-medium text-gray-700"
-                    >
-                      <ProviderBrandIcon provider={item} className="h-3 w-3 shrink-0" />
-                      {formatProviderName(item)}
-                    </span>
-                  ))}
+              <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/35 p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-emerald-800">{t('merge.targetAccount')}</span>
+                  <span className="inline-flex items-center rounded-full bg-emerald-100/80 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                    {t('merge.willKeepBadge')}
+                  </span>
                 </div>
-              </div>
-
-              <div className="mt-3 grid grid-cols-3 gap-2 border-t border-gray-200/70 pt-2.5 text-center">
-                <div>
-                  <p className="text-sm font-semibold tabular-nums text-gray-900">{mergePreview.favoriteCount}</p>
-                  <p className="text-[11px] text-gray-500">{t('merge.favoritesLabel')}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-semibold tabular-nums text-gray-900">{mergePreview.submissionCount}</p>
-                  <p className="text-[11px] text-gray-500">{t('merge.submissionsLabel')}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-semibold tabular-nums text-gray-900">{mergePreview.activityCount}</p>
-                  <p className="text-[11px] text-gray-500">{t('merge.activitiesLabel')}</p>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className="truncate text-sm font-semibold text-gray-900">
+                    {mergePreview.targetName || t('merge.unnamed')}
+                    {mergePreview.targetEmailMasked ? (
+                      <span className="ml-1 text-xs font-normal text-gray-500">({mergePreview.targetEmailMasked})</span>
+                    ) : null}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1">
+                    {mergePreview.targetProviders.map((item) => (
+                      <span
+                        key={item}
+                        className="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-0.5 text-[11px] font-medium text-gray-700"
+                      >
+                        <ProviderBrandIcon provider={item} className="h-3 w-3 shrink-0" />
+                        {formatProviderName(item)}
+                      </span>
+                    ))}
+                    {mergePreview.sourceProviders
+                      .filter((item) => !mergePreview.targetProviders.includes(item))
+                      .map((item) => (
+                        <span
+                          key={`incoming-${item}`}
+                          className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800"
+                        >
+                          <span>+</span>
+                          <ProviderBrandIcon provider={item} className="h-3 w-3 shrink-0" />
+                          {formatProviderName(item)}
+                        </span>
+                      ))}
+                  </div>
                 </div>
               </div>
             </div>
 
             {mergePreview.conflictingProviders.length > 0 ? (
-              <div className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <div className="mt-3.5 flex items-start gap-2 rounded-xl border border-amber-200/80 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
                 <p>
                   {t('merge.conflictWarning', {
                     providers: mergePreview.conflictingProviders.map(formatProviderName).join(' / '),
@@ -336,9 +388,24 @@ export default function AccountConnections({ locale, providers, status, mergePre
                 </p>
               </div>
             ) : (
-              <p className="mt-3 text-xs leading-relaxed text-gray-500">
-                {t('merge.irreversibleHint')}
-              </p>
+              <div className="mt-3.5 rounded-xl border border-amber-200/80 bg-amber-50/70 p-3 text-xs leading-relaxed text-amber-950">
+                <ul className="space-y-1.5">
+                  <li className="flex items-start gap-2">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" />
+                    <span>
+                      <strong className="font-semibold text-gray-900">{t('merge.safePointTitle')}</strong>
+                      {t('merge.safePointDesc')}
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
+                    <span>
+                      <strong className="font-semibold text-red-700">{t('merge.irreversiblePointTitle')}</strong>
+                      {t('merge.irreversiblePointDesc')}
+                    </span>
+                  </li>
+                </ul>
+              </div>
             )}
 
             <div className="mt-5 flex justify-end gap-2">

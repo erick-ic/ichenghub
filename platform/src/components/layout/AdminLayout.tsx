@@ -8,7 +8,7 @@ import {
   Wrench,
   Lightbulb,
   Users,
-  Link2,
+  Link as LinkIcon,
   LogOut,
   FileText,
   Loader2,
@@ -64,14 +64,14 @@ export default function AdminLayout({
   }, [pathname])
 
   const navItems = [
-    { title: "控制面板", href: "/ibackend", icon: LayoutDashboard },
-    { title: "数据看板", href: "/ibackend/dashboard", icon: BarChart3 },
-    { title: "工具管理", href: "/ibackend/tools", icon: Wrench },
-    { title: "导航管理", href: "/ibackend/links", icon: Link2 },
-    { title: "提示词管理", href: "/ibackend/prompts", icon: Lightbulb },
-    { title: "博客管理", href: "/ibackend/blogs", icon: BookOpen },
-    { title: "提交管理", href: "/ibackend/submissions", icon: FileText, badge: pendingSubmissionCount },
-    { title: "用户管理", href: "/ibackend/users", icon: Users },
+    { title: "控制面板", href: "/ibackend", icon: LayoutDashboard, iconClassName: "h-4 w-4" },
+    { title: "数据看板", href: "/ibackend/dashboard", icon: BarChart3, iconClassName: "h-4 w-4" },
+    { title: "工具管理", href: "/ibackend/tools", icon: Wrench, iconClassName: "h-[15.5px] w-[15.5px]" },
+    { title: "导航管理", href: "/ibackend/links", icon: LinkIcon, iconClassName: "h-[15.5px] w-[15.5px]" },
+    { title: "提示词管理", href: "/ibackend/prompts", icon: Lightbulb, iconClassName: "h-[16.5px] w-[16.5px]" },
+    { title: "博客管理", href: "/ibackend/blogs", icon: BookOpen, iconClassName: "h-[15px] w-[15px]" },
+    { title: "提交管理", href: "/ibackend/submissions", icon: FileText, iconClassName: "h-4 w-4", badge: pendingSubmissionCount },
+    { title: "用户管理", href: "/ibackend/users", icon: Users, iconClassName: "h-[15px] w-[15px]" },
   ]
 
   const handleLogout = async () => {
@@ -117,7 +117,12 @@ export default function AdminLayout({
                     : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'
                 }`}
               >
-                <item.icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#ff453a]' : ''}`} />
+                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                  <item.icon
+                    strokeWidth={1.85}
+                    className={`${item.iconClassName} shrink-0 ${isActive ? 'text-[#ff453a]' : ''}`}
+                  />
+                </span>
                 <span className="flex-1 truncate">{item.title}</span>
                 {typeof item.badge === 'number' && item.badge > 0 && (
                   <span
@@ -141,7 +146,9 @@ export default function AdminLayout({
           rel="noopener noreferrer"
           className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-slate-400 transition-colors hover:bg-white/[0.07] hover:text-slate-100"
         >
-          <ExternalLink className="h-4 w-4 shrink-0" />
+          <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center">
+            <ExternalLink strokeWidth={1.85} className="h-4 w-4 shrink-0" />
+          </span>
           访问前台站点
         </a>
         <Button
@@ -149,7 +156,9 @@ export default function AdminLayout({
           className="min-h-11 w-full justify-start gap-3 rounded-xl px-3 py-2 text-sm font-medium text-slate-400 hover:bg-white/[0.07] hover:text-slate-100"
           onClick={() => setIsConfirmOpen(true)}
         >
-          <LogOut className="h-4 w-4 shrink-0" />
+          <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center">
+            <LogOut strokeWidth={1.85} className="h-4 w-4 shrink-0" />
+          </span>
           退出
         </Button>
       </div>

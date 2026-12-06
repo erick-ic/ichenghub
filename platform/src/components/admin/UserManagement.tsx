@@ -84,8 +84,13 @@ export default function UserManagement({ tab, users, deletedUsers, stats, provid
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const [selectedUser, setSelectedUser] = useState<AdminUserRow | null>(null)
-  useBodyScrollLock(selectedUser !== null)
-  useEscapeKey(selectedUser !== null, () => setSelectedUser(null))
+  const [selectedDeletedUser, setSelectedDeletedUser] = useState<AdminDeletedUserRow | null>(null)
+  const hasOpenDrawer = selectedUser !== null || selectedDeletedUser !== null
+  useBodyScrollLock(hasOpenDrawer)
+  useEscapeKey(hasOpenDrawer, () => {
+    setSelectedUser(null)
+    setSelectedDeletedUser(null)
+  })
 
   const updateParams = (updates: Record<string, string | null>) => {
     const params = new URLSearchParams(searchParams.toString())
@@ -187,30 +192,25 @@ export default function UserManagement({ tab, users, deletedUsers, stats, provid
       <div className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-[#e52129]/20 hover:shadow-xl">
         <div className="overflow-x-auto">
           {tab === 'deleted' ? (
-            <Table className="admin-card-table admin-users-table">
+            <Table className="admin-card-table admin-deleted-users-table">
               <TableHeader><TableRow className="bg-slate-50/80">
-                <TableHead>原用户信息</TableHead><TableHead>原绑定平台与邮箱</TableHead><TableHead>归档原因</TableHead>
-                <TableHead className="text-center">收藏 / 提交 / 足迹</TableHead><TableHead>原注册时间</TableHead><TableHead>注销时间</TableHead>
+                <TableHead>原用户信息</TableHead><TableHead>原绑定平台</TableHead><TableHead>归档原因</TableHead>
+                <TableHead className="text-center">收藏 / 提交 / 足迹</TableHead><TableHead>原注册时间</TableHead><TableHead>注销时间</TableHead><TableHead className="text-right">操作</TableHead>
               </TableRow></TableHeader>
               <TableBody>
                 {deletedUsers.length === 0 ? (
-                  <TableRow><TableCell colSpan={6} className="h-40 text-center text-slate-400">暂无已注销用户归档</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={7} className="h-40 text-center text-slate-400">暂无已注销用户归档</TableCell></TableRow>
                 ) : deletedUsers.map((item) => (
                   <TableRow key={item.id} className="hover:bg-slate-50/70">
                     <TableCell>
                       <UserIdentity user={{ name: item.name, email: item.email, image: item.image }} subText={`原 ID：${item.originalUserId}`} />
                     </TableCell>
                     <TableCell>
-                      <ProviderEmailList providers={item.providers} fallbackEmail={item.providers.length === 1 ? item.email : null} />
+                      <ProviderIconList providers={item.providers} primaryEmail={item.email} />
                     </TableCell>
                     <TableCell>
                       {item.reason === 'MERGED' ? (
-                        <div>
-                          <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700 font-normal">合并归档</Badge>
-                          {item.mergedIntoUserId && (
-                            <p className="mt-1 truncate text-[11px] text-slate-400" title={item.mergedIntoUserId}>→ {item.mergedIntoUserId}</p>
-                          )}
-                        </div>
+                        <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700 font-normal">合并归档</Badge>
                       ) : (
                         <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700 font-normal">主动注销</Badge>
                       )}
@@ -220,6 +220,9 @@ export default function UserManagement({ tab, users, deletedUsers, stats, provid
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-sm text-slate-600">{formatDate(item.userCreatedAt)}</TableCell>
                     <TableCell className="whitespace-nowrap text-sm text-slate-600">{formatDate(item.deletedAt)}</TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="outline" size="sm" onClick={() => setSelectedDeletedUser(item)}>查看详情</Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -227,7 +230,7 @@ export default function UserManagement({ tab, users, deletedUsers, stats, provid
           ) : (
           <Table className="admin-card-table admin-users-table">
             <TableHeader><TableRow className="bg-slate-50/80">
-              <TableHead>用户</TableHead><TableHead>登录方式与邮箱</TableHead><TableHead className="text-center">收藏</TableHead>
+              <TableHead>用户</TableHead><TableHead>登录方式</TableHead><TableHead className="text-center">收藏</TableHead>
               <TableHead className="text-center">提交</TableHead><TableHead>最近活跃</TableHead><TableHead>注册时间</TableHead><TableHead className="text-right">操作</TableHead>
             </TableRow></TableHeader>
             <TableBody>
@@ -235,7 +238,7 @@ export default function UserManagement({ tab, users, deletedUsers, stats, provid
                 <TableRow key={user.id} className="hover:bg-slate-50/70">
                   <TableCell><UserIdentity user={user} subText={`ID：${user.id}`} /></TableCell>
                   <TableCell>
-                    <ProviderEmailList providers={user.providers} fallbackEmail={user.providers.length === 1 ? user.email : null} />
+                    <ProviderIconList providers={user.providers} primaryEmail={user.email} />
                   </TableCell>
                   <TableCell className="text-center tabular-nums">{user.favoriteCount}</TableCell>
                   <TableCell className="text-center tabular-nums">{user.submissionCount}</TableCell>
@@ -267,6 +270,13 @@ export default function UserManagement({ tab, users, deletedUsers, stats, provid
           }}
         />
       )}
+
+      {selectedDeletedUser && (
+        <DeletedUserDrawer
+          item={selectedDeletedUser}
+          onClose={() => setSelectedDeletedUser(null)}
+        />
+      )}
     </div>
   )
 }
@@ -275,23 +285,76 @@ function FilterSelect({ value, onChange, children }: { value: string; onChange: 
   return <AdminSelect value={value} onChange={(event) => onChange(event.target.value)} wrapperClassName="w-full lg:w-auto">{children}</AdminSelect>
 }
 
-function ProviderEmailList({
+function ProviderGlyph({ provider, className = 'h-3.5 w-3.5 shrink-0' }: { provider: string; className?: string }) {
+  if (provider === 'google') return <GoogleIcon className={className} />
+  if (provider === 'github') return <GitHubIcon className={`${className} text-slate-800`} />
+  if (provider === 'gitee') return <GiteeIcon className={className} />
+  return <span className="text-[11px] font-semibold text-slate-600">{providerLabel(provider).charAt(0)}</span>
+}
+
+function ProviderIconList({
   providers,
-  fallbackEmail = null,
-  detailed = false,
+  primaryEmail = null,
 }: {
   providers: AdminProviderBinding[]
-  fallbackEmail?: string | null
-  detailed?: boolean
+  primaryEmail?: string | null
 }) {
   if (providers.length === 0) {
     return <span className="text-xs text-slate-400">无绑定平台</span>
   }
 
+  const singleProviderFallback = providers.length === 1 ? primaryEmail : null
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {providers.map(({ provider, providerAccountId, email }, idx) => {
+        const displayEmail = email || singleProviderFallback
+        const label = providerLabel(provider)
+        return (
+          <span
+            key={`${provider}-${providerAccountId}-${idx}`}
+            title={displayEmail ? `${label} · ${displayEmail}` : label}
+            aria-label={label}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50/80"
+          >
+            <ProviderGlyph provider={provider} className="h-4 w-4 shrink-0" />
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
+function ProviderEmailList({
+  providers,
+  primaryEmail = null,
+  detailed = false,
+}: {
+  providers: AdminProviderBinding[]
+  primaryEmail?: string | null
+  detailed?: boolean
+}) {
+  if (providers.length === 0) {
+    return (
+      <div className="flex flex-col items-start gap-1">
+        <span className="text-xs text-slate-400">无绑定平台</span>
+        {primaryEmail && (
+          <span className="max-w-[290px] truncate text-[11px] text-slate-500" title={`主邮箱：${primaryEmail}`}>
+            主邮箱：{primaryEmail}
+          </span>
+        )}
+      </div>
+    )
+  }
+
+  const singleProviderFallback = providers.length === 1 ? primaryEmail : null
+  // 历史多平台记录可能尚未逐平台记录 providerEmail；此时补充展示账号主邮箱，避免误以为邮箱丢失
+  const showPrimaryEmailHint = providers.length > 1 && Boolean(primaryEmail) && providers.every((p) => !p.email)
+
   return (
     <div className={detailed ? 'space-y-2' : 'flex flex-col items-start gap-1.5'}>
       {providers.map(({ provider, providerAccountId, email }, idx) => {
-        const displayEmail = email || fallbackEmail
+        const displayEmail = email || singleProviderFallback
         return (
           <div
             key={`${provider}-${providerAccountId}-${idx}`}
@@ -302,9 +365,7 @@ function ProviderEmailList({
             }
           >
             <span className="inline-flex shrink-0 items-center gap-1.5 font-medium text-slate-700">
-              {provider === 'google' && <GoogleIcon className="h-3.5 w-3.5 shrink-0" />}
-              {provider === 'github' && <GitHubIcon className="h-3.5 w-3.5 shrink-0 text-slate-800" />}
-              {provider === 'gitee' && <GiteeIcon className="h-3.5 w-3.5 shrink-0" />}
+              <ProviderGlyph provider={provider} />
               <span>{providerLabel(provider)}</span>
             </span>
             {!detailed && <span className="h-3 w-px shrink-0 bg-slate-200" aria-hidden="true" />}
@@ -317,6 +378,14 @@ function ProviderEmailList({
           </div>
         )
       })}
+      {showPrimaryEmailHint && primaryEmail && (
+        <span
+          className="max-w-[290px] truncate pl-0.5 text-[11px] text-slate-400"
+          title={`原账号主邮箱：${primaryEmail}`}
+        >
+          主邮箱：{primaryEmail}
+        </span>
+      )}
     </div>
   )
 }
@@ -380,7 +449,7 @@ function UserDrawer({ user, onClose, onSessionsRevoked }: { user: AdminUserRow; 
         <section className="rounded-xl bg-slate-50 p-4">
           <UserIdentity user={user} large subText={`ID：${user.id}`} />
           <div className="mt-3">
-            <ProviderEmailList providers={user.providers} fallbackEmail={user.providers.length === 1 ? user.email : null} detailed />
+            <ProviderEmailList providers={user.providers} primaryEmail={user.email} detailed />
           </div>
         </section>
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -439,6 +508,54 @@ function UserDrawer({ user, onClose, onSessionsRevoked }: { user: AdminUserRow; 
           </div>
         </Section>
         <Section title="最近提交"><div className="space-y-2">{user.recentSubmissions.length ? user.recentSubmissions.map((item) => <div key={`${item.type}-${item.id}`} className="flex items-center justify-between gap-3 rounded-lg border p-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{item.title}</p><p className="mt-1 text-xs text-slate-400">{item.type === 'TOOL' ? '工具推荐' : '需求许愿'} · {formatDate(item.createdAt)}</p></div><Badge variant="outline">{item.status}</Badge></div>) : <Empty text="暂无提交记录" />}</div></Section>
+      </div>
+    </aside>
+  </div>, document.body)
+}
+
+function DeletedUserDrawer({ item, onClose }: { item: AdminDeletedUserRow; onClose: () => void }) {
+  const isMerged = item.reason === 'MERGED'
+
+  return createPortal(<div className="fixed inset-0 z-[200]" role="dialog" aria-modal="true" aria-labelledby="deleted-user-detail-title">
+    <button className="absolute inset-0 bg-slate-950/35 backdrop-blur-md" onClick={onClose} aria-label="关闭归档详情" />
+    <aside className="absolute inset-y-0 right-0 flex h-dvh w-full max-w-xl flex-col overflow-hidden border-l border-white/80 bg-white/90 shadow-2xl backdrop-blur-2xl backdrop-saturate-150 animate-in slide-in-from-right duration-300">
+      <div className="z-10 flex shrink-0 items-center justify-between gap-3 border-b border-slate-200/70 bg-white/40 px-4 py-4 sm:px-6">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h2 id="deleted-user-detail-title" className="text-lg font-semibold">归档详情</h2>
+            {isMerged ? (
+              <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700 font-normal">合并归档</Badge>
+            ) : (
+              <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700 font-normal">主动注销</Badge>
+            )}
+          </div>
+          <p className="mt-0.5 truncate text-xs text-slate-400" title={item.originalUserId}>原 ID：{item.originalUserId}</p>
+        </div>
+        <Button variant="ghost" size="sm" onClick={onClose} aria-label="关闭"><X className="h-5 w-5" /></Button>
+      </div>
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
+        <section className="rounded-xl bg-slate-50 p-4">
+          <UserIdentity user={{ name: item.name, email: item.email, image: item.image }} large subText={`原 ID：${item.originalUserId}`} />
+          <div className="mt-3">
+            <ProviderEmailList providers={item.providers} primaryEmail={item.email} detailed />
+          </div>
+        </section>
+        <section className="grid grid-cols-3 gap-3">
+          <Metric label="历史收藏" value={item.favoriteCount} icon={Bookmark} />
+          <Metric label="历史提交" value={item.submissionCount} icon={Send} />
+          <Metric label="行为足迹" value={item.activityCount} icon={Activity} />
+        </section>
+        <Section title="归档信息">
+          <div className="divide-y rounded-xl border text-sm">
+            <Info label="归档原因" value={isMerged ? '合并归档' : '主动注销'} />
+            {isMerged && item.mergedIntoUserId && (
+              <Info label="合并至用户 ID" value={item.mergedIntoUserId} />
+            )}
+            <Info label="原注册时间" value={formatDate(item.userCreatedAt)} />
+            <Info label="注销时间" value={formatDate(item.deletedAt)} />
+            <Info label="归档记录 ID" value={item.id} />
+          </div>
+        </Section>
       </div>
     </aside>
   </div>, document.body)
