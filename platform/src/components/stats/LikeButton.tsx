@@ -19,10 +19,11 @@ export default function LikeButton({
   isEnglish = false 
 }: LikeButtonProps) {
   const [isLiked, setIsLiked] = useState(initialLiked);
-  const [likesCount, setLikesCount] = useState(initialCount);
+  const [likesCount, setLikesCount] = useState(Math.max(0, initialCount));
   const [isAnimating, setIsAnimating] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const inFlightRef = useRef(false);
   const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -38,7 +39,9 @@ export default function LikeButton({
   };
 
   const handleLike = async () => {
-    if (isAnimating) return;
+    // 使用同步 ref 锁，彻底阻断同一帧内的极速双击并发请求
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
 
     setIsAnimating(true);
     setErrorMessage(null);
@@ -47,7 +50,7 @@ export default function LikeButton({
     const prevCount = likesCount;
 
     setIsLiked(!prevLiked);
-    setLikesCount(prevLiked ? prevCount - 1 : prevCount + 1);
+    setLikesCount(prevLiked ? Math.max(0, prevCount - 1) : prevCount + 1);
 
     try {
       const result = await toggleLike(promptId);
@@ -57,6 +60,15 @@ export default function LikeButton({
         setLikesCount(prevCount);
         console.error('点赞失败:', result.message);
         showError(isEnglish ? 'Action failed, please retry' : (result.message || '操作失败，请重试'));
+        return;
+      }
+
+      // 以服务端最终状态与计数为准（兜底非负）
+      if (typeof result.isLiked === 'boolean') {
+        setIsLiked(result.isLiked);
+      }
+      if (typeof result.likesCount === 'number') {
+        setLikesCount(Math.max(0, result.likesCount));
       }
     } catch (error) {
       setIsLiked(prevLiked);
@@ -64,6 +76,7 @@ export default function LikeButton({
       console.error('点赞请求失败:', error);
       showError(isEnglish ? 'Network error, please retry' : '网络错误，请重试');
     } finally {
+      inFlightRef.current = false;
       setIsAnimating(false);
     }
   };
@@ -73,7 +86,7 @@ export default function LikeButton({
       type="button"
       aria-pressed={isLiked}
       disabled={isAnimating}
-      className="relative w-full text-left bg-white/90 backdrop-blur-md border border-zinc-100 rounded-2xl p-5 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer overflow-hidden h-24 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30 disabled:cursor-wait"
+      className="relative w-full text-left bg-white/90 backdrop-blur-md border border-zinc-100 rounded-2xl p-5 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer overflow-hidden h-24 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30"
       onClick={handleLike}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}

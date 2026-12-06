@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
 import { incrementCounter, decrementCounter } from '@/lib/counter';
@@ -109,21 +110,29 @@ const POST = withMetrics(async function POST(request: Request) {
     let favorited: boolean;
 
     if (existing) {
-      // 已收藏 → 删除关系并将计数减 1（同一事务；count > 0 守卫防止减成负数）
-      await prisma.$transaction(async (tx) => {
-        if (resourceType === 'PROMPT') {
-          await tx.userPromptFavorite.delete({
-            where: { userId_promptId: { userId, promptId: resourceId } },
-          });
-          // 计数只改数字，不触发 @updatedAt 刷新；内置 >0 守卫防止减成负数
-          await decrementCounter(tx, 'Prompt', 'favorites', resourceId);
-        } else {
-          await tx.userBlogFavorite.delete({
-            where: { userId_blogId: { userId, blogId: resourceId } },
-          });
-          await decrementCounter(tx, 'Blog', 'favorites', resourceId);
+      // 已收藏 → 删除关系并将计数减 1（同一事务；count > 0 守卫防止减成负数；并发重复删除时忽略 P2025）
+      try {
+        await prisma.$transaction(async (tx) => {
+          if (resourceType === 'PROMPT') {
+            await tx.userPromptFavorite.delete({
+              where: { userId_promptId: { userId, promptId: resourceId } },
+            });
+            // 计数只改数字，不触发 @updatedAt 刷新；内置 >0 守卫防止减成负数
+            await decrementCounter(tx, 'Prompt', 'favorites', resourceId);
+          } else {
+            await tx.userBlogFavorite.delete({
+              where: { userId_blogId: { userId, blogId: resourceId } },
+            });
+            await decrementCounter(tx, 'Blog', 'favorites', resourceId);
+          }
+        });
+      } catch (deleteError) {
+        if (
+          !(deleteError instanceof Prisma.PrismaClientKnownRequestError && deleteError.code === 'P2025')
+        ) {
+          throw deleteError;
         }
-      });
+      }
       favorited = false;
     } else {
       // 未收藏 → 建关系并计数加 1；并发双击若撞联合主键唯一约束，按“已收藏”处理且不重复计数
@@ -188,6 +197,20 @@ const POST = withMetrics(async function POST(request: Request) {
             select: { favorites: true },
           });
     favoritesCount = latest.favorites;
+
+    if (resourceType === 'PROMPT') {
+      revalidatePath('/zh/prompts');
+      revalidatePath('/en/prompts');
+      revalidatePath(`/zh/prompts/${resourceId}`);
+      revalidatePath(`/en/prompts/${resourceId}`);
+    } else {
+      revalidatePath('/zh/blog');
+      revalidatePath('/en/blog');
+      revalidatePath(`/zh/blog/${resourceId}`);
+      revalidatePath(`/en/blog/${resourceId}`);
+    }
+    revalidatePath('/zh/profile');
+    revalidatePath('/en/profile');
 
     return NextResponse.json({ success: true, favorited, favoritesCount } satisfies FavoriteResponse);
   } catch (error) {

@@ -1,6 +1,7 @@
 'use server';
 
 import { cookies } from 'next/headers';
+import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { getBeijingNextMidnight } from '@/lib/time';
 import { incrementCounter, decrementCounter } from '@/lib/counter';
@@ -15,10 +16,9 @@ export async function toggleLike(promptId: string) {
   const hasLock = cookieStore.has(cookieName);
 
   try {
-    // 只改 likes 计数，不触发 @updatedAt 刷新（保持与收藏/浏览计数同一口径）。
-    // 取消点赞沿用历史行为，不做 >0 守卫（guardPositive=false）。
+    // 只改 likes 计数，不触发 @updatedAt 刷新（保持与收藏/浏览计数同一口径），启用 >0 守卫防止减成负数。
     const changedLikes = hasLock
-      ? await decrementCounter(prisma, 'Prompt', 'likes', promptId, 1, false)
+      ? await decrementCounter(prisma, 'Prompt', 'likes', promptId, 1, true)
       : await incrementCounter(prisma, 'Prompt', 'likes', promptId);
     if (changedLikes === null) {
       return { success: false, message: '操作失败' };
@@ -48,6 +48,11 @@ export async function toggleLike(promptId: string) {
         console.error('点赞日志记录失败:', err);
       }
     }
+
+    // 仅刷新列表页缓存；当前详情页已由客户端回写权威计数，且本身依赖 cookies()/auth() 动态渲染，
+    // 不在 Server Action 中 revalidate 当前详情页，避免每次点赞触发整页 RSC 重绘。
+    revalidatePath('/zh/prompts');
+    revalidatePath('/en/prompts');
 
     return {
       success: true,

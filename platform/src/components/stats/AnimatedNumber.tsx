@@ -8,36 +8,48 @@ interface AnimatedNumberProps {
   className?: string
 }
 
-export default function AnimatedNumber({ value, duration = 1500, className = '' }: AnimatedNumberProps) {
-  const [displayValue, setDisplayValue] = useState(0)
-  const prevValueRef = useRef(0)
+export default function AnimatedNumber({ value, duration = 350, className = '' }: AnimatedNumberProps) {
+  const safeValue = Math.max(0, Number.isFinite(value) ? value : 0)
+  const [displayValue, setDisplayValue] = useState(safeValue)
+  const currentValueRef = useRef(safeValue)
 
   useEffect(() => {
-    if (value === prevValueRef.current) return
-    
-    const startValue = prevValueRef.current
-    const endValue = value
+    const startValue = currentValueRef.current
+    const endValue = safeValue
+    if (startValue === endValue) {
+      setDisplayValue(endValue)
+      return
+    }
+
     const startTime = performance.now()
+    const effectiveDuration = Math.abs(endValue - startValue) <= 1 ? Math.min(duration, 220) : duration
+    let rafId = 0
 
     const animate = (currentTime: number) => {
       const elapsed = currentTime - startTime
-      const progress = Math.min(elapsed / duration, 1)
-      
+      const progress = Math.min(elapsed / effectiveDuration, 1)
+
       // 使用缓动函数
-      const easeOutExpo = 1 - Math.pow(2, -10 * progress)
-      const currentValue = Math.round(startValue + (endValue - startValue) * easeOutExpo)
-      
-      setDisplayValue(currentValue)
+      const easeOutExpo = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress)
+      const nextValue = Math.max(0, Math.round(startValue + (endValue - startValue) * easeOutExpo))
+
+      currentValueRef.current = nextValue
+      setDisplayValue(nextValue)
 
       if (progress < 1) {
-        requestAnimationFrame(animate)
+        rafId = requestAnimationFrame(animate)
       } else {
-        prevValueRef.current = endValue
+        currentValueRef.current = endValue
+        setDisplayValue(endValue)
       }
     }
 
-    requestAnimationFrame(animate)
-  }, [value, duration])
+    rafId = requestAnimationFrame(animate)
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId)
+    }
+  }, [safeValue, duration])
 
   return (
     <span className={`inline-block tabular-nums ${className}`}>

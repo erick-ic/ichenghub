@@ -21,16 +21,18 @@ async function changeCounter(
   delta: number,
   guardPositive: boolean,
 ): Promise<number | null> {
-  const op = delta >= 0 ? '+' : '-';
   const amount = Math.abs(delta);
-  const positiveGuard = guardPositive
-    ? Prisma.sql` AND "${Prisma.raw(column)}" > 0`
-    : Prisma.empty;
+  const expr =
+    delta >= 0
+      ? Prisma.sql`GREATEST(0, "${Prisma.raw(column)}") + ${amount}`
+      : guardPositive
+        ? Prisma.sql`GREATEST(0, "${Prisma.raw(column)}" - ${amount})`
+        : Prisma.sql`"${Prisma.raw(column)}" - ${amount}`;
 
   const rows = await db.$queryRaw<{ value: bigint }[]>`
     UPDATE "${Prisma.raw(table)}"
-    SET "${Prisma.raw(column)}" = "${Prisma.raw(column)}" ${Prisma.raw(op)} ${amount}
-    WHERE id = ${id}${positiveGuard}
+    SET "${Prisma.raw(column)}" = ${expr}
+    WHERE id = ${id}
     RETURNING "${Prisma.raw(column)}" AS value
   `;
 

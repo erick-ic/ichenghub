@@ -208,14 +208,18 @@ export default function PromptLibraryClient({ prompts, isEnglish }: PromptLibrar
 
     return [...filtered].sort((a, b) => {
       if (sortMode === 'latest') {
-        // 最新：按创建时间降序
+        // 最新：按创建时间降序，同秒时按 CUID 倒序兜底（后创建者排前）
         const timeA = a.createdAt ? Date.parse(a.createdAt) : 0;
         const timeB = b.createdAt ? Date.parse(b.createdAt) : 0;
-        return timeB - timeA;
+        if (timeB !== timeA) return timeB - timeA;
+        return b.id.localeCompare(a.id);
       }
-      // 最热：按 浏览量 + 点赞数 综合热度降序，同分时点赞多者优先
-      const heatDiff = b.views + b.likes - (a.views + a.likes);
-      return heatDiff !== 0 ? heatDiff : b.likes - a.likes;
+      // 最热：综合浏览量、点赞数与收藏数降序，同分时收藏/点赞多者优先
+      const heatA = a.views + a.likes * 2 + a.favorites * 3;
+      const heatB = b.views + b.likes * 2 + b.favorites * 3;
+      if (heatB !== heatA) return heatB - heatA;
+      if (b.favorites !== a.favorites) return b.favorites - a.favorites;
+      return b.likes - a.likes;
     });
   }, [prompts, activeCategory, sortMode]);
 
@@ -373,7 +377,7 @@ export default function PromptLibraryClient({ prompts, isEnglish }: PromptLibrar
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {displayedPrompts.map((prompt, index) => (
             <ScrollReveal
-              key={prompt.id}
+              key={`${sortMode}-${activeCategory}-${prompt.id}`}
               delayMs={(index % 4) * 70}
               className="h-full"
             >

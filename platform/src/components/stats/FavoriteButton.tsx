@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Star } from 'lucide-react';
 import { useRouter, usePathname } from '@/navigation';
 import AnimatedNumber from './AnimatedNumber';
@@ -27,11 +27,26 @@ export default function FavoriteButton({
   isLoggedIn = false,
 }: FavoriteButtonProps) {
   const [isFavorited, setIsFavorited] = useState(initialFavorited);
-  const [favoritesCount, setFavoritesCount] = useState(initialCount);
+  const [favoritesCount, setFavoritesCount] = useState(Math.max(0, initialCount));
   const [isAnimating, setIsAnimating] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const inFlightRef = useRef(false);
+  const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const router = useRouter();
   const pathname = usePathname();
+
+  useEffect(() => {
+    return () => {
+      if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
+    };
+  }, []);
+
+  const showError = (msg: string) => {
+    if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
+    setErrorMessage(msg);
+    errorTimerRef.current = setTimeout(() => setErrorMessage(null), 2500);
+  };
 
   // 未登录直接引导登录：带上当前页地址，登录后自动返回
   const goLogin = () => {
@@ -46,10 +61,12 @@ export default function FavoriteButton({
       return;
     }
 
-    // 防止连续点击造成并发请求
-    if (isAnimating) return;
+    // 使用同步 ref 锁，彻底阻断同一帧内的极速双击并发请求
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
 
     setIsAnimating(true);
+    setErrorMessage(null);
 
     const prevFavorited = isFavorited;
     const prevCount = favoritesCount;
@@ -81,19 +98,22 @@ export default function FavoriteButton({
         setIsFavorited(prevFavorited);
         setFavoritesCount(prevCount);
         console.error('收藏失败:', result.message);
-        alert(result.message || (isEnglish ? 'Operation failed, please retry' : '操作失败，请重试'));
+        showError(isEnglish ? 'Action failed, please retry' : (result.message || '操作失败，请重试'));
         return;
       }
 
-      // 以服务端事务结果为准
+      // 以服务端事务结果为准（兜底非负）
       setIsFavorited(!!result.favorited);
-      setFavoritesCount(typeof result.favoritesCount === 'number' ? result.favoritesCount : prevCount);
+      setFavoritesCount(
+        typeof result.favoritesCount === 'number' ? Math.max(0, result.favoritesCount) : prevCount
+      );
     } catch (error) {
       setIsFavorited(prevFavorited);
       setFavoritesCount(prevCount);
       console.error('收藏请求失败:', error);
-      alert(isEnglish ? 'Network error, please retry' : '网络错误，请重试');
+      showError(isEnglish ? 'Network error, please retry' : '网络错误，请重试');
     } finally {
+      inFlightRef.current = false;
       setIsAnimating(false);
     }
   };
@@ -111,6 +131,7 @@ export default function FavoriteButton({
     return (
       <button
         type="button"
+        disabled={isAnimating}
         onClick={handleFavorite}
         aria-pressed={isFavorited}
         aria-label={ariaLabel}
@@ -136,6 +157,7 @@ export default function FavoriteButton({
       type="button"
       aria-pressed={isFavorited}
       aria-label={ariaLabel}
+      disabled={isAnimating}
       className="relative w-full bg-white/90 backdrop-blur-md border border-zinc-100 rounded-2xl p-5 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer overflow-hidden h-24 text-left"
       onClick={handleFavorite}
       onMouseEnter={() => setHovered(true)}
@@ -167,7 +189,12 @@ export default function FavoriteButton({
               <Star className="w-5 h-5 text-amber-400 absolute animate-star-liked-secondary opacity-50" fill="currentColor" />
             )}
           </div>
-          <span className="text-zinc-500 text-sm font-medium">{label}</span>
+          <div className="min-w-0">
+            <span className="block text-zinc-500 text-sm font-medium">{label}</span>
+            {errorMessage && (
+              <span className="block text-[11px] text-red-500 truncate">{errorMessage}</span>
+            )}
+          </div>
         </div>
         <AnimatedNumber value={favoritesCount} className={`text-3xl font-bold text-zinc-900 transition-all duration-300 ${
           isAnimating ? 'scale-125 text-amber-500' : ''

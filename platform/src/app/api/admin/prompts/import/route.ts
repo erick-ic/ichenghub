@@ -21,6 +21,13 @@ interface RawPromptItem {
   promptTextEn?: unknown
   status?: unknown
   sortOrder?: unknown
+  createdAt?: unknown
+}
+
+function asOptionalDate(value: unknown): Date | null {
+  if (typeof value !== 'string' && typeof value !== 'number') return null
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? null : date
 }
 
 function asOptionalSortOrder(value: unknown): number | null {
@@ -136,6 +143,7 @@ export async function POST(request: NextRequest) {
       }
 
       const id = asOptionalString(item.id)
+      const parsedCreatedAt = asOptionalDate(item.createdAt)
       const sequenceSortOrder = hasUniquePositiveOrders ? (parsedOrders[i] as number) : i + 1
       const titleKey = title.toLowerCase()
       const matched = (id ? existingById.get(id) : undefined) ?? existingByTitle.get(titleKey)
@@ -164,6 +172,7 @@ export async function POST(request: NextRequest) {
           data: {
             ...normalizedData,
             sortOrder: sequenceSortOrder,
+            ...(parsedCreatedAt ? { createdAt: parsedCreatedAt } : {}),
           },
         })
         existingByTitle.set(titleKey, { ...matched, title })
@@ -174,6 +183,7 @@ export async function POST(request: NextRequest) {
           data: {
             ...normalizedData,
             sortOrder: resolvedSortOrder,
+            ...(parsedCreatedAt ? { createdAt: parsedCreatedAt } : {}),
             views: 0,
             likes: 0,
             comments: 0,
