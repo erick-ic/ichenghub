@@ -74,7 +74,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       },
     },
     icons: {
-      icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
+      icon: [
+        { url: '/favicon.ico', sizes: 'any' },
+        { url: '/favicon-48x48.png', sizes: '48x48', type: 'image/png' },
+        { url: '/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
+        { url: '/brand/icon-192-v2.png', sizes: '192x192', type: 'image/png' },
+      ],
+      shortcut: '/favicon.ico',
       apple: [{ url: '/apple-touch-icon-v2.png', sizes: '180x180', type: 'image/png' }],
     },
   };
