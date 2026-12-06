@@ -13,10 +13,6 @@ export const metadata: Metadata = {
     follow: false,
     nocache: true,
   },
-  icons: {
-    icon: '/favicon.svg',
-    apple: '/favicon.svg',
-  },
 };
 
 export default async function IBackendLayout({
