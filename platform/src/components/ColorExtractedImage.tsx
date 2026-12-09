@@ -251,6 +251,7 @@ export default function ColorExtractedImage({
                 src={currentSrc}
                 alt=""
                 fill
+                priority
                 className="object-cover cursor-pointer transition-opacity duration-500"
                 style={{
                   filter: 'blur(10px) brightness(0.85)',
@@ -280,6 +281,7 @@ export default function ColorExtractedImage({
                     src={url}
                     alt={hasMultiple ? `${alt} (${safeIndex + 1}/${slides.length})` : alt}
                     fill
+                    priority={idx === (hasMultiple ? 1 : 0)}
                     className="object-contain cursor-pointer"
                     unoptimized={isUrlUnoptimized(url)}
                   />
@@ -391,7 +393,7 @@ export default function ColorExtractedImage({
               <button
                 type="button"
                 aria-label="Previous image"
-                className="fixed left-[max(1rem,env(safe-area-inset-left))] top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white backdrop-blur-md transition-all hover:bg-black/80 active:scale-95"
+                className="hidden sm:flex fixed left-[max(1rem,env(safe-area-inset-left))] top-1/2 z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white backdrop-blur-md transition-all hover:bg-black/80 active:scale-95"
                 onClick={(e) => {
                   e.stopPropagation();
                   goPrev();
@@ -402,7 +404,7 @@ export default function ColorExtractedImage({
               <button
                 type="button"
                 aria-label="Next image"
-                className="fixed right-[max(1rem,env(safe-area-inset-right))] top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white backdrop-blur-md transition-all hover:bg-black/80 active:scale-95"
+                className="hidden sm:flex fixed right-[max(1rem,env(safe-area-inset-right))] top-1/2 z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white backdrop-blur-md transition-all hover:bg-black/80 active:scale-95"
                 onClick={(e) => {
                   e.stopPropagation();
                   goNext();
