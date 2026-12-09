@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import prisma from '@/lib/prisma'
 import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from '@/lib/admin-session'
+import { normalizePromptImages, parsePromptImagesInput } from '@/lib/prompt-images'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,6 +18,7 @@ interface RawPromptItem {
   platformEn?: unknown
   platformUrl?: unknown
   imageUrl?: unknown
+  imageUrls?: unknown
   promptText?: unknown
   promptTextEn?: unknown
   status?: unknown
@@ -127,7 +129,11 @@ export async function POST(request: NextRequest) {
       const title = asTrimmedString(item.title)
       const category = asTrimmedString(item.category)
       const platform = asTrimmedString(item.platform)
-      const imageUrl = asTrimmedString(item.imageUrl)
+      const imageUrls = normalizePromptImages(
+        asTrimmedString(item.imageUrl),
+        parsePromptImagesInput(item.imageUrls)
+      )
+      const imageUrl = imageUrls[0] || ''
       const promptText = asTrimmedString(item.promptText)
 
       const missing: string[] = []
@@ -157,6 +163,7 @@ export async function POST(request: NextRequest) {
         platformEn: asOptionalString(item.platformEn),
         platformUrl: asOptionalString(item.platformUrl),
         imageUrl,
+        imageUrls,
         promptText,
         promptTextEn: asOptionalString(item.promptTextEn),
         status: item.status === 0 || item.status === '0' ? 0 : 1,

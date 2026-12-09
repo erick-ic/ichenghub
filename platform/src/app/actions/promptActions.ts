@@ -3,13 +3,18 @@
 import prisma from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
 import { requireAdmin } from "@/lib/admin-auth"
+import { extractPromptImagesFromFormData } from "@/lib/prompt-images"
 
-function revalidatePromptPaths() {
+function revalidatePromptPaths(promptId?: string) {
   revalidatePath('/ibackend')
   revalidatePath('/ibackend/prompts')
   revalidatePath('/')
   revalidatePath('/zh/prompts')
   revalidatePath('/en/prompts')
+  if (promptId) {
+    revalidatePath(`/zh/prompts/${promptId}`)
+    revalidatePath(`/en/prompts/${promptId}`)
+  }
 }
 
 export async function createPrompt(formData: FormData) {
@@ -21,12 +26,13 @@ export async function createPrompt(formData: FormData) {
   const platform = (formData.get('toolId') as string)?.trim()
   const platformEn = (formData.get('platformEn') as string | null)?.trim()
   const platformUrl = (formData.get('platformUrl') as string | null)?.trim()
-  const imageUrl = (formData.get('imageUrl') as string)?.trim()
+  const imageUrls = extractPromptImagesFromFormData(formData)
+  const imageUrl = imageUrls[0] || ''
   const promptText = (formData.get('promptText') as string)?.trim()
   const promptTextEn = (formData.get('promptTextEn') as string | null)?.trim()
 
   if (!title || !category || !platform || !imageUrl || !promptText) {
-    throw new Error('请填写完整的必填项')
+    throw new Error('请填写完整的必填项（至少提供一张图片链接）')
   }
 
   const maxSortOrder = await prisma.prompt.aggregate({
@@ -37,7 +43,7 @@ export async function createPrompt(formData: FormData) {
     ? maxSortOrder._max.sortOrder + 1
     : 1
 
-  await prisma.prompt.create({
+  const created = await prisma.prompt.create({
     data: {
       title,
       titleEn: titleEn || null,
@@ -47,6 +53,7 @@ export async function createPrompt(formData: FormData) {
       platformEn: platformEn || null,
       platformUrl: platformUrl || null,
       imageUrl,
+      imageUrls,
       promptText,
       promptTextEn: promptTextEn || null,
       sortOrder: newSortOrder,
@@ -57,7 +64,7 @@ export async function createPrompt(formData: FormData) {
     },
   })
 
-  revalidatePromptPaths()
+  revalidatePromptPaths(created.id)
 }
 
 export async function updatePrompt(id: string, formData: FormData) {
@@ -69,12 +76,13 @@ export async function updatePrompt(id: string, formData: FormData) {
   const platform = (formData.get('toolId') as string)?.trim()
   const platformEn = (formData.get('platformEn') as string | null)?.trim()
   const platformUrl = (formData.get('platformUrl') as string | null)?.trim()
-  const imageUrl = (formData.get('imageUrl') as string)?.trim()
+  const imageUrls = extractPromptImagesFromFormData(formData)
+  const imageUrl = imageUrls[0] || ''
   const promptText = (formData.get('promptText') as string)?.trim()
   const promptTextEn = (formData.get('promptTextEn') as string | null)?.trim()
 
   if (!id || !title || !category || !platform || !imageUrl || !promptText) {
-    throw new Error('请填写完整的必填项')
+    throw new Error('请填写完整的必填项（至少提供一张图片链接）')
   }
 
   await prisma.prompt.update({
@@ -88,12 +96,13 @@ export async function updatePrompt(id: string, formData: FormData) {
       platformEn: platformEn || null,
       platformUrl: platformUrl || null,
       imageUrl,
+      imageUrls,
       promptText,
       promptTextEn: promptTextEn || null,
     },
   })
 
-  revalidatePromptPaths()
+  revalidatePromptPaths(id)
 }
 
 export async function deletePrompt(id: string) {

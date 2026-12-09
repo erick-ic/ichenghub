@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import Image from 'next/image'
-import { Plus, Pencil, Trash2, ChevronUp, ChevronDown, ArrowUpToLine, Eye, Heart, Star } from 'lucide-react'
+import { Plus, Pencil, Trash2, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, ArrowUpToLine, Eye, Heart, Star } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog'
@@ -12,11 +12,13 @@ import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
 import { createPrompt, updatePrompt, deletePrompt, togglePromptStatus, movePromptToTop, movePromptUp, movePromptDown } from '@/app/actions/promptActions'
 import { formatBeijingDateTime } from '@/lib/time'
+import { normalizePromptImages } from '@/lib/prompt-images'
 import { SearchBar } from './SearchBar'
 import { AdminJsonIoActions } from './AdminJsonIoActions'
 import { AdminSelect } from './AdminSelect'
 import { AdminDeleteDialog } from './AdminDeleteDialog'
 import { AdminToast } from './AdminToast'
+import { PromptImageListEditor } from './PromptImageListEditor'
 
 interface Prompt {
   id: string
@@ -28,6 +30,7 @@ interface Prompt {
   platformEn: string | null
   platformUrl: string | null
   imageUrl: string
+  imageUrls?: string[]
   promptText: string
   promptTextEn: string | null
   views: number
@@ -53,7 +56,8 @@ export function PromptTable({ prompts }: PromptTableProps) {
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL')
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingPrompt, setEditingPrompt] = useState<Prompt | null>(null)
-  const [previewImage, setPreviewImage] = useState<string | null>(null)
+  const [formImages, setFormImages] = useState<string[]>([''])
+  const [previewGallery, setPreviewGallery] = useState<{ images: string[]; index: number; title?: string } | null>(null)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [deletingPrompt, setDeletingPrompt] = useState<Prompt | null>(null)
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -75,6 +79,7 @@ export function PromptTable({ prompts }: PromptTableProps) {
   useEffect(() => {
     if (searchParams.get('create') === '1') {
       setEditingPrompt(null)
+      setFormImages([''])
       setIsFormOpen(true)
       const params = new URLSearchParams(searchParams)
       params.delete('create')
@@ -97,8 +102,16 @@ export function PromptTable({ prompts }: PromptTableProps) {
     [prompts, statusFilter, categoryFilter]
   )
 
+  const openCreateDialog = () => {
+    setEditingPrompt(null)
+    setFormImages([''])
+    setIsFormOpen(true)
+  }
+
   const openEditDialog = (prompt: Prompt) => {
+    const normalized = normalizePromptImages(prompt.imageUrl, prompt.imageUrls)
     setEditingPrompt(prompt)
+    setFormImages(normalized.length > 0 ? normalized : [''])
     setIsFormOpen(true)
   }
 
@@ -182,8 +195,15 @@ export function PromptTable({ prompts }: PromptTableProps) {
   const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (submitting) return
+    const validImages = normalizePromptImages(null, formImages)
+    if (validImages.length === 0) {
+      showToastMessage('请至少填写一张有效的封面图链接', 'error')
+      return
+    }
     setSubmitting(true)
     const formData = new FormData(e.currentTarget)
+    formData.set('imageUrl', validImages[0])
+    formData.set('imageUrls', JSON.stringify(validImages))
     try {
       if (editingPrompt) {
         await updatePrompt(editingPrompt.id, formData)
@@ -193,6 +213,7 @@ export function PromptTable({ prompts }: PromptTableProps) {
       router.refresh()
       setIsFormOpen(false)
       setEditingPrompt(null)
+      setFormImages([''])
       showToastMessage(editingPrompt ? '提示词已更新' : '提示词已添加')
     } catch (error) {
       showToastMessage(error instanceof Error ? error.message : '保存失败，请重试', 'error')
@@ -238,10 +259,7 @@ export function PromptTable({ prompts }: PromptTableProps) {
           <DialogTrigger asChild>
             <Button
               className="col-span-2 w-full sm:col-span-1 sm:w-auto"
-              onClick={() => {
-                setEditingPrompt(null)
-                setIsFormOpen(true)
-              }}
+              onClick={openCreateDialog}
             >
               <Plus className="mr-2 h-4 w-4" />
               添加提示词
@@ -291,10 +309,17 @@ export function PromptTable({ prompts }: PromptTableProps) {
                   <Label htmlFor="platformUrl">平台链接</Label>
                   <Input id="platformUrl" name="platformUrl" placeholder="例如: https://gemini.google.com 或 https://chat.openai.com" defaultValue={editingPrompt?.platformUrl || ''} />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="imageUrl">封面图 URL</Label>
-                  <Input id="imageUrl" name="imageUrl" placeholder="例如: https://example.com/prompt-cover.jpg (支持 jpg, png, webp, svg 格式)" defaultValue={editingPrompt?.imageUrl || ''} required />
-                </div>
+                <PromptImageListEditor
+                  value={formImages}
+                  onChange={setFormImages}
+                  onPreview={(images, index) =>
+                    setPreviewGallery({
+                      images,
+                      index,
+                      title: editingPrompt?.title || '图片预览',
+                    })
+                  }
+                />
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="promptText">提示词正文 (中文)</Label>
@@ -366,23 +391,37 @@ export function PromptTable({ prompts }: PromptTableProps) {
                 </TableCell>
               </TableRow>
             ) : (
-              filteredPrompts.map((prompt) => (
+              filteredPrompts.map((prompt) => {
+                const promptImages = normalizePromptImages(prompt.imageUrl, prompt.imageUrls)
+                const coverUrl = promptImages[0] || prompt.imageUrl
+                return (
                 <TableRow key={prompt.id}>
                   <TableCell className="py-2.5">
                     <div className="flex min-w-0 items-center gap-3">
                       <button
                         type="button"
                         className="relative h-11 w-8 shrink-0 overflow-hidden rounded-md bg-slate-100 ring-1 ring-slate-200/70 transition-transform hover:scale-105"
-                        onClick={() => setPreviewImage(prompt.imageUrl)}
-                        title="点击查看大图"
+                        onClick={() =>
+                          setPreviewGallery({
+                            images: promptImages,
+                            index: 0,
+                            title: prompt.title,
+                          })
+                        }
+                        title={promptImages.length > 1 ? `共 ${promptImages.length} 张图片，点击预览` : '点击查看大图'}
                       >
                         <Image
-                          src={prompt.imageUrl}
+                          src={coverUrl}
                           alt={prompt.title}
                           fill
                           className="object-cover"
-                          unoptimized={prompt.imageUrl?.startsWith('http')}
+                          unoptimized={coverUrl?.startsWith('http')}
                         />
+                        {promptImages.length > 1 && (
+                          <span className="absolute bottom-0 right-0 rounded-tl bg-black/70 px-1 text-[9px] font-semibold leading-[14px] text-white tabular-nums">
+                            {promptImages.length}
+                          </span>
+                        )}
                       </button>
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-sm font-semibold text-slate-900" title={prompt.title}>
@@ -503,23 +542,93 @@ export function PromptTable({ prompts }: PromptTableProps) {
                     </div>
                   </TableCell>
                 </TableRow>
-              ))
+                )
+              })
             )}
           </TableBody>
         </Table>
       </div>
 
-      {previewImage && (
-        <Dialog open={!!previewImage} onOpenChange={() => setPreviewImage(null)}>
+      {previewGallery && previewGallery.images.length > 0 && (
+        <Dialog open={!!previewGallery} onOpenChange={() => setPreviewGallery(null)}>
           <DialogContent className="sm:max-w-4xl p-4" aria-describedby={undefined}>
-            <DialogTitle className="sr-only">封面图预览</DialogTitle>
-            <div className="flex justify-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img 
-                src={previewImage} 
-                alt="Preview"
-                className="max-h-[80vh] rounded-lg shadow-2xl object-contain" 
-              />
+            <DialogTitle className="sr-only">
+              {previewGallery.title ? `${previewGallery.title} - 图片预览` : '封面图预览'}
+            </DialogTitle>
+            <div className="space-y-3">
+              <div className="relative flex items-center justify-center rounded-xl bg-slate-950/5 p-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={previewGallery.images[previewGallery.index]}
+                  alt={previewGallery.title || 'Preview'}
+                  className="max-h-[72vh] rounded-lg shadow-xl object-contain"
+                />
+
+                {previewGallery.images.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPreviewGallery((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                index:
+                                  (prev.index - 1 + prev.images.length) % prev.images.length,
+                              }
+                            : null
+                        )
+                      }
+                      className="absolute left-3 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full border border-white/70 bg-white/85 text-slate-700 shadow-md backdrop-blur-md transition-all hover:scale-105 hover:bg-white"
+                      aria-label="上一张"
+                    >
+                      <ChevronLeft className="h-5 w-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPreviewGallery((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                index: (prev.index + 1) % prev.images.length,
+                              }
+                            : null
+                        )
+                      }
+                      className="absolute right-3 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full border border-white/70 bg-white/85 text-slate-700 shadow-md backdrop-blur-md transition-all hover:scale-105 hover:bg-white"
+                      aria-label="下一张"
+                    >
+                      <ChevronRight className="h-5 w-5" />
+                    </button>
+                    <span className="absolute right-3 top-3 rounded-full bg-black/55 px-2.5 py-0.5 text-xs font-medium text-white backdrop-blur-md tabular-nums">
+                      {previewGallery.index + 1} / {previewGallery.images.length}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              {previewGallery.images.length > 1 && (
+                <div className="flex items-center justify-center gap-2 overflow-x-auto pb-1">
+                  {previewGallery.images.map((url, idx) => (
+                    <button
+                      key={`${url}-${idx}`}
+                      type="button"
+                      onClick={() =>
+                        setPreviewGallery((prev) => (prev ? { ...prev, index: idx } : null))
+                      }
+                      className={`relative h-14 w-11 shrink-0 overflow-hidden rounded-lg border transition-all ${
+                        idx === previewGallery.index
+                          ? 'border-slate-900 ring-2 ring-slate-900/20 opacity-100'
+                          : 'border-slate-200 opacity-60 hover:opacity-100'
+                      }`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={url} alt={`缩略图 ${idx + 1}`} className="h-full w-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </DialogContent>
         </Dialog>

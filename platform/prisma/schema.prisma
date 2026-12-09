@@ -46,6 +46,7 @@ model Prompt {
   title       String
   category    String
   imageUrl     String
+  imageUrls    String[]            @default([])
   promptText   String
   promptTextEn String?
   views        Int                  @default(0)

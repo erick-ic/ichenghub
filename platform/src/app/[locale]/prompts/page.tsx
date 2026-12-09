@@ -3,6 +3,7 @@ import { type PromptData } from '@/components/PromptCard';
 import PromptLibraryClient from '@/components/PromptLibraryClient';
 import PageViewTracker from '@/components/PageViewTracker';
 import prisma from '@/lib/prisma';
+import { normalizePromptImages } from '@/lib/prompt-images';
 
 interface PageProps {
   params: Promise<{ locale: string }>;
@@ -63,18 +64,22 @@ export default async function PromptsPage({ params }: PageProps) {
     ],
   });
 
-  const promptData: PromptData[] = prompts.map(prompt => ({
-    id: prompt.id,
-    platform: isEnglish ? (prompt.platformEn || prompt.platform) : prompt.platform,
-    imageUrl: prompt.imageUrl,
-    title: isEnglish ? (prompt.titleEn || prompt.title) : prompt.title,
-    category: isEnglish ? (prompt.categoryEn || prompt.category) : prompt.category,
-    promptText: isEnglish ? (prompt.promptTextEn || prompt.promptText) : prompt.promptText,
-    views: prompt.views,
-    likes: prompt.likes,
-    favorites: prompt.favorites,
-    createdAt: prompt.createdAt.toISOString(),
-  }));
+  const promptData: PromptData[] = prompts.map(prompt => {
+    const imageUrls = normalizePromptImages(prompt.imageUrl, prompt.imageUrls);
+    return {
+      id: prompt.id,
+      platform: isEnglish ? (prompt.platformEn || prompt.platform) : prompt.platform,
+      imageUrl: imageUrls[0] || prompt.imageUrl,
+      imageUrls,
+      title: isEnglish ? (prompt.titleEn || prompt.title) : prompt.title,
+      category: isEnglish ? (prompt.categoryEn || prompt.category) : prompt.category,
+      promptText: isEnglish ? (prompt.promptTextEn || prompt.promptText) : prompt.promptText,
+      views: prompt.views,
+      likes: prompt.likes,
+      favorites: prompt.favorites,
+      createdAt: prompt.createdAt.toISOString(),
+    };
+  });
 
   return (
     <>

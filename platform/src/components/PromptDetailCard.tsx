@@ -130,40 +130,41 @@ export default function PromptDetailCard({ data, isEnglish = false, isPortrait =
   return (
     <div className="space-y-4">
       <div className="apple-glass-card rounded-2xl overflow-hidden">
-        <div className="flex justify-between items-center px-4 py-3 border-b border-zinc-200 bg-zinc-50/50">
-          <span className="text-zinc-700 text-sm font-semibold">
+        <div className="flex justify-between items-center gap-2 px-3 sm:px-4 py-3 border-b border-zinc-200 bg-zinc-50/50">
+          <span className="text-zinc-700 text-sm font-semibold shrink-0">
             {isEnglish ? 'Prompt' : '提示词'}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <button
               type="button"
               onClick={handleMakeCard}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-zinc-700 hover:border-[#e52129]/40 hover:text-[#e52129] transition-all duration-200 cursor-pointer"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-zinc-200 bg-white text-zinc-700 hover:border-[#e52129]/40 hover:text-[#e52129] transition-all duration-200 cursor-pointer"
               title={isEnglish ? 'Create Share Card' : '生成精美提示词卡片'}
             >
-              <ImageIcon size={15} />
-              <span className="text-sm font-medium whitespace-nowrap">
+              <ImageIcon size={14} className="shrink-0 sm:h-[15px] sm:w-[15px]" />
+              <span className="text-xs sm:text-sm font-medium whitespace-nowrap">
                 {isEnglish ? 'Make Card' : '生成卡片'}
               </span>
             </button>
             <button
+              type="button"
               onClick={handleCopy}
-              className="group flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-500/30 hover:shadow-lg hover:shadow-blue-500/40 hover:from-blue-600 hover:to-indigo-700 hover:-translate-y-0.5 active:scale-[0.95] transition-all duration-300"
+              className="group flex items-center gap-1 sm:gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-500/30 hover:shadow-lg hover:shadow-blue-500/40 hover:from-blue-600 hover:to-indigo-700 hover:-translate-y-0.5 active:scale-[0.95] transition-all duration-300"
               title={isEnglish ? 'Copy Prompt' : '复制提示词'}
             >
               {copied ? (
                 <>
-                  <span className="text-sm font-semibold whitespace-nowrap">
+                  <Check size={14} className="shrink-0 sm:h-[15px] sm:w-[15px]" />
+                  <span className="text-xs sm:text-sm font-semibold whitespace-nowrap">
                     {isEnglish ? 'Copied!' : '已复制！'}
                   </span>
-                  <Check size={16} />
                 </>
               ) : (
                 <>
-                  <span className="text-sm font-semibold whitespace-nowrap">
-                    {isEnglish ? 'Copy' : '复制'}
+                  <Copy size={14} className="shrink-0 sm:h-[15px] sm:w-[15px]" />
+                  <span className="text-xs sm:text-sm font-semibold whitespace-nowrap">
+                    {isEnglish ? 'Copy Prompt' : '复制提示词'}
                   </span>
-                  <Copy size={16} />
                 </>
               )}
             </button>

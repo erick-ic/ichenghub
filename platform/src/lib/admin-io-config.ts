@@ -88,7 +88,7 @@ export const ADMIN_IO_MODULES: Record<AdminIoModule, AdminIoModuleMeta> = {
       { key: 'title', label: '标题 (title)' },
       { key: 'category', label: '分类 (category)' },
       { key: 'platform', label: '平台 (platform)' },
-      { key: 'imageUrl', label: '封面图 (imageUrl)' },
+      { key: 'imageUrl', altKey: 'imageUrls', label: '封面图/多图 (imageUrl / imageUrls)' },
       { key: 'promptText', label: '正文 (promptText)' },
     ],
     dedupeHint: '优先按 id 匹配，其次按中文标题 title 判重',
@@ -106,6 +106,10 @@ export const ADMIN_IO_MODULES: Record<AdminIoModule, AdminIoModuleMeta> = {
           platformEn: 'Gemini',
           platformUrl: 'https://gemini.google.com',
           imageUrl: 'https://example.com/cover.jpg',
+          imageUrls: [
+            'https://example.com/cover.jpg',
+            'https://example.com/slide-2.jpg',
+          ],
           promptText: '输入完整的中文提示词正文...',
           promptTextEn: 'Enter the full English prompt text (optional)...',
           status: 1,
@@ -154,13 +158,17 @@ export interface ParsedImportPreview {
   invalidErrors: string[]
 }
 
-function hasNonEmptyString(obj: Record<string, unknown>, key: string, altKey?: string): boolean {
-  const primary = obj[key]
-  if (typeof primary === 'string' && primary.trim().length > 0) return true
-  if (altKey) {
-    const alt = obj[altKey]
-    if (typeof alt === 'string' && alt.trim().length > 0) return true
+function hasNonEmptyValue(value: unknown): boolean {
+  if (typeof value === 'string' && value.trim().length > 0) return true
+  if (Array.isArray(value)) {
+    return value.some((item) => typeof item === 'string' && item.trim().length > 0)
   }
+  return false
+}
+
+function hasNonEmptyString(obj: Record<string, unknown>, key: string, altKey?: string): boolean {
+  if (hasNonEmptyValue(obj[key])) return true
+  if (altKey && hasNonEmptyValue(obj[altKey])) return true
   return false
 }
 

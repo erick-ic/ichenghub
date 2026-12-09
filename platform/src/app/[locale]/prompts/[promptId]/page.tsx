@@ -12,6 +12,7 @@ import { Link } from '@/navigation';
 import ViewsTracker from '@/components/ViewsTracker';
 import { cookies } from 'next/headers';
 import { auth } from '../../../../../auth';
+import { normalizePromptImages } from '@/lib/prompt-images';
 
 export const revalidate = 0;
 
@@ -117,6 +118,7 @@ export default async function PromptDetailPage({ params }: PageProps) {
   });
 
   const primaryPromptText = isEnglish && prompt.promptTextEn ? prompt.promptTextEn : prompt.promptText;
+  const promptImages = normalizePromptImages(prompt.imageUrl, prompt.imageUrls);
 
   const promptData: PromptDetailData = {
     id: prompt.id,
@@ -138,7 +140,7 @@ export default async function PromptDetailPage({ params }: PageProps) {
     name: promptTitle,
     description: primaryPromptText.substring(0, 200) + '...',
     url: `https://ichenghub.cn/${locale}/prompts/${promptId}`,
-    image: prompt.imageUrl ? [prompt.imageUrl] : undefined,
+    image: promptImages.length > 0 ? promptImages : undefined,
     inLanguage: isEnglish ? 'en' : 'zh-CN',
     author: {
       '@type': 'Organization',
@@ -219,63 +221,62 @@ export default async function PromptDetailPage({ params }: PageProps) {
             )}
           </div>
 
-          {/* 双栏布局：移动端垂直排列，桌面端并排，使用 Grid 确保等高 */}
-          <div className="grid grid-cols-1 lg:grid-cols-[3fr,1fr] gap-8 items-stretch">
-            {/* 左侧：图片 */}
-            <div className="flex-1">
+          {/* 双栏布局：移动端垂直排列，桌面端右侧与 450px 主图框精准等高对齐，避免下方缩略图条把右侧撑出大块空白 */}
+          <div className="grid grid-cols-1 lg:grid-cols-[3fr,1fr] gap-8 items-start">
+            {/* 左侧：图片（支持多图轮播） */}
+            <div className="flex-1 min-w-0">
               <ColorExtractedImage 
-                src={prompt.imageUrl || ''} 
+                src={promptImages[0] || prompt.imageUrl || ''} 
+                images={promptImages}
                 alt={promptTitle}
-                unoptimized={prompt.imageUrl?.startsWith('http')}
+                unoptimized={(promptImages[0] || prompt.imageUrl)?.startsWith('http')}
               />
             </div>
 
-            {/* 右侧统计卡片：移动端在图片下方，桌面端在图片右侧，撑满高度并两端对齐 */}
-            <div className="flex flex-col justify-between h-full">
-              {/* 上盒子：浏览、点赞、收藏 */}
-              <div className="space-y-4">
-                <div className="relative bg-white/90 backdrop-blur-md border border-zinc-100 rounded-2xl p-5 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 overflow-hidden h-24">
-                  <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-blue-100/40 to-transparent rounded-bl-full"></div>
-                  <div className="relative h-full flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center eye-container ring-2 ring-blue-100/50">
-                        <Eye className="w-5 h-5 text-blue-500 eye-icon" />
-                        <div className="absolute inset-0 bg-blue-500/5 rounded-xl"></div>
-                      </div>
-                      <span className="text-zinc-500 text-sm font-medium">{isEnglish ? 'Views' : '浏览'}</span>
+            {/* 右侧统计卡片与行动按钮：桌面端与 450px 主图框等高，四项均匀分布 */}
+            <div
+              className={`flex flex-col gap-4 lg:h-[452px] ${
+                prompt.platformUrl ? 'lg:justify-between' : 'lg:justify-start'
+              }`}
+            >
+              <div className="relative bg-white/90 backdrop-blur-md border border-zinc-100 rounded-2xl p-5 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 overflow-hidden h-24">
+                <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-blue-100/40 to-transparent rounded-bl-full"></div>
+                <div className="relative h-full flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center eye-container ring-2 ring-blue-100/50">
+                      <Eye className="w-5 h-5 text-blue-500 eye-icon" />
+                      <div className="absolute inset-0 bg-blue-500/5 rounded-xl"></div>
                     </div>
-                    <AnimatedNumber value={prompt.views} className="text-3xl font-bold text-zinc-900" />
+                    <span className="text-zinc-500 text-sm font-medium">{isEnglish ? 'Views' : '浏览'}</span>
                   </div>
+                  <AnimatedNumber value={prompt.views} className="text-3xl font-bold text-zinc-900" />
                 </div>
+              </div>
 
-                <LikeButton
+              <LikeButton
+                promptId={promptId}
+                initialLiked={isLiked}
+                initialCount={prompt.likes}
+                isEnglish={isEnglish}
+              />
+
+              <FavoriteButton
+                resourceType="PROMPT"
+                resourceId={promptId}
+                initialFavorited={isFavorited}
+                initialCount={prompt.favorites}
+                isEnglish={isEnglish}
+                isLoggedIn={!!session?.user?.id}
+              />
+
+              {prompt.platformUrl && (
+                <CopyGenerateButton
+                  promptText={primaryPromptText}
+                  platformUrl={prompt.platformUrl}
                   promptId={promptId}
-                  initialLiked={isLiked}
-                  initialCount={prompt.likes}
                   isEnglish={isEnglish}
                 />
-
-                <FavoriteButton
-                  resourceType="PROMPT"
-                  resourceId={promptId}
-                  initialFavorited={isFavorited}
-                  initialCount={prompt.favorites}
-                  isEnglish={isEnglish}
-                  isLoggedIn={!!session?.user?.id}
-                />
-              </div>
-
-              {/* 下盒子：复制去生成按钮 */}
-              <div className="mt-4 lg:mt-auto">
-                {prompt.platformUrl && (
-                  <CopyGenerateButton 
-                    promptText={primaryPromptText}
-                    platformUrl={prompt.platformUrl}
-                    promptId={promptId}
-                    isEnglish={isEnglish}
-                  />
-                )}
-              </div>
+              )}
             </div>
           </div>
 
