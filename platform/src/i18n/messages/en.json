@@ -318,7 +318,19 @@
     "demandSuccess": "Request submitted successfully!",
     "successHint": "Your submission is now pending review. Thank you for contributing.",
     "required": "*",
-    "submitting": "Submitting..."
+    "submitting": "Submitting...",
+    "backlinkBadgeTag": "Priority Review",
+    "backlinkTitle": "Add the iChengHub Badge (Optional)",
+    "backlinkDesc": "Makers who place our badge on their site get automatic verification and priority review.",
+    "backlinkThemeLight": "Light",
+    "backlinkThemeDark": "Dark",
+    "backlinkCopy": "Copy Code",
+    "backlinkCopied": "Copied",
+    "backlinkClaimedLabel": "I've placed the iChengHub backlink — verify automatically on submit",
+    "backlinkUrlLabel": "Backlink Page URL",
+    "backlinkUrlPlaceholder": "Defaults to your Official Link above, e.g. https://yoursite.com/about",
+    "backlinkVerifiedHint": "iChengHub backlink verified! Your submission has been marked for priority review.",
+    "backlinkNotFoundHint": "Submission received. We couldn't detect the backlink automatically (this can happen with caching or client-side rendering) — our team can recheck during review."
   },
   "notFound": {
     "title": "Page Not Found",

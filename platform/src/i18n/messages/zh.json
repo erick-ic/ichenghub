@@ -318,7 +318,19 @@
     "demandSuccess": "许愿提交成功！",
     "successHint": "内容已进入待审核列表，感谢你的提交。",
     "required": "*",
-    "submitting": "提交中..."
+    "submitting": "提交中...",
+    "backlinkBadgeTag": "优先审核",
+    "backlinkTitle": "添加 iChengHub 反链徽章（选填）",
+    "backlinkDesc": "站长自荐在官网挂载下方徽章链接，系统自动检测通过后将优先审核并展示。",
+    "backlinkThemeLight": "浅色徽章",
+    "backlinkThemeDark": "深色徽章",
+    "backlinkCopy": "复制代码",
+    "backlinkCopied": "已复制",
+    "backlinkClaimedLabel": "我已放置 iChengHub 反链，提交时自动检测",
+    "backlinkUrlLabel": "反链页面地址",
+    "backlinkUrlPlaceholder": "留空默认检测上方官网首页，如 https://yoursite.com/about",
+    "backlinkVerifiedHint": "已自动检测到您的 iChengHub 反链，已为您标记为优先审核！",
+    "backlinkNotFoundHint": "提交已收到，本次未自动检测到反链（可能因缓存或动态渲染），管理员审核时会再次核验。"
   },
   "notFound": {
     "title": "页面未找到",

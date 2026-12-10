@@ -4,6 +4,7 @@ import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { normalizePublicUrl } from '@/lib/url-normalization';
 import { requireAdmin } from '@/lib/admin-auth';
+import { verifyBacklinkOnPage } from '@/lib/backlink-checker';
 
 function revalidateSubmissionLayout() {
   revalidatePath('/ibackend', 'layout');
@@ -145,4 +146,72 @@ export async function deleteDemand(id: string) {
   });
   revalidateSubmissionLayout();
   return deleted;
+}
+
+export async function checkSubmissionBacklink(id: string) {
+  await requireAdmin();
+  const submission = await prisma.toolSubmission.findUnique({
+    where: { id },
+    select: { id: true, url: true, backlinkUrl: true },
+  });
+  if (!submission) {
+    throw new Error('提交记录不存在');
+  }
+
+  const targetUrl = submission.backlinkUrl?.trim() || submission.url;
+  const result = await verifyBacklinkOnPage(targetUrl);
+  const checkedAt = new Date();
+
+  const updated = await prisma.toolSubmission.update({
+    where: { id },
+    data: {
+      backlinkStatus: result.status,
+      backlinkCheckedAt: checkedAt,
+      backlinkDetail: result.detail,
+    },
+    select: {
+      id: true,
+      backlinkStatus: true,
+      backlinkCheckedAt: true,
+      backlinkDetail: true,
+    },
+  });
+
+  revalidateSubmissionLayout();
+  return JSON.parse(JSON.stringify(updated));
+}
+
+export async function batchCheckPendingBacklinks() {
+  await requireAdmin();
+  const pending = await prisma.toolSubmission.findMany({
+    where: { status: 'PENDING' },
+    orderBy: [{ backlinkCheckedAt: 'asc' }, { createdAt: 'desc' }],
+    take: 20,
+    select: { id: true, url: true, backlinkUrl: true },
+  });
+
+  let verified = 0;
+  const batchSize = 4;
+
+  for (let i = 0; i < pending.length; i += batchSize) {
+    const chunk = pending.slice(i, i + batchSize);
+    await Promise.all(
+      chunk.map(async (item) => {
+        const targetUrl = item.backlinkUrl?.trim() || item.url;
+        const result = await verifyBacklinkOnPage(targetUrl);
+        if (result.status === 'VERIFIED') verified += 1;
+        await prisma.toolSubmission.update({
+          where: { id: item.id },
+          data: {
+            backlinkStatus: result.status,
+            backlinkCheckedAt: new Date(),
+            backlinkDetail: result.detail,
+          },
+        });
+      }),
+    );
+  }
+
+  revalidateSubmissionLayout();
+  return { checked: pending.length, verified };
 }

@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check, X, Trash2, Clock, CheckCircle, XCircle, Search, RefreshCw, ExternalLink, Copy, RotateCcw, User, AlertTriangle, Plus, Link2 } from 'lucide-react';
+import { Check, X, Trash2, Clock, CheckCircle, XCircle, Search, RefreshCw, ExternalLink, Copy, RotateCcw, User, AlertTriangle, Plus, Link2, ShieldCheck, ShieldAlert, ShieldQuestion } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { AdminSelect } from '@/components/admin/AdminSelect';
@@ -24,6 +24,8 @@ import {
   updateSubmissionReviewNote,
   deleteSubmission,
   deleteDemand,
+  checkSubmissionBacklink,
+  batchCheckPendingBacklinks,
 } from '@/app/actions/submissionActions';
 
 interface ToolSubmission {
@@ -32,6 +34,10 @@ interface ToolSubmission {
   url: string;
   description: string;
   contact: string | null;
+  backlinkUrl: string | null;
+  backlinkStatus: string;
+  backlinkCheckedAt: Date | string | null;
+  backlinkDetail: string | null;
   status: string;
   reviewNote: string | null;
   reviewedAt: Date | string | null;
@@ -67,8 +73,11 @@ export default function AdminSubmissionsPage() {
   const [demands, setDemands] = useState<ToolDemand[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [backlinkFilter, setBacklinkFilter] = useState('ALL');
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [checkingBacklinkId, setCheckingBacklinkId] = useState<string | null>(null);
+  const [isBatchChecking, setIsBatchChecking] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<{ id: string; type: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [selectedItem, setSelectedItem] = useState<SubmissionItem | null>(null);
@@ -91,9 +100,12 @@ export default function AdminSubmissionsPage() {
   };
 
   useEffect(() => {
-    setSelectedItem(null);
     loadData();
-  }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    setSelectedItem(null);
+  }, [mode]);
 
   const loadData = async (manualRefresh = false) => {
     const startedAt = Date.now();
@@ -103,20 +115,14 @@ export default function AdminSubmissionsPage() {
       setIsLoading(true);
     }
     try {
-      if (mode === 'TOOL') {
-        const data = await getToolSubmissions();
-        setSubmissions(Array.isArray(data) ? data : []);
-      } else {
-        const data = await getToolDemands();
-        setDemands(Array.isArray(data) ? data : []);
-      }
+      const [toolData, demandData] = await Promise.all([
+        getToolSubmissions(),
+        getToolDemands(),
+      ]);
+      setSubmissions(Array.isArray(toolData) ? toolData : []);
+      setDemands(Array.isArray(demandData) ? demandData : []);
     } catch (error) {
       console.error('Failed to load data:', error);
-      if (mode === 'TOOL') {
-        setSubmissions([]);
-      } else {
-        setDemands([]);
-      }
     } finally {
       setIsLoading(false);
       if (manualRefresh) {
@@ -142,7 +148,7 @@ export default function AdminSubmissionsPage() {
       }
       setSelectedItem((current) => current?.id === id ? { ...current, status } : current);
       showOperationStatus({ success: true, message: '状态更新成功' });
-      loadData();
+      loadData(true);
       router.refresh();
     } catch (error) {
       showOperationStatus({ success: false, message: '操作失败' });
@@ -182,14 +188,121 @@ export default function AdminSubmissionsPage() {
         await deleteDemand(deleteConfirm.id);
       }
       showOperationStatus({ success: true, message: '删除成功' });
+      if (selectedItem?.id === deleteConfirm.id) {
+        setSelectedItem(null);
+      }
       setDeleteConfirm(null);
-      loadData();
+      loadData(true);
       router.refresh();
     } catch (error) {
       showOperationStatus({ success: false, message: '删除失败' });
     } finally {
       setDeleting(false);
     }
+  };
+
+  const handleCheckBacklink = async (id: string) => {
+    if (checkingBacklinkId === id) return;
+    setCheckingBacklinkId(id);
+    try {
+      const updated = await checkSubmissionBacklink(id);
+      setSubmissions((prev) =>
+        prev.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                backlinkStatus: updated.backlinkStatus,
+                backlinkCheckedAt: updated.backlinkCheckedAt,
+                backlinkDetail: updated.backlinkDetail,
+              }
+            : item,
+        ),
+      );
+      setSelectedItem((current) =>
+        current && current.id === id
+          ? {
+              ...current,
+              backlinkStatus: updated.backlinkStatus,
+              backlinkCheckedAt: updated.backlinkCheckedAt,
+              backlinkDetail: updated.backlinkDetail,
+            }
+          : current,
+      );
+      showOperationStatus({
+        success: updated.backlinkStatus === 'VERIFIED',
+        message:
+          updated.backlinkStatus === 'VERIFIED'
+            ? `已检测到反链：${updated.backlinkDetail || ''}`
+            : updated.backlinkDetail || '未检测到 iChengHub 反链',
+      });
+    } catch (error) {
+      showOperationStatus({
+        success: false,
+        message: error instanceof Error ? error.message : '反链检测失败',
+      });
+    } finally {
+      setCheckingBacklinkId(null);
+    }
+  };
+
+  const handleBatchCheckPending = async () => {
+    if (isBatchChecking) return;
+    setIsBatchChecking(true);
+    try {
+      const result = await batchCheckPendingBacklinks();
+      showOperationStatus({
+        success: true,
+        message: `已检测 ${result.checked} 条待审记录，其中 ${result.verified} 条已挂反链`,
+      });
+      await loadData(true);
+    } catch (error) {
+      showOperationStatus({
+        success: false,
+        message: error instanceof Error ? error.message : '批量检测失败',
+      });
+    } finally {
+      setIsBatchChecking(false);
+    }
+  };
+
+  const getBacklinkBadge = (status: string, detail?: string | null) => {
+    if (status === 'VERIFIED') {
+      const isNofollow = detail?.toLowerCase().includes('nofollow');
+      return (
+        <span
+          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+            isNofollow ? 'bg-blue-50 text-blue-700' : 'bg-emerald-50 text-emerald-700'
+          }`}
+          title={detail || '已检测到 iChengHub 反链'}
+        >
+          <ShieldCheck className="h-3 w-3 shrink-0" />
+          {isNofollow ? '已挂反链 · Nofollow' : '已挂反链'}
+        </span>
+      );
+    }
+    if (status === 'NOT_FOUND') {
+      return (
+        <span
+          className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500"
+          title={detail || '未检测到 iChengHub 反链'}
+        >
+          <ShieldQuestion className="h-3 w-3 shrink-0" />
+          无反链
+        </span>
+      );
+    }
+    if (status === 'FETCH_FAILED') {
+      return (
+        <span
+          className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700"
+          title={detail || '反链抓取失败'}
+        >
+          <ShieldAlert className="h-3 w-3 shrink-0" />
+          检测失败
+        </span>
+      );
+    }
+    return null;
   };
 
   const getStatusBadge = (status: string) => {
@@ -233,12 +346,14 @@ export default function AdminSubmissionsPage() {
   const copyText = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      setOperationStatus({ success: true, message: '已复制到剪贴板' });
+      showOperationStatus({ success: true, message: '已复制到剪贴板' });
     } catch {
-      setOperationStatus({ success: false, message: '复制失败，请手动复制' });
+      showOperationStatus({ success: false, message: '复制失败，请手动复制' });
     }
-    setTimeout(() => setOperationStatus(null), 3000);
   };
+
+  const toolPendingCount = (submissions || []).filter((item) => item.status === 'PENDING').length;
+  const demandPendingCount = (demands || []).filter((item) => item.status === 'PENDING').length;
 
   const baseData = mode === 'TOOL' ? (submissions || []) : (demands || []);
   const totalCount = baseData.length;
@@ -252,7 +367,8 @@ export default function AdminSubmissionsPage() {
           item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           item.description.toLowerCase().includes(searchQuery.toLowerCase());
         const matchesStatus = statusFilter === 'ALL' || item.status === statusFilter;
-        return matchesSearch && matchesStatus;
+        const matchesBacklink = backlinkFilter === 'ALL' || item.backlinkStatus === backlinkFilter;
+        return matchesSearch && matchesStatus && matchesBacklink;
       })
     : (demands || []).filter(item => {
         const matchesSearch = searchQuery === '' ||
@@ -280,24 +396,34 @@ export default function AdminSubmissionsPage() {
           <button
             type="button"
             onClick={() => setMode('TOOL')}
-            className={`flex-1 rounded-lg px-4 py-2 text-sm font-medium transition-all sm:flex-none ${
+            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-all sm:flex-none ${
               mode === 'TOOL'
                 ? 'bg-slate-900 text-white shadow-sm'
                 : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
             }`}
           >
-            推荐收录
+            <span>推荐收录</span>
+            {toolPendingCount > 0 && (
+              <span className="text-xs font-normal tabular-nums opacity-75">
+                {toolPendingCount > 99 ? '99+' : toolPendingCount}
+              </span>
+            )}
           </button>
           <button
             type="button"
             onClick={() => setMode('DEMAND')}
-            className={`flex-1 rounded-lg px-4 py-2 text-sm font-medium transition-all sm:flex-none ${
+            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-all sm:flex-none ${
               mode === 'DEMAND'
                 ? 'bg-slate-900 text-white shadow-sm'
                 : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
             }`}
           >
-            定制许愿
+            <span>定制许愿</span>
+            {demandPendingCount > 0 && (
+              <span className="text-xs font-normal tabular-nums opacity-75">
+                {demandPendingCount > 99 ? '99+' : demandPendingCount}
+              </span>
+            )}
           </button>
         </div>
       </div>
@@ -370,16 +496,43 @@ export default function AdminSubmissionsPage() {
             <option value="APPROVED">已通过</option>
             <option value="REJECTED">已拒绝</option>
           </AdminSelect>
+          {mode === 'TOOL' && (
+            <AdminSelect
+              value={backlinkFilter}
+              onChange={(e) => setBacklinkFilter(e.target.value)}
+              aria-label="按反链状态筛选"
+              wrapperClassName="flex-1 sm:flex-none sm:w-36"
+            >
+              <option value="ALL">全部反链</option>
+              <option value="VERIFIED">已挂反链</option>
+              <option value="NOT_FOUND">未检测到反链</option>
+              <option value="FETCH_FAILED">检测失败</option>
+              <option value="UNCHECKED">未检测</option>
+            </AdminSelect>
+          )}
         </div>
-        <Button
-          variant="outline"
-          onClick={() => loadData(true)}
-          disabled={isRefreshing}
-          className="flex w-full items-center justify-center gap-1.5 transition-all active:scale-95 sm:w-auto"
-        >
-          <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin text-[#e52129]' : ''}`} />
-          刷新
-        </Button>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          {mode === 'TOOL' && pendingCount > 0 && (
+            <Button
+              variant="outline"
+              onClick={handleBatchCheckPending}
+              disabled={isBatchChecking}
+              className="flex w-full items-center justify-center gap-1.5 transition-all active:scale-95 sm:w-auto"
+            >
+              <ShieldCheck className={`h-4 w-4 ${isBatchChecking ? 'animate-pulse text-[#e52129]' : 'text-emerald-600'}`} />
+              {isBatchChecking ? '检测中...' : '批量检测待审反链'}
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            onClick={() => loadData(true)}
+            disabled={isRefreshing}
+            className="flex w-full items-center justify-center gap-1.5 transition-all active:scale-95 sm:w-auto"
+          >
+            <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin text-[#e52129]' : ''}`} />
+            刷新
+          </Button>
+        </div>
       </div>
 
       {/* 数据表格 */}
@@ -441,11 +594,22 @@ export default function AdminSubmissionsPage() {
                         >
                           {mode === 'TOOL' ? (item as ToolSubmission).name : (item as ToolDemand).title}
                         </span>
-                        {mode === 'TOOL' && ((item as ToolSubmission).duplicateCheck.matchingTool || (item as ToolSubmission).duplicateCheck.matchingSubmissions.length > 0) && (
-                          <span className="mt-1 flex items-center gap-1 text-xs font-medium text-amber-600">
-                            <AlertTriangle className="h-3 w-3" />可能重复
-                          </span>
-                        )}
+                        {mode === 'TOOL' && (() => {
+                          const toolItem = item as ToolSubmission;
+                          const backlinkBadge = getBacklinkBadge(toolItem.backlinkStatus, toolItem.backlinkDetail);
+                          const isDuplicate = Boolean(toolItem.duplicateCheck.matchingTool || toolItem.duplicateCheck.matchingSubmissions.length > 0);
+                          if (!backlinkBadge && !isDuplicate) return null;
+                          return (
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                              {backlinkBadge}
+                              {isDuplicate && (
+                                <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-600">
+                                  <AlertTriangle className="h-3 w-3" />可能重复
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </div>
                     </td>
                     <td className="min-w-0 px-6 py-4">
@@ -595,6 +759,42 @@ export default function AdminSubmissionsPage() {
                       <div className="flex items-center gap-2">
                         <a href={(selectedItem as ToolSubmission).url} target="_blank" rel="noopener noreferrer" className="break-all text-[#e52129] hover:underline">{(selectedItem as ToolSubmission).url}</a>
                         <button onClick={() => copyText((selectedItem as ToolSubmission).url)} className="shrink-0 text-slate-400 hover:text-slate-700" title="复制链接"><Copy className="h-4 w-4" /></button>
+                      </div>
+                    </DetailField>
+                    <DetailField label="反链检测（iChengHub）">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {getBacklinkBadge((selectedItem as ToolSubmission).backlinkStatus, (selectedItem as ToolSubmission).backlinkDetail) || (
+                              <span className="text-xs text-slate-400">尚未检测</span>
+                            )}
+                            {(selectedItem as ToolSubmission).backlinkCheckedAt && (
+                              <span className="text-xs text-slate-400">
+                                检测于 {formatDate((selectedItem as ToolSubmission).backlinkCheckedAt!)}
+                              </span>
+                            )}
+                          </div>
+                          {(selectedItem as ToolSubmission).backlinkUrl && (
+                            <p className="text-xs text-slate-500 break-all">
+                              指定检测页：{(selectedItem as ToolSubmission).backlinkUrl}
+                            </p>
+                          )}
+                          {(selectedItem as ToolSubmission).backlinkDetail && (
+                            <p className="text-xs text-slate-600 break-all">
+                              {(selectedItem as ToolSubmission).backlinkDetail}
+                            </p>
+                          )}
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={checkingBacklinkId === selectedItem.id}
+                          onClick={() => handleCheckBacklink(selectedItem.id)}
+                          className="shrink-0 self-start sm:self-center"
+                        >
+                          <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${checkingBacklinkId === selectedItem.id ? 'animate-spin text-[#e52129]' : ''}`} />
+                          {checkingBacklinkId === selectedItem.id ? '检测中...' : '检测反链'}
+                        </Button>
                       </div>
                     </DetailField>
                     <DetailField label="完整推荐理由">

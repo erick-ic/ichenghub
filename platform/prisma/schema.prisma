@@ -66,20 +66,25 @@ model Prompt {
 }
 
 model ToolSubmission {
-  id          String    @id @default(cuid())
-  name        String
-  url         String
-  description String
-  contact     String?
-  status      String    @default("PENDING")
-  reviewNote  String?
-  reviewedAt  DateTime? @db.Timestamptz(0)
-  createdAt   DateTime  @default(now()) @db.Timestamptz(0)
-  updatedAt   DateTime  @updatedAt @db.Timestamptz(0)
-  userId      String?
-  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  id                String    @id @default(cuid())
+  name              String
+  url               String
+  description       String
+  contact           String?
+  backlinkUrl       String?
+  backlinkStatus    String    @default("UNCHECKED")
+  backlinkCheckedAt DateTime? @db.Timestamptz(0)
+  backlinkDetail    String?
+  status            String    @default("PENDING")
+  reviewNote        String?
+  reviewedAt        DateTime? @db.Timestamptz(0)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(0)
+  updatedAt         DateTime  @updatedAt @db.Timestamptz(0)
+  userId            String?
+  user              User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
+  @@index([backlinkStatus, createdAt])
 }
 
 model ToolDemand {
