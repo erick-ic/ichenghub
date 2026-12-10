@@ -33,7 +33,7 @@ export async function generateMetadata(
   const siteName = isEnglish ? 'iChengHub' : 'iChengHub 热荐工坊';
   const category = isEnglish && prompt.categoryEn ? prompt.categoryEn : prompt.category;
   const ogTitle = `${title} - ${siteName}`;
-  const ogImage = prompt.imageUrl || '/brand/icon-512-v2.png';
+  const ogImage = prompt.imageUrl || '/brand/icon-512-v3.png';
 
   return {
     // 只返回页面自身标题，站点名由 layout 的 title.template 统一拼接，避免标签页出现两次品牌名

@@ -21,7 +21,7 @@ export interface SearchItem {
 }
 
 const TYPE_META: Record<SearchItem['type'], { color: string; colorDark: string; cn: string; en: string; initial: string; }> = {
-  tool: { color: 'text-blue-600', colorDark: 'bg-blue-50', cn: '工具', en: 'Tools', initial: '🛠' },
+  tool: { color: 'text-zinc-700', colorDark: 'bg-zinc-100', cn: '工具', en: 'Tools', initial: '🛠' },
   convert: { color: 'text-orange-600', colorDark: 'bg-orange-50', cn: '格式转换', en: 'Converters', initial: '🔄' },
   guide: { color: 'text-emerald-600', colorDark: 'bg-emerald-50', cn: '实用指南', en: 'Guides', initial: '📖' },
   link: { color: 'text-green-600', colorDark: 'bg-green-50', cn: '链接', en: 'Links', initial: '🔗' },

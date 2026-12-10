@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from "next/link"
 import {
@@ -41,6 +41,7 @@ export default function AdminLayout({
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
+  const isPopStateRef = useRef(false)
   useBodyScrollLock(isMobileNavOpen)
   useEscapeKey(isMobileNavOpen, () => setIsMobileNavOpen(false))
 
@@ -59,8 +60,31 @@ export default function AdminLayout({
     checkAuth()
   }, [router])
 
+  // 记录浏览器前进/后退，避免覆盖原生返回滚动位置
+  useEffect(() => {
+    const onPopState = () => {
+      isPopStateRef.current = true
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+
+  // 路由切换时关闭移动端抽屉，并在前向跳转时立即回到页面顶部，避免受上一页滚动位置影响
   useEffect(() => {
     setIsMobileNavOpen(false)
+    if (typeof window === 'undefined' || window.location.hash) return
+    if (isPopStateRef.current) {
+      isPopStateRef.current = false
+      return
+    }
+    const scrollTop = () => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior })
+      document.documentElement.scrollTop = 0
+      document.body.scrollTop = 0
+    }
+    scrollTop()
+    const rafId = window.requestAnimationFrame(scrollTop)
+    return () => window.cancelAnimationFrame(rafId)
   }, [pathname])
 
   const navItems = [
@@ -110,6 +134,7 @@ export default function AdminLayout({
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={() => setIsMobileNavOpen(false)}
                 aria-current={isActive ? 'page' : undefined}
                 className={`group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-200 ${
                   isActive

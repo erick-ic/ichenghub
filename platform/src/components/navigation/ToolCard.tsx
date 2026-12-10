@@ -47,7 +47,7 @@ export function ToolCard({ tool, isEnglish }: ToolCardProps) {
         <ToolIcon url={tool.url} title={title} iconUrl={tool.iconUrl} />
 
         <div className="flex-1 min-w-0">
-          <h3 className="text-sm font-semibold text-zinc-900 truncate group-hover:text-primary transition-colors">
+          <h3 className="text-sm font-semibold text-zinc-900 truncate group-hover:text-brand transition-colors">
             {title}
           </h3>
           <p className="text-xs text-zinc-500 line-clamp-1 mt-0.5">
@@ -55,7 +55,7 @@ export function ToolCard({ tool, isEnglish }: ToolCardProps) {
           </p>
         </div>
 
-        <ArrowRight className="w-4 h-4 text-zinc-400 group-hover:text-primary group-hover:translate-x-1 transition-all flex-shrink-0" />
+        <ArrowRight className="w-4 h-4 text-zinc-400 group-hover:text-brand group-hover:translate-x-1 transition-all flex-shrink-0" />
       </a>
 
       <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 bg-zinc-900 text-white text-sm rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50 shadow-xl">

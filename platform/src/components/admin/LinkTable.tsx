@@ -466,7 +466,7 @@ export function LinkTable({ links }: LinkTableProps) {
             <col className="w-[80px]" />
           </colgroup>
           <TableHeader>
-            <TableRow className="hover:bg-slate-50">
+            <TableRow>
               <TableHead className="whitespace-nowrap text-xs font-semibold text-slate-500">导航站点</TableHead>
               <TableHead className="whitespace-nowrap text-xs font-semibold text-slate-500">分类</TableHead>
               <TableHead className="whitespace-nowrap text-xs font-semibold text-slate-500">描述</TableHead>
@@ -549,7 +549,7 @@ export function LinkTable({ links }: LinkTableProps) {
                         size="icon"
                         onClick={() => handleMoveUp(link)}
                         disabled={isFiltered || loadingId === link.id || links.indexOf(link) === 0}
-                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${isFiltered || links.indexOf(link) === 0 ? 'cursor-not-allowed opacity-30' : 'hover:bg-blue-50 hover:text-blue-600'}`}
+                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${isFiltered || links.indexOf(link) === 0 ? 'cursor-not-allowed opacity-30' : 'hover:bg-zinc-100 hover:text-zinc-900'}`}
                         title={isFiltered ? '清空筛选后可调整排序' : '上移'}
                       >
                         <ChevronUp className="h-3.5 w-3.5" />
@@ -559,7 +559,7 @@ export function LinkTable({ links }: LinkTableProps) {
                         size="icon"
                         onClick={() => handleMoveDown(link)}
                         disabled={isFiltered || loadingId === link.id || links.indexOf(link) === links.length - 1}
-                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${isFiltered || links.indexOf(link) === links.length - 1 ? 'cursor-not-allowed opacity-30' : 'hover:bg-blue-50 hover:text-blue-600'}`}
+                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${isFiltered || links.indexOf(link) === links.length - 1 ? 'cursor-not-allowed opacity-30' : 'hover:bg-zinc-100 hover:text-zinc-900'}`}
                         title={isFiltered ? '清空筛选后可调整排序' : '下移'}
                       >
                         <ChevronDown className="h-3.5 w-3.5" />
@@ -572,7 +572,7 @@ export function LinkTable({ links }: LinkTableProps) {
                         variant="ghost"
                         size="icon"
                         onClick={() => openEditDialog(link)}
-                        className="h-7 w-7 p-0 text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-600"
+                        className="h-7 w-7 p-0 text-slate-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
                         title="编辑"
                       >
                         <Pencil className="h-4 w-4" />

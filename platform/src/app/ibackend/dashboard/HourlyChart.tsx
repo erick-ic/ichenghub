@@ -34,6 +34,7 @@ export function HourlyChart({ data }: HourlyChartProps) {
           tickLine={false}
         />
         <Tooltip
+          cursor={{ fill: 'rgba(229, 33, 41, 0.08)', radius: 4 }}
           formatter={(value) => [`${value}次`]}
           contentStyle={{
             backgroundColor: '#fff',

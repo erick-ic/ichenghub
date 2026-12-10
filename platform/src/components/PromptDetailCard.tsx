@@ -149,7 +149,7 @@ export default function PromptDetailCard({ data, isEnglish = false, isPortrait =
             <button
               type="button"
               onClick={handleCopy}
-              className="group flex items-center gap-1 sm:gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-500/30 hover:shadow-lg hover:shadow-blue-500/40 hover:from-blue-600 hover:to-indigo-700 hover:-translate-y-0.5 active:scale-[0.95] transition-all duration-300"
+              className="group flex items-center gap-1 sm:gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-[#1D1D1F] text-white shadow-md shadow-black/15 hover:bg-black hover:shadow-lg hover:shadow-black/20 hover:-translate-y-0.5 active:scale-[0.95] transition-all duration-300"
               title={isEnglish ? 'Copy Prompt' : '复制提示词'}
             >
               {copied ? (

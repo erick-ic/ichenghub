@@ -271,7 +271,7 @@ export default function AdminSubmissionsPage() {
       return (
         <span
           className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
-            isNofollow ? 'bg-blue-50 text-blue-700' : 'bg-emerald-50 text-emerald-700'
+            isNofollow ? 'bg-zinc-100 text-zinc-700' : 'bg-emerald-50 text-emerald-700'
           }`}
           title={detail || '已检测到 iChengHub 反链'}
         >
@@ -585,7 +585,7 @@ export default function AdminSubmissionsPage() {
                 </tr>
               ) : (
                 filteredData.map((item) => (
-                  <tr key={item.id} className="hover:bg-gray-50 transition-colors cursor-pointer" onClick={() => openDetails(item)}>
+                  <tr key={item.id} className="cursor-pointer" onClick={() => openDetails(item)}>
                     <td className="px-6 py-4 align-middle">
                       <div className="min-w-0">
                         <span

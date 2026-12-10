@@ -78,7 +78,7 @@ function isKeyInteraction(activity: ActivityItem): boolean {
 function getActionIcon(actionType: string, sizeClass = 'w-3 h-3') {
   switch (actionType) {
     case 'CLICK':
-      return <MousePointerClick className={`${sizeClass} text-blue-500`} />
+      return <MousePointerClick className={`${sizeClass} text-zinc-600`} />
     case 'COPY':
       return <Copy className={`${sizeClass} text-green-500`} />
     case 'VIEW':
@@ -89,9 +89,9 @@ function getActionIcon(actionType: string, sizeClass = 'w-3 h-3') {
       return <Star className={`${sizeClass} text-amber-500`} />
     // QR Code actions
     case 'QR_MODE_TEXT':
-      return <Type className={`${sizeClass} text-indigo-500`} />
+      return <Type className={`${sizeClass} text-zinc-500`} />
     case 'QR_MODE_URL':
-      return <LinkIcon className={`${sizeClass} text-indigo-500`} />
+      return <LinkIcon className={`${sizeClass} text-zinc-500`} />
     case 'QR_GENERATE_SUCCESS':
       return <QrCode className={`${sizeClass} text-emerald-500`} />
     case 'QR_GENERATE_FAILURE':
@@ -135,9 +135,9 @@ function getActionIcon(actionType: string, sizeClass = 'w-3 h-3') {
     case 'REGISTER':
       return <UserPlus className={`${sizeClass} text-emerald-600`} />
     case 'SIGN_IN':
-      return <LogIn className={`${sizeClass} text-blue-500`} />
+      return <LogIn className={`${sizeClass} text-zinc-600`} />
     case 'LINK_PROVIDER':
-      return <LinkIcon className={`${sizeClass} text-indigo-500`} />
+      return <LinkIcon className={`${sizeClass} text-zinc-500`} />
     case 'UNLINK_PROVIDER':
       return <Unlink className={`${sizeClass} text-amber-600`} />
     case 'MERGE_ACCOUNT':

@@ -32,7 +32,7 @@ import { RuleHint } from './RuleHint'
 
 export const dynamic = 'force-dynamic'
 
-const LANGUAGE_COLORS = ['#e52129', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6']
+const LANGUAGE_COLORS = ['#e52129', '#3b82f6', '#94a3b8', '#cbd5e1', '#e2e8f0']
 
 const RANGE_META: Record<
   DashboardRange,
@@ -920,7 +920,7 @@ export default async function DashboardPage({
                   {data.languageDistribution.map((item, index) => {
                     const color = LANGUAGE_COLORS[index % LANGUAGE_COLORS.length]
                     return (
-                      <div key={item.name} className="flex items-center justify-between">
+                      <div key={item.name} className="admin-list-row flex items-center justify-between rounded-md px-1.5 py-0.5">
                         <div className="flex items-center gap-1.5">
                           <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} />
                           <span className="text-xs text-slate-600">{item.name}</span>

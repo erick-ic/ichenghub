@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // 当前语言站点地址：作为布局层默认 canonical，避免相对路径解析到站点根目录
   const canonical = `${base}/${params.locale}`;
   const ogImage = {
-    url: '/brand/icon-512-v2.png',
+    url: '/brand/icon-512-v3.png',
     width: 512,
     height: 512,
     alt: isEn ? 'iChengHub - AI Tools Portal' : 'iChengHub 热荐工坊 - AI 工具门户',
@@ -76,12 +76,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     icons: {
       icon: [
         { url: '/favicon.ico', sizes: 'any' },
+        { url: '/favicon.svg', type: 'image/svg+xml' },
         { url: '/favicon-48x48.png', sizes: '48x48', type: 'image/png' },
         { url: '/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
-        { url: '/brand/icon-192-v2.png', sizes: '192x192', type: 'image/png' },
+        { url: '/brand/icon-192-v3.png', sizes: '192x192', type: 'image/png' },
       ],
       shortcut: '/favicon.ico',
-      apple: [{ url: '/apple-touch-icon-v2.png', sizes: '180x180', type: 'image/png' }],
+      apple: [{ url: '/apple-touch-icon-v3.png', sizes: '180x180', type: 'image/png' }],
     },
   };
 }

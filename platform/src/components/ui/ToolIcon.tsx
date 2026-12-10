@@ -10,8 +10,8 @@ interface ToolIconProps {
 }
 
 const COLOR_PALETTES = [
-  { bg: 'bg-indigo-50', text: 'text-indigo-600' },
-  { bg: 'bg-blue-50', text: 'text-blue-600' },
+  { bg: 'bg-amber-50', text: 'text-amber-700' },
+  { bg: 'bg-zinc-100', text: 'text-zinc-700' },
   { bg: 'bg-green-50', text: 'text-green-600' },
   { bg: 'bg-pink-50', text: 'text-pink-600' },
   { bg: 'bg-orange-50', text: 'text-orange-600' },

@@ -367,7 +367,7 @@ export function PromptTable({ prompts }: PromptTableProps) {
             <col className="w-[80px]" />
           </colgroup>
           <TableHeader>
-            <TableRow className="hover:bg-slate-50">
+            <TableRow>
               <TableHead className="whitespace-nowrap text-xs font-semibold text-slate-500">提示词</TableHead>
               <TableHead className="whitespace-nowrap text-xs font-semibold text-slate-500">分类</TableHead>
               <TableHead className="whitespace-nowrap text-xs font-semibold text-slate-500">提示词内容</TableHead>
@@ -502,7 +502,7 @@ export function PromptTable({ prompts }: PromptTableProps) {
                         size="icon"
                         onClick={() => handleMoveUp(prompt)}
                         disabled={isFiltered || loadingId === prompt.id || prompts.indexOf(prompt) === 0}
-                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${isFiltered || prompts.indexOf(prompt) === 0 ? 'cursor-not-allowed opacity-30' : 'hover:bg-blue-50 hover:text-blue-600'}`}
+                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${isFiltered || prompts.indexOf(prompt) === 0 ? 'cursor-not-allowed opacity-30' : 'hover:bg-zinc-100 hover:text-zinc-900'}`}
                         title={isFiltered ? '清空筛选后可调整排序' : '上移'}
                       >
                         <ChevronUp className="h-3.5 w-3.5" />
@@ -512,7 +512,7 @@ export function PromptTable({ prompts }: PromptTableProps) {
                         size="icon"
                         onClick={() => handleMoveDown(prompt)}
                         disabled={isFiltered || loadingId === prompt.id || prompts.indexOf(prompt) === prompts.length - 1}
-                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${isFiltered || prompts.indexOf(prompt) === prompts.length - 1 ? 'cursor-not-allowed opacity-30' : 'hover:bg-blue-50 hover:text-blue-600'}`}
+                        className={`h-7 w-7 p-0 text-slate-500 transition-colors ${isFiltered || prompts.indexOf(prompt) === prompts.length - 1 ? 'cursor-not-allowed opacity-30' : 'hover:bg-zinc-100 hover:text-zinc-900'}`}
                         title={isFiltered ? '清空筛选后可调整排序' : '下移'}
                       >
                         <ChevronDown className="h-3.5 w-3.5" />
@@ -525,7 +525,7 @@ export function PromptTable({ prompts }: PromptTableProps) {
                         variant="ghost"
                         size="icon"
                         onClick={() => openEditDialog(prompt)}
-                        className="h-7 w-7 p-0 text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-600"
+                        className="h-7 w-7 p-0 text-slate-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
                         title="编辑"
                       >
                         <Pencil className="h-4 w-4" />

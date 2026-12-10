@@ -337,7 +337,7 @@ export default function PromptCard({ data, onBeforeNavigate }: PromptCardProps) 
       <div className="p-3.5 flex flex-1 flex-col gap-2">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-bold text-zinc-900 line-clamp-1 leading-snug" title={data.title}>
+            <h3 className="text-sm font-bold text-zinc-900 line-clamp-1 leading-snug transition-colors group-hover/card:text-brand" title={data.title}>
               {data.title}
             </h3>
             <span className="mt-1 inline-block rounded-md bg-zinc-100/90 px-2 py-0.5 text-[11px] font-medium text-zinc-500">

@@ -87,11 +87,10 @@ function EmptyState({
   );
 }
 
-function MetaBadge({ children, tone = 'gray' }: { children: ReactNode; tone?: 'gray' | 'red' | 'blue' | 'amber' | 'green' }) {
+function MetaBadge({ children, tone = 'gray' }: { children: ReactNode; tone?: 'gray' | 'red' | 'amber' | 'green' }) {
   const tones: Record<string, string> = {
     gray: 'border-gray-200 text-gray-500',
     red: 'border-[#e52129]/40 text-[#e52129]',
-    blue: 'border-blue-200 text-blue-600',
     amber: 'border-amber-200 bg-amber-50 text-amber-700',
     green: 'border-emerald-200 bg-emerald-50 text-emerald-700',
   };
@@ -359,7 +358,7 @@ export default function ProfileConsole({ sidebar, data }: ProfileConsoleProps) {
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
-                              <MetaBadge tone={item.kind === 'PROMPT' ? 'blue' : 'gray'}>
+                              <MetaBadge tone={item.kind === 'PROMPT' ? 'red' : 'gray'}>
                                 {item.kind === 'PROMPT' ? t('favorites.typePrompt') : t('favorites.typeBlog')}
                               </MetaBadge>
                               <time className="text-[11px] tabular-nums text-gray-400">
@@ -450,7 +449,7 @@ export default function ProfileConsole({ sidebar, data }: ProfileConsoleProps) {
                                   <div className="grid gap-0.5 sm:grid-cols-[5rem_1fr]">
                                     <dt className="text-gray-400">{t('submissions.website')}</dt>
                                     <dd className="min-w-0">
-                                      <a href={item.url} target="_blank" rel="noopener noreferrer" className="break-all text-blue-600 hover:underline">
+                                      <a href={item.url} target="_blank" rel="noopener noreferrer" className="break-all text-[#e52129] hover:underline">
                                         {item.url}
                                       </a>
                                     </dd>
@@ -470,7 +469,7 @@ export default function ProfileConsole({ sidebar, data }: ProfileConsoleProps) {
                                     <div className="grid gap-0.5 sm:grid-cols-[5rem_1fr]">
                                       <dt className="text-gray-400">{t('submissions.referenceUrl')}</dt>
                                       <dd className="min-w-0">
-                                        <a href={item.referenceUrl} target="_blank" rel="noopener noreferrer" className="break-all text-blue-600 hover:underline">
+                                        <a href={item.referenceUrl} target="_blank" rel="noopener noreferrer" className="break-all text-[#e52129] hover:underline">
                                           {item.referenceUrl}
                                         </a>
                                       </dd>

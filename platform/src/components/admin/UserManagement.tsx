@@ -112,7 +112,7 @@ export default function UserManagement({ tab, users, deletedUsers, stats, provid
 
   const cards = [
     { label: '用户总数', value: stats.totalUsers, icon: Users, tone: 'bg-slate-100 text-slate-700' },
-    { label: '近 7 天新增', value: stats.newUsers, icon: CalendarDays, tone: 'bg-blue-50 text-blue-700' },
+    { label: '近 7 天新增', value: stats.newUsers, icon: CalendarDays, tone: 'bg-zinc-100 text-zinc-700' },
     { label: '近 7 天活跃', value: stats.activeUsers, icon: Activity, tone: 'bg-emerald-50 text-emerald-700' },
     { label: '有效会话', value: stats.activeSessions, icon: LogIn, tone: 'bg-red-50 text-[#e52129]' },
   ]
@@ -210,8 +210,8 @@ export default function UserManagement({ tab, users, deletedUsers, stats, provid
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-[#e52129]/20 hover:shadow-xl">
-        <div className="overflow-x-auto">
+      <div className="max-sm:overflow-visible max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none sm:overflow-hidden sm:rounded-xl sm:border sm:border-slate-100 sm:bg-white sm:shadow-sm sm:transition-all sm:duration-300 sm:ease-out sm:hover:-translate-y-0.5 sm:hover:border-[#e52129]/20 sm:hover:shadow-xl">
+        <div className="overflow-x-auto max-sm:overflow-visible">
           {tab === 'deleted' ? (
             <Table className="admin-card-table admin-deleted-users-table">
               <TableHeader><TableRow className="bg-slate-50/80">
@@ -222,7 +222,7 @@ export default function UserManagement({ tab, users, deletedUsers, stats, provid
                 {deletedUsers.length === 0 ? (
                   <TableRow><TableCell colSpan={7} className="h-40 text-center text-slate-400">暂无已注销用户归档</TableCell></TableRow>
                 ) : deletedUsers.map((item) => (
-                  <TableRow key={item.id} className="hover:bg-slate-50/70">
+                  <TableRow key={item.id}>
                     <TableCell>
                       <UserIdentity user={{ name: item.name, email: item.email, image: item.image }} subText={`原 ID：${item.originalUserId}`} />
                     </TableCell>
@@ -231,7 +231,7 @@ export default function UserManagement({ tab, users, deletedUsers, stats, provid
                     </TableCell>
                     <TableCell>
                       {item.reason === 'MERGED' ? (
-                        <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700 font-normal">合并归档</Badge>
+                        <Badge variant="outline" className="border-zinc-200 bg-zinc-100 text-zinc-700 font-normal">合并归档</Badge>
                       ) : (
                         <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700 font-normal">主动注销</Badge>
                       )}
@@ -256,7 +256,7 @@ export default function UserManagement({ tab, users, deletedUsers, stats, provid
             </TableRow></TableHeader>
             <TableBody>
               {users.length === 0 ? <TableRow><TableCell colSpan={7} className="h-40 text-center text-slate-400">暂无匹配用户</TableCell></TableRow> : users.map((user) => (
-                <TableRow key={user.id} className="hover:bg-slate-50/70">
+                <TableRow key={user.id}>
                   <TableCell><UserIdentity user={user} subText={`ID：${user.id}`} /></TableCell>
                   <TableCell>
                     <ProviderIconList providers={user.providers} primaryEmail={user.email} />
@@ -272,7 +272,7 @@ export default function UserManagement({ tab, users, deletedUsers, stats, provid
           </Table>
           )}
         </div>
-        <div className="flex flex-col gap-3 border-t px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 px-1 pt-4 text-sm sm:flex-row sm:items-center sm:justify-between sm:border-t sm:px-4 sm:py-3">
           <p className="text-slate-500">共 {pagination.total} 条记录，第 {pagination.page}/{pagination.totalPages} 页</p>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" disabled={pagination.page <= 1} onClick={() => updateParams({ page: String(pagination.page - 1) })}><ChevronLeft className="mr-1 h-4 w-4" />上一页</Button>
@@ -513,7 +513,7 @@ function UserDrawer({ user, onClose, onSessionsRevoked }: { user: AdminUserRow; 
         <Section title="最近行为">
           <div className="min-w-0 space-y-2">
             {user.recentActivities.length ? user.recentActivities.map((item) => (
-              <div key={item.id} className="flex min-w-0 items-start gap-3 overflow-hidden rounded-lg border p-3">
+              <div key={item.id} className="admin-list-row flex min-w-0 items-start gap-3 overflow-hidden rounded-lg border p-3">
                 <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
                 <div className="min-w-0 flex-1 overflow-hidden">
                   <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
@@ -528,7 +528,7 @@ function UserDrawer({ user, onClose, onSessionsRevoked }: { user: AdminUserRow; 
             )) : <Empty text="暂无行为记录" />}
           </div>
         </Section>
-        <Section title="最近提交"><div className="space-y-2">{user.recentSubmissions.length ? user.recentSubmissions.map((item) => <div key={`${item.type}-${item.id}`} className="flex items-center justify-between gap-3 rounded-lg border p-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{item.title}</p><p className="mt-1 text-xs text-slate-400">{item.type === 'TOOL' ? '工具推荐' : '需求许愿'} · {formatDate(item.createdAt)}</p></div><Badge variant="outline">{item.status}</Badge></div>) : <Empty text="暂无提交记录" />}</div></Section>
+        <Section title="最近提交"><div className="space-y-2">{user.recentSubmissions.length ? user.recentSubmissions.map((item) => <div key={`${item.type}-${item.id}`} className="admin-list-row flex items-center justify-between gap-3 rounded-lg border p-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{item.title}</p><p className="mt-1 text-xs text-slate-400">{item.type === 'TOOL' ? '工具推荐' : '需求许愿'} · {formatDate(item.createdAt)}</p></div><Badge variant="outline">{item.status}</Badge></div>) : <Empty text="暂无提交记录" />}</div></Section>
       </div>
     </aside>
   </div>, document.body)
@@ -545,7 +545,7 @@ function DeletedUserDrawer({ item, onClose }: { item: AdminDeletedUserRow; onClo
           <div className="flex items-center gap-2">
             <h2 id="deleted-user-detail-title" className="text-lg font-semibold">归档详情</h2>
             {isMerged ? (
-              <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700 font-normal">合并归档</Badge>
+              <Badge variant="outline" className="border-zinc-200 bg-zinc-100 text-zinc-700 font-normal">合并归档</Badge>
             ) : (
               <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700 font-normal">主动注销</Badge>
             )}

@@ -83,10 +83,10 @@ export default function ToolCard({ tool, priority = false }: ToolCardProps) {
 
         <div className="flex flex-col p-5">
           <div className="flex items-center justify-between">
-            <h3 className="text-xl font-bold text-zinc-900 group-hover:text-red-600 transition-colors">
+            <h3 className="text-xl font-bold text-zinc-900 group-hover:text-brand transition-colors">
               {title}
             </h3>
-            <ArrowRight className="w-5 h-5 text-zinc-400 group-hover:text-red-600 group-hover:translate-x-1 transition-all flex-shrink-0" />
+            <ArrowRight className="w-5 h-5 text-zinc-400 group-hover:text-brand group-hover:translate-x-1 transition-all flex-shrink-0" />
           </div>
           <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-zinc-500">
             {description}

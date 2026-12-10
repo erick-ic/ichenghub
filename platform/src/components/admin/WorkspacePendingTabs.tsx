@@ -140,7 +140,7 @@ export function WorkspacePendingTabs({
                         className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
                           item.kind === 'TOOL'
                             ? 'bg-amber-50 text-amber-600'
-                            : 'bg-blue-50 text-blue-600'
+                            : 'bg-zinc-100 text-zinc-700'
                         }`}
                       >
                         {item.kind === 'TOOL' ? (

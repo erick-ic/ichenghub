@@ -123,7 +123,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         '@type': 'Organization',
         name: isEnglish ? 'iChengHub (Heguang Studio)' : 'iChengHub 热荐工坊（和光工作室）',
         url: baseUrl,
-        logo: `${baseUrl}/brand/icon-512-v2.png`,
+        logo: `${baseUrl}/brand/icon-512-v3.png`,
         email: 'ichenghub@gmail.com',
       },
     ],

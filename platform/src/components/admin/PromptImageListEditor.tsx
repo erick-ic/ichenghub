@@ -276,7 +276,7 @@ export function PromptImageListEditor({
                   size="icon"
                   disabled={index === 0}
                   onClick={() => handleMove(index, index - 1)}
-                  className="h-7 w-7 p-0 text-slate-500 hover:bg-blue-50 hover:text-blue-600 disabled:opacity-30"
+                  className="h-7 w-7 p-0 text-slate-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-30"
                   title="上移"
                 >
                   <ChevronUp className="h-3.5 w-3.5" />
@@ -287,7 +287,7 @@ export function PromptImageListEditor({
                   size="icon"
                   disabled={index === rows.length - 1}
                   onClick={() => handleMove(index, index + 1)}
-                  className="h-7 w-7 p-0 text-slate-500 hover:bg-blue-50 hover:text-blue-600 disabled:opacity-30"
+                  className="h-7 w-7 p-0 text-slate-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-30"
                   title="下移"
                 >
                   <ChevronDown className="h-3.5 w-3.5" />

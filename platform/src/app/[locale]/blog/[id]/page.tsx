@@ -64,13 +64,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         type: 'article',
         publishedTime: blog.date,
         modifiedTime: blog.updatedAt,
-        images: [{ url: '/brand/icon-512-v2.png', width: 512, height: 512, alt: blog.title }],
+        images: [{ url: '/brand/icon-512-v3.png', width: 512, height: 512, alt: blog.title }],
       },
       twitter: {
         card: 'summary_large_image',
         title: blog.title,
         description: blog.excerpt,
-        images: ['/brand/icon-512-v2.png'],
+        images: ['/brand/icon-512-v3.png'],
       },
     };
   } catch (error) {

@@ -13,7 +13,7 @@ interface LanguagePieChartProps {
   data: LanguageData[]
 }
 
-const COLORS = ['#e52129', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6']
+const COLORS = ['#e52129', '#3b82f6', '#94a3b8', '#cbd5e1', '#e2e8f0']
 
 export function LanguagePieChart({ data }: LanguagePieChartProps) {
   const hasData = data.length > 0 && data.some(item => item.value > 0)

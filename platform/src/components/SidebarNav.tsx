@@ -42,12 +42,50 @@ function safeDecodeCategory(raw: string | null): string {
 export function SidebarNav({ categories, tools, isEnglish }: SidebarNavProps) {
   const [activeCategory, setActiveCategory] = useState('');
   const rafRef = useRef<number | null>(null);
+  const isClickScrollingRef = useRef(false);
+  const unlockTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    const clearUnlockTimer = () => {
+      if (unlockTimerRef.current) {
+        clearTimeout(unlockTimerRef.current);
+        unlockTimerRef.current = null;
+      }
+    };
+
+    const scheduleUnlock = (delayMs: number) => {
+      clearUnlockTimer();
+      unlockTimerRef.current = setTimeout(() => {
+        isClickScrollingRef.current = false;
+        unlockTimerRef.current = null;
+      }, delayMs);
+    };
+
+    const handleUserScrollStart = () => {
+      if (isClickScrollingRef.current) {
+        isClickScrollingRef.current = false;
+        clearUnlockTimer();
+      }
+    };
+
     const handleScroll = () => {
+      // 点击导航触发的平滑滚动期间锁定高亮，避免途经中间分类或触底回弹导致闪烁
+      if (isClickScrollingRef.current) {
+        scheduleUnlock(150);
+        return;
+      }
+
       if (rafRef.current) return;
 
       rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = null;
+        if (isClickScrollingRef.current) return;
+
+        if (window.scrollY < 40) {
+          setActiveCategory('');
+          return;
+        }
+
         const sections = document.querySelectorAll<HTMLElement>('[data-category]');
         let currentCategory = '';
 
@@ -55,19 +93,23 @@ export function SidebarNav({ categories, tools, isEnglish }: SidebarNavProps) {
           if (section.offsetParent === null) return;
           const rect = section.getBoundingClientRect();
           if (rect.height === 0) return;
-          if (rect.top <= 120 && rect.bottom >= 120) {
+          if (rect.top <= 140) {
             currentCategory = safeDecodeCategory(section.getAttribute('data-category'));
           }
         });
 
         setActiveCategory(currentCategory);
-        rafRef.current = null;
       });
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('wheel', handleUserScrollStart, { passive: true });
+    window.addEventListener('touchmove', handleUserScrollStart, { passive: true });
     return () => {
       window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('wheel', handleUserScrollStart);
+      window.removeEventListener('touchmove', handleUserScrollStart);
+      clearUnlockTimer();
       if (rafRef.current) {
         cancelAnimationFrame(rafRef.current);
       }
@@ -76,6 +118,19 @@ export function SidebarNav({ categories, tools, isEnglish }: SidebarNavProps) {
 
   const handleCategoryClick = (category: string) => {
     setActiveCategory(category);
+    isClickScrollingRef.current = true;
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (unlockTimerRef.current) {
+      clearTimeout(unlockTimerRef.current);
+    }
+    // 若页面较短未触发 scroll 事件，兜底解除锁定
+    unlockTimerRef.current = setTimeout(() => {
+      isClickScrollingRef.current = false;
+      unlockTimerRef.current = null;
+    }, 700);
 
     if (!category) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -103,7 +158,7 @@ export function SidebarNav({ categories, tools, isEnglish }: SidebarNavProps) {
         <button
           onClick={() => handleCategoryClick('')}
           className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors font-medium ${
-            activeCategory === '' ? 'bg-primary/10 text-primary' : 'text-gray-600 hover:bg-gray-50'
+            activeCategory === '' ? 'bg-brand/[0.06] text-brand' : 'text-gray-600 hover:bg-gray-50'
           }`}
         >
           {isEnglish ? 'All' : '全部'} ({tools.length})
@@ -113,7 +168,7 @@ export function SidebarNav({ categories, tools, isEnglish }: SidebarNavProps) {
             key={category}
             onClick={() => handleCategoryClick(category)}
             className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
-              activeCategory === category ? 'bg-primary/10 text-primary font-medium' : 'text-gray-600 hover:bg-gray-50'
+              activeCategory === category ? 'bg-brand/[0.06] text-brand font-medium' : 'text-gray-600 hover:bg-gray-50'
             }`}
           >
             {category}

@@ -41,7 +41,7 @@ export function generateMetadata({ params }: PageProps): Metadata {
       siteName: 'iChengHub',
       locale: isEn ? 'en_US' : 'zh_CN',
       type: 'website',
-      images: [{ url: '/brand/icon-512-v2.png', width: 512, height: 512, alt: isEn ? 'iChengHub Blog' : 'iChengHub 技术博客' }],
+      images: [{ url: '/brand/icon-512-v3.png', width: 512, height: 512, alt: isEn ? 'iChengHub Blog' : 'iChengHub 技术博客' }],
     },
     twitter: {
       card: 'summary_large_image',
@@ -49,7 +49,7 @@ export function generateMetadata({ params }: PageProps): Metadata {
       description: isEn
         ? 'Independent tech blog covering AI, full-stack development and engineering practices.'
         : '涵盖 AI、全栈开发与工程实践的独立技术博客。',
-      images: ['/brand/icon-512-v2.png'],
+      images: ['/brand/icon-512-v3.png'],
     },
   };
 }

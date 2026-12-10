@@ -44,13 +44,13 @@ export async function generateMetadata(
       siteName: siteName,
       locale: isEnglish ? 'en_US' : 'zh_CN',
       type: 'website',
-      images: [{ url: '/brand/icon-512-v2.png', width: 512, height: 512, alt: ogTitle }],
+      images: [{ url: '/brand/icon-512-v3.png', width: 512, height: 512, alt: ogTitle }],
     },
     twitter: {
       card: 'summary_large_image',
       title: ogTitle,
       description: description,
-      images: ['/brand/icon-512-v2.png'],
+      images: ['/brand/icon-512-v3.png'],
     },
   };
 }
@@ -203,7 +203,7 @@ export default async function ToolDetailPage({ params }: { params: { id: string;
                     href={tool.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-medium text-blue-600 hover:text-blue-700 hover:underline inline-flex items-center gap-1 break-all sm:text-right"
+                    className="font-medium text-[#e52129] hover:text-[#c81d24] hover:underline inline-flex items-center gap-1 break-all sm:text-right"
                   >
                     <span>{tool.url}</span>
                     <ExternalLink className="w-4 h-4 shrink-0" />

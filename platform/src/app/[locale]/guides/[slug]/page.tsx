@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       type: 'article',
       publishedTime: guide.publishedAt,
       modifiedTime: guide.updatedAt,
-      images: [{ url: '/brand/icon-512-v2.png', width: 512, height: 512, alt: guide.title }],
+      images: [{ url: '/brand/icon-512-v3.png', width: 512, height: 512, alt: guide.title }],
     },
   };
 }

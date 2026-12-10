@@ -4,12 +4,14 @@ import { useEffect } from 'react';
 
 let lockCount = 0;
 let scrollY = 0;
+let lockedPathname = '';
 let savedBodyStyles: Partial<CSSStyleDeclaration> = {};
 let savedHtmlOverflow = '';
 
 function lockBody() {
   if (lockCount === 0) {
     scrollY = window.scrollY;
+    lockedPathname = window.location.pathname;
     savedHtmlOverflow = document.documentElement.style.overflow;
     savedBodyStyles = {
       overflow: document.body.style.overflow,
@@ -34,6 +36,18 @@ function unlockBody() {
   document.body.style.position = savedBodyStyles.position ?? '';
   document.body.style.top = savedBodyStyles.top ?? '';
   document.body.style.width = savedBodyStyles.width ?? '';
+
+  // 若锁定期间发生了路由跳转，绝不把上一页的 scrollY 恢复到新页面，改为回到顶部
+  const pathnameChanged = window.location.pathname !== lockedPathname;
+  if (pathnameChanged) {
+    if (!window.location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    }
+    return;
+  }
+
   window.scrollTo({ top: scrollY, left: 0, behavior: 'instant' as ScrollBehavior });
 }
 

@@ -54,7 +54,7 @@ export default function HomeAmbientGlow() {
       />
       <div
         ref={coolOrbRef}
-        className="absolute top-[28%] -right-28 h-[480px] w-[480px] rounded-full bg-indigo-500/[0.06] blur-3xl will-change-transform"
+        className="absolute top-[28%] -right-28 h-[480px] w-[480px] rounded-full bg-zinc-400/[0.08] blur-3xl will-change-transform"
       />
     </div>
   );

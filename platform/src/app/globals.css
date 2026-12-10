@@ -54,17 +54,18 @@ html.has-session-avatar .profile-session-pending {
     --popover: 0 0% 100%;
     --popover-foreground: 240 10% 12%;
 
-    --primary: 221 83% 53%;
-    --primary-foreground: 210 40% 98%;
+    /* 主色：墨黑 #1D1D1F（与主按钮一致）；品牌强调色为 #E52129 */
+    --primary: 240 10% 12%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222 47% 11%;
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 240 10% 12%;
 
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 4% 46%;
 
-    --accent: 210 40% 96%;
-    --accent-foreground: 222 47% 11%;
+    --accent: 240 5% 96%;
+    --accent-foreground: 240 10% 12%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 210 40% 98%;
@@ -72,7 +73,7 @@ html.has-session-avatar .profile-session-pending {
     /* 边框色 #D2D2D7 -> HSL 分量 */
     --border: 240 6% 83%;
     --input: 240 6% 83%;
-    --ring: 221 83% 53%;
+    --ring: 240 10% 12%;
 
     --radius: 0.75rem;
   }
@@ -87,8 +88,8 @@ html.has-session-avatar .profile-session-pending {
     --popover: 240 10% 4%;
     --popover-foreground: 0 0% 93%;
 
-    --primary: 217 91% 60%;
-    --primary-foreground: 222 47% 11%;
+    --primary: 0 0% 93%;
+    --primary-foreground: 240 10% 4%;
 
     --secondary: 240 3.7% 15.9%;
     --secondary-foreground: 0 0% 98%;
@@ -104,7 +105,7 @@ html.has-session-avatar .profile-session-pending {
 
     --border: 240 3.7% 25%;
     --input: 240 3.7% 25%;
-    --ring: 217 91% 60%;
+    --ring: 0 0% 83%;
   }
 }
 
@@ -130,8 +131,8 @@ html {
   background-color: #f5f5f7;
   background-image:
     radial-gradient(at 12% 8%, rgba(229, 33, 41, 0.045) 0px, transparent 42%),
-    radial-gradient(at 88% 12%, rgba(99, 102, 241, 0.055) 0px, transparent 45%),
-    radial-gradient(at 50% 85%, rgba(14, 165, 233, 0.04) 0px, transparent 50%);
+    radial-gradient(at 88% 12%, rgba(161, 161, 170, 0.08) 0px, transparent 45%),
+    radial-gradient(at 50% 85%, rgba(229, 33, 41, 0.025) 0px, transparent 50%);
   background-attachment: fixed;
 }
 
@@ -207,7 +208,7 @@ html {
   background-color: #0a0a0d;
   background-image:
     radial-gradient(at 15% 10%, rgba(229, 33, 41, 0.08) 0px, transparent 45%),
-    radial-gradient(at 85% 15%, rgba(99, 102, 241, 0.09) 0px, transparent 45%);
+    radial-gradient(at 85% 15%, rgba(161, 161, 170, 0.06) 0px, transparent 45%);
 }
 
 .dark .apple-glass-nav,
@@ -674,24 +675,122 @@ html {
     border-top: 1px solid rgb(241 245 249);
   }
 
+  /* 用户管理表（7 列：用户/登录方式/收藏/提交/最近活跃/注册时间/操作） */
+  .admin-main .admin-users-table tbody tr:not(:has(td[colspan])) {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    padding: 0.95rem 1rem 0.85rem;
+  }
   .admin-main .admin-users-table td:nth-child(6) { display: none !important; }
-  .admin-main .admin-users-table td:nth-child(1) { grid-column: 1 / -1; grid-row: 1; }
-  .admin-main .admin-users-table td:nth-child(2) { grid-column: 1; grid-row: 2; }
-  .admin-main .admin-users-table td:nth-child(5) { grid-column: 2; grid-row: 2; justify-content: flex-end; font-size: 0.75rem; }
-  .admin-main .admin-users-table td:nth-child(3) { grid-column: 1; grid-row: 3; color: rgb(100 116 139); }
-  .admin-main .admin-users-table td:nth-child(3)::after { content: " 个收藏"; }
-  .admin-main .admin-users-table td:nth-child(4) { grid-column: 2; grid-row: 3; color: rgb(100 116 139); }
-  .admin-main .admin-users-table td:nth-child(4)::after { content: " 个提交"; }
-  .admin-main .admin-users-table td:nth-child(7) { grid-column: 1 / -1; grid-row: 4; justify-content: flex-end; border-top: 1px solid rgb(241 245 249); margin-top: 0.35rem; padding-top: 0.55rem; }
+  .admin-main .admin-users-table tbody tr > td:nth-child(1) {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .admin-main .admin-users-table tbody tr > td:nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 0.65rem;
+    align-items: center;
+  }
+  .admin-main .admin-users-table tbody tr > td:nth-child(3),
+  .admin-main .admin-users-table tbody tr > td:nth-child(4) {
+    grid-row: 2;
+    margin-top: 0.65rem;
+    margin-left: 0.45rem;
+    align-items: center;
+    justify-self: start;
+    align-self: center;
+    gap: 0.2rem;
+    border-radius: 0.375rem;
+    background-color: rgb(248 250 252);
+    border: 1px solid rgb(226 232 240 / 0.8);
+    padding: 0.175rem 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1.15rem;
+    font-weight: 500;
+    color: rgb(71 85 105);
+    white-space: nowrap;
+  }
+  .admin-main .admin-users-table tbody tr > td:nth-child(3) { grid-column: 2; }
+  .admin-main .admin-users-table tbody tr > td:nth-child(3)::after { content: "收藏"; color: rgb(100 116 139); font-weight: 400; }
+  .admin-main .admin-users-table tbody tr > td:nth-child(4) { grid-column: 3; }
+  .admin-main .admin-users-table tbody tr > td:nth-child(4)::after { content: "提交"; color: rgb(100 116 139); font-weight: 400; }
+  .admin-main .admin-users-table tbody tr > td:nth-child(5) {
+    grid-column: 1 / 3;
+    grid-row: 3;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: 0.75rem;
+    padding-top: 0.65rem;
+    padding-right: 0.5rem;
+    border-top: 1px solid rgb(241 245 249);
+    font-size: 0.75rem;
+    color: rgb(100 116 139);
+    white-space: nowrap;
+  }
+  .admin-main .admin-users-table tbody tr > td:nth-child(5)::before {
+    display: inline;
+    content: "活跃";
+    color: rgb(148 163 184);
+    font-weight: 400;
+  }
+  .admin-main .admin-users-table tbody tr > td:nth-child(7) {
+    grid-column: 3;
+    grid-row: 3;
+    align-items: center;
+    justify-content: flex-end;
+    margin-top: 0.75rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid rgb(241 245 249);
+  }
 
+  /* 已注销用户归档表（7 列：原用户信息/原绑定平台/归档原因/统计/原注册时间/注销时间/操作） */
+  .admin-main .admin-deleted-users-table tbody tr:not(:has(td[colspan])) {
+    padding: 0.95rem 1rem 0.85rem;
+  }
   .admin-main .admin-deleted-users-table td:nth-child(4),
   .admin-main .admin-deleted-users-table td:nth-child(5) { display: none !important; }
-  .admin-main .admin-deleted-users-table td:nth-child(1) { grid-column: 1 / -1; grid-row: 1; }
-  .admin-main .admin-deleted-users-table td:nth-child(2) { grid-column: 1; grid-row: 2; }
-  .admin-main .admin-deleted-users-table td:nth-child(3) { grid-column: 2; grid-row: 2; justify-content: flex-end; }
-  .admin-main .admin-deleted-users-table td:nth-child(6) { grid-column: 1 / -1; grid-row: 3; color: rgb(100 116 139); font-size: 0.75rem; }
-  .admin-main .admin-deleted-users-table td:nth-child(6)::before { display: inline; content: "注销于 "; }
-  .admin-main .admin-deleted-users-table td:nth-child(7) { grid-column: 1 / -1; grid-row: 4; justify-content: flex-end; border-top: 1px solid rgb(241 245 249); margin-top: 0.35rem; padding-top: 0.55rem; }
+  .admin-main .admin-deleted-users-table tbody tr > td:nth-child(1) { grid-column: 1 / -1; grid-row: 1; }
+  .admin-main .admin-deleted-users-table tbody tr > td:nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 0.65rem;
+    align-items: center;
+  }
+  .admin-main .admin-deleted-users-table tbody tr > td:nth-child(3) {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 0.65rem;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .admin-main .admin-deleted-users-table tbody tr > td:nth-child(6) {
+    grid-column: 1;
+    grid-row: 3;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: 0.75rem;
+    padding-top: 0.65rem;
+    padding-right: 0.5rem;
+    border-top: 1px solid rgb(241 245 249);
+    color: rgb(100 116 139);
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+  .admin-main .admin-deleted-users-table tbody tr > td:nth-child(6)::before {
+    display: inline;
+    content: "注销";
+    color: rgb(148 163 184);
+    font-weight: 400;
+  }
+  .admin-main .admin-deleted-users-table tbody tr > td:nth-child(7) {
+    grid-column: 2;
+    grid-row: 3;
+    align-items: center;
+    justify-content: flex-end;
+    margin-top: 0.75rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid rgb(241 245 249);
+  }
 
   .admin-main .admin-submissions-table td:nth-child(3) { display: none !important; }
   .admin-main .admin-submissions-table td:nth-child(1) { grid-column: 1; grid-row: 1; font-weight: 600; }
@@ -828,8 +927,8 @@ html {
   background-color: #f1f4f9;
   background-image:
     radial-gradient(at 92% 6%, rgba(229, 33, 41, 0.085) 0px, transparent 42%),
-    radial-gradient(at 10% 14%, rgba(59, 130, 246, 0.085) 0px, transparent 44%),
-    radial-gradient(at 82% 86%, rgba(99, 102, 241, 0.07) 0px, transparent 45%),
+    radial-gradient(at 10% 14%, rgba(161, 161, 170, 0.1) 0px, transparent 44%),
+    radial-gradient(at 82% 86%, rgba(113, 113, 122, 0.06) 0px, transparent 45%),
     radial-gradient(at 16% 88%, rgba(16, 185, 129, 0.055) 0px, transparent 40%);
 }
 

@@ -192,8 +192,8 @@ export default async function AdminDashboard() {
       pendingLabel: '未启用',
       href: '/ibackend/links',
       icon: Link2,
-      iconTone: 'bg-blue-50 text-blue-600',
-      barColor: 'bg-blue-500',
+      iconTone: 'bg-zinc-100 text-zinc-700',
+      barColor: 'bg-zinc-700',
     },
     {
       label: '提示词管理',
@@ -270,7 +270,7 @@ export default async function AdminDashboard() {
           <Card className="h-full min-w-0 border border-slate-100 bg-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-[#e52129]/20 hover:shadow-xl">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2 sm:p-5 sm:pb-2">
               <CardTitle className="text-sm font-medium text-slate-600">注册用户</CardTitle>
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-100 text-zinc-700">
                 <Users className="h-4 w-4" />
               </span>
             </CardHeader>
@@ -387,13 +387,13 @@ export default async function AdminDashboard() {
 
             <Link
               href="/ibackend/links"
-              className="group flex flex-col justify-between gap-3 rounded-xl border border-slate-100 bg-gradient-to-br from-white via-slate-50/60 to-blue-50/40 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:bg-white hover:shadow-md"
+              className="group flex flex-col justify-between gap-3 rounded-xl border border-slate-100 bg-gradient-to-br from-white via-slate-50/60 to-zinc-100/40 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:bg-white hover:shadow-md"
             >
               <div className="flex items-center justify-between">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100/80 transition-transform duration-200 group-hover:scale-105">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700 ring-1 ring-zinc-200/80 transition-transform duration-200 group-hover:scale-105">
                   <Link2 className="h-4 w-4" />
                 </span>
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/80 text-slate-400 ring-1 ring-slate-200/70 transition-colors group-hover:bg-blue-50 group-hover:text-blue-600 group-hover:ring-blue-200">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/80 text-slate-400 ring-1 ring-slate-200/70 transition-colors group-hover:bg-zinc-100 group-hover:text-zinc-900 group-hover:ring-zinc-300">
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </span>
               </div>

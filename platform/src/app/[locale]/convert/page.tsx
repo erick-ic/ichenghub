@@ -49,13 +49,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       siteName: isEn ? 'iChengHub' : 'iChengHub 热荐工坊',
       locale: isEn ? 'en_US' : 'zh_CN',
       type: 'website',
-      images: [{ url: '/brand/icon-512-v2.png', width: 512, height: 512, alt: title }],
+      images: [{ url: '/brand/icon-512-v3.png', width: 512, height: 512, alt: title }],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      images: ['/brand/icon-512-v2.png'],
+      images: ['/brand/icon-512-v3.png'],
     },
   };
 }
