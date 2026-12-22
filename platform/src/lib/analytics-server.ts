@@ -7,6 +7,11 @@ import {
   extractLocaleFromPath,
   normalizeAnalyticsPath,
 } from '@/lib/analytics-path';
+import {
+  type ClientTrafficSignals,
+  classifyIncomingTraffic,
+  sanitizeClientSignals,
+} from '@/lib/traffic-classifier';
 import { auth } from '../../auth';
 
 export interface RecordAnalyticsParams {
@@ -19,6 +24,8 @@ export interface RecordAnalyticsParams {
   userId?: string | null;
   /** 高价值业务事件（如推荐收录、需求提交）可跳过同日去重，确保每次提交都完整留痕 */
   skipDuplicateCheck?: boolean;
+  /** 可选客户端轻信号（webdriver、可见性、窗口尺寸等），用于辅助识别无头浏览器 */
+  clientSignals?: ClientTrafficSignals;
 }
 
 function extractClientIP(headerList: Headers): string {
@@ -101,6 +108,7 @@ export async function recordAnalyticsLog({
   fallbackPath = '',
   userId,
   skipDuplicateCheck = false,
+  clientSignals,
 }: RecordAnalyticsParams): Promise<{ success: boolean; skipped: boolean }> {
   const headerList = headers();
   const ipHash = hashIP(extractClientIP(headerList));
@@ -144,6 +152,14 @@ export async function recordAnalyticsLog({
     }
   }
 
+  const trafficType = classifyIncomingTraffic({
+    userAgent,
+    headers: headerList,
+    userId: resolvedUserId,
+    actionType,
+    clientSignals: sanitizeClientSignals(clientSignals),
+  });
+
   await prisma.analyticsLog.create({
     data: {
       actionType,
@@ -152,6 +168,7 @@ export async function recordAnalyticsLog({
       path: logPath,
       ipHash,
       userAgent,
+      trafficType,
       userId: resolvedUserId,
     },
   });

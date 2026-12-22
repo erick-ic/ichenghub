@@ -113,12 +113,14 @@ model AnalyticsLog {
   path         String
   ipHash       String?
   userAgent    String?
+  trafficType  String   @default("HUMAN")
   userId       String?
   user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([actionType, resourceType])
   @@index([resourceId])
   @@index([timestamp])
+  @@index([trafficType, timestamp])
   @@index([userId, timestamp])
   @@index([userId, resourceType, actionType, timestamp])
 }

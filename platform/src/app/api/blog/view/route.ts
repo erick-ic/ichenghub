@@ -4,6 +4,7 @@ import prisma from '@/lib/prisma';
 import { incrementCounter } from '@/lib/counter';
 import { ensureLocaleAnalyticsPath, extractLocaleFromPath } from '@/lib/analytics-path';
 import { withMetrics } from '@/app/actions/withMetrics';
+import { classifyIncomingTraffic, sanitizeClientSignals } from '@/lib/traffic-classifier';
 import { auth } from '../../../../../auth';
 
 export const dynamic = 'force-dynamic';
@@ -12,11 +13,26 @@ export const dynamic = 'force-dynamic';
 const VIEW_WINDOW = 60_000;
 
 async function handlePost(req: NextRequest) {
+  let rawBody: unknown;
   try {
-    const { id } = await req.json();
-    if (!id || typeof id !== 'string') {
-      return NextResponse.json({ error: 'Missing id' }, { status: 400 });
-    }
+    rawBody = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
+
+  const id =
+    rawBody && typeof rawBody === 'object' && !Array.isArray(rawBody)
+      ? (rawBody as { id?: unknown }).id
+      : undefined;
+  const clientSignals =
+    rawBody && typeof rawBody === 'object' && !Array.isArray(rawBody)
+      ? sanitizeClientSignals((rawBody as { signals?: unknown }).signals)
+      : undefined;
+  if (!id || typeof id !== 'string') {
+    return NextResponse.json({ error: 'Missing id' }, { status: 400 });
+  }
+
+  try {
 
     // 用户身份只来自服务端会话；游客为 null
     let userId: string | null = null;
@@ -31,6 +47,14 @@ async function handlePost(req: NextRequest) {
     const ip = xff ? xff.split(',')[0].trim() : req.headers.get('x-real-ip') || '127.0.0.1';
     const ipHash = crypto.createHash('sha256').update(ip).digest('hex');
     const userAgent = req.headers.get('user-agent') || null;
+    const trafficType = classifyIncomingTraffic({
+      userAgent,
+      headers: req.headers,
+      userId,
+      actionType: 'VIEW',
+      clientSignals,
+      expectSameOrigin: true,
+    });
     const referer = req.headers.get('referer');
     let refererLocale: string | null = null;
     if (referer) {
@@ -78,6 +102,7 @@ async function handlePost(req: NextRequest) {
           userId,
           ipHash,
           userAgent,
+          trafficType,
           resourceId: id,
           resourceType: 'BLOG',
           actionType: 'VIEW',

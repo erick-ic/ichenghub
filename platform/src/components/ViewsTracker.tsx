@@ -2,6 +2,7 @@
 
 import { useEffect, useTransition } from 'react';
 import { incrementViews, trackResourceAction } from '@/app/actions/statsActions';
+import { collectClientTrafficSignals } from '@/lib/client-analytics';
 
 interface ViewsTrackerProps {
   promptId: string;
@@ -17,7 +18,8 @@ export default function ViewsTracker({ promptId, path = '' }: ViewsTrackerProps)
       const result = await incrementViews(promptId, path);
       if (result?.skipped) return;
       // 独立调用并等待完成，避免 action 内 fire-and-forget 日志被运行时丢弃
-      await trackResourceAction(promptId, 'PROMPT', 'VIEW', path);
+      const clientSignals = collectClientTrafficSignals();
+      await trackResourceAction(promptId, 'PROMPT', 'VIEW', path, clientSignals);
     });
   }, [promptId, path]);
 

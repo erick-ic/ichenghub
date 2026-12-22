@@ -6,6 +6,7 @@ import prisma from '@/lib/prisma';
 import { getBeijingNextMidnight } from '@/lib/time';
 import { incrementCounter, decrementCounter } from '@/lib/counter';
 import { recordAnalyticsLog } from '@/lib/analytics-server';
+import type { ClientTrafficSignals } from '@/lib/traffic-classifier';
 
 export async function toggleLike(promptId: string) {
   if (!promptId) return { success: false, message: '缺少参数' };
@@ -107,7 +108,8 @@ export async function trackResourceAction(
   resourceId: string | null,
   resourceType: string,
   actionType: string,
-  path: string
+  path: string,
+  clientSignals?: ClientTrafficSignals
 ) {
   try {
     const result = await recordAnalyticsLog({
@@ -115,6 +117,7 @@ export async function trackResourceAction(
       resourceType,
       actionType,
       path,
+      clientSignals,
     });
     return { success: true, skipped: result.skipped };
   } catch (error) {

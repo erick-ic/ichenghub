@@ -22,15 +22,24 @@ interface FavoriteResponse {
 // 统一用户收藏开关：只接受资源类型 + 资源 ID，userId 一律由服务端会话解析。
 // 收藏关系与全局计数在同一个事务内提交，保证一致。
 const POST = withMetrics(async function POST(request: Request) {
-  let body: { resourceType?: unknown; resourceId?: unknown };
+  let rawBody: unknown;
   try {
-    body = await request.json();
+    rawBody = await request.json();
   } catch {
     return NextResponse.json(
       { success: false, favorited: false, favoritesCount: 0, message: '请求参数无效' },
       { status: 400 },
     );
   }
+
+  if (!rawBody || typeof rawBody !== 'object' || Array.isArray(rawBody)) {
+    return NextResponse.json(
+      { success: false, favorited: false, favoritesCount: 0, message: '请求参数无效' },
+      { status: 400 },
+    );
+  }
+
+  const body = rawBody as { resourceType?: unknown; resourceId?: unknown };
 
   const resourceType = body.resourceType as FavoriteResourceType;
   const resourceId = typeof body.resourceId === 'string' ? body.resourceId : '';

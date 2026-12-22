@@ -42,6 +42,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { DashboardRange } from './RangeSelector'
+import type { TrafficFilter, TrafficType } from '@/lib/traffic-classifier'
 
 export interface ActivityItem {
   id: string
@@ -52,6 +53,7 @@ export interface ActivityItem {
   actorLabel: string
   actorImage?: string | null
   isSignedIn: boolean
+  trafficType?: TrafficType
   timeAgo: string
   exactTime: string
 }
@@ -60,6 +62,7 @@ interface RecentActivityProps {
   activities: ActivityItem[]
   totalCount?: number
   range?: DashboardRange
+  traffic?: TrafficFilter
 }
 
 type IdentityFilter = 'all' | 'signed_in' | 'guest'
@@ -302,6 +305,16 @@ function ActivityRow({ activity, detailed = false }: { activity: ActivityItem; d
             >
               {activity.actorLabel}
             </span>
+            {activity.trafficType === 'BOT' && (
+              <span className="shrink-0 rounded bg-orange-50 px-1.5 py-0.5 text-[10px] font-medium leading-none text-orange-700 ring-1 ring-inset ring-orange-200/80">
+                爬虫
+              </span>
+            )}
+            {activity.trafficType === 'SUSPECTED_BOT' && (
+              <span className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium leading-none text-amber-700 ring-1 ring-inset ring-amber-200/80">
+                疑似爬虫
+              </span>
+            )}
             <span className="shrink-0 text-[10px] leading-4 text-slate-400" title={activity.exactTime}>
               {activity.timeAgo}
             </span>
@@ -350,6 +363,7 @@ function ActivityDetailDialog({
   open,
   onOpenChange,
   range,
+  traffic,
   initialActivities,
   initialTotalCount,
   initialIdentityFilter,
@@ -358,6 +372,7 @@ function ActivityDetailDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
   range: DashboardRange
+  traffic: TrafficFilter
   initialActivities: ActivityItem[]
   initialTotalCount?: number
   initialIdentityFilter: IdentityFilter
@@ -422,6 +437,7 @@ function ActivityDetailDialog({
     const controller = new AbortController()
     const params = new URLSearchParams({
       range,
+      traffic,
       page: String(page),
       pageSize: String(pageSize),
       identity: identityFilter,
@@ -460,7 +476,7 @@ function ActivityDetailDialog({
       })
 
     return () => controller.abort()
-  }, [open, range, page, pageSize, identityFilter, actionScope, debouncedQuery])
+  }, [open, range, traffic, page, pageSize, identityFilter, actionScope, debouncedQuery])
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -648,7 +664,7 @@ function ActivityDetailDialog({
   )
 }
 
-export function RecentActivity({ activities, totalCount, range = '7d' }: RecentActivityProps) {
+export function RecentActivity({ activities, totalCount, range = '7d', traffic = 'all' }: RecentActivityProps) {
   const [identityFilter, setIdentityFilter] = useState<IdentityFilter>('all')
   const [onlyKeyActions, setOnlyKeyActions] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -766,6 +782,7 @@ export function RecentActivity({ activities, totalCount, range = '7d' }: RecentA
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         range={range}
+        traffic={traffic}
         initialActivities={activities}
         initialTotalCount={totalCount}
         initialIdentityFilter={identityFilter}

@@ -1,6 +1,41 @@
 'use client';
 
 import { trackResourceAction } from '@/app/actions/statsActions';
+import type { ClientTrafficSignals } from '@/lib/traffic-classifier';
+
+let hasUserInteracted = false;
+let interactionListenersAttached = false;
+
+function ensureInteractionListeners() {
+  if (interactionListenersAttached || typeof window === 'undefined') return;
+  interactionListenersAttached = true;
+  const markInteracted = () => {
+    hasUserInteracted = true;
+  };
+  const opts: AddEventListenerOptions = { once: true, passive: true };
+  window.addEventListener('pointermove', markInteracted, opts);
+  window.addEventListener('scroll', markInteracted, opts);
+  window.addEventListener('keydown', markInteracted, opts);
+  window.addEventListener('touchstart', markInteracted, opts);
+}
+
+/**
+ * 采集极轻量的客户端环境信号（纯原生只读属性，耗时 < 1ms，无第三方指纹库），
+ * 用于服务端区分无头浏览器/自动化脚本与真实用户访问。
+ */
+export function collectClientTrafficSignals(): ClientTrafficSignals {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') {
+    return {};
+  }
+  ensureInteractionListeners();
+  return {
+    webdriver: navigator.webdriver === true,
+    visible: typeof document !== 'undefined' ? document.visibilityState === 'visible' : undefined,
+    interacted: hasUserInteracted,
+    languagesCount: Array.isArray(navigator.languages) ? navigator.languages.length : 0,
+    headlessScreen: window.outerWidth === 0 && window.outerHeight === 0,
+  };
+}
 
 const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -108,8 +143,10 @@ export function trackPageViewOnce({
 
   // 同步加锁，避免严格模式双渲染或父子组件同时挂载时触发重复请求
   setCookie(cookieName, getBeijingSecondsUntilMidnight());
+  ensureInteractionListeners();
 
   return scheduleIdleTask(() => {
-    trackResourceAction(resourceId, resourceType, 'VIEW', fullPath).catch(() => {});
+    const clientSignals = collectClientTrafficSignals();
+    trackResourceAction(resourceId, resourceType, 'VIEW', fullPath, clientSignals).catch(() => {});
   });
 }

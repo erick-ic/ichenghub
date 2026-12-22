@@ -3,6 +3,12 @@ import { getBeijingDayKey, getBeijingHour } from '@/lib/time'
 import { normalizeAnalyticsPath } from '@/lib/analytics-path'
 import { formatAccountResourceName } from '@/lib/account-analytics'
 import {
+  type TrafficFilter,
+  matchesTrafficFilter,
+  normalizeTrafficFilter,
+  resolveEffectiveTrafficType,
+} from '@/lib/traffic-classifier'
+import {
   Eye,
   Users,
   MousePointerClick,
@@ -24,7 +30,7 @@ import { TrendChart } from './TrendChart'
 import { LanguagePieChart } from './LanguagePieChart'
 import { DeviceDistribution } from './DeviceDistribution'
 import { HourlyChart } from './HourlyChart'
-import { RangeSelector, DashboardRange } from './RangeSelector'
+import { RangeSelector, TrafficSelector, DashboardRange } from './RangeSelector'
 import { RecentActivity } from './RecentActivity'
 import { TopPaths } from './TopPaths'
 import { ClickVolcanoChart, VolcanoPoint, VolcanoCategory, VolcanoZone } from './ClickVolcanoChart'
@@ -161,14 +167,14 @@ function resolveStaticToolName(path: string | null): string {
   return '自研工具'
 }
 
-async function getAnalyticsData(range: DashboardRange) {
+async function getAnalyticsData(range: DashboardRange, traffic: TrafficFilter) {
   const { days } = RANGE_META[range]
   const nowMs = Date.now()
   const windowMs = days * 24 * 3600 * 1000
   const since = new Date(nowMs - windowMs)
   const prevSince = new Date(nowMs - windowMs * 2)
 
-  const [logs, prevLogs, newUsers, prevNewUsers] = await Promise.all([
+  const [rawLogs, rawPrevLogs, newUsers, prevNewUsers] = await Promise.all([
     prisma.analyticsLog.findMany({
       where: { timestamp: { gte: since } },
       orderBy: { timestamp: 'desc' },
@@ -181,6 +187,7 @@ async function getAnalyticsData(range: DashboardRange) {
         ipHash: true,
         userId: true,
         userAgent: true,
+        trafficType: true,
         timestamp: true,
       },
     }),
@@ -192,11 +199,35 @@ async function getAnalyticsData(range: DashboardRange) {
         resourceId: true,
         path: true,
         ipHash: true,
+        userId: true,
+        userAgent: true,
+        trafficType: true,
       },
     }),
     prisma.user.count({ where: { createdAt: { gte: since } } }),
     prisma.user.count({ where: { createdAt: { gte: prevSince, lt: since } } }),
   ])
+
+  let humanCount = 0
+  let botCount = 0
+
+  const classifiedLogs = rawLogs.map((log) => {
+    const effectiveTrafficType = resolveEffectiveTrafficType(log)
+    if (effectiveTrafficType === 'HUMAN') humanCount++
+    else botCount++
+    return { ...log, effectiveTrafficType }
+  })
+
+  const logs = classifiedLogs.filter((log) => matchesTrafficFilter(log.effectiveTrafficType, traffic))
+  const prevLogs = rawPrevLogs.filter((log) =>
+    matchesTrafficFilter(resolveEffectiveTrafficType(log), traffic)
+  )
+
+  const trafficBreakdown = {
+    all: rawLogs.length,
+    human: humanCount,
+    bot: botCount,
+  }
 
   const totalPV = logs.length
   const uniqueUV = new Set(logs.map((l) => l.ipHash).filter(Boolean)).size
@@ -551,6 +582,7 @@ async function getAnalyticsData(range: DashboardRange) {
       actorLabel,
       actorImage,
       isSignedIn,
+      trafficType: log.effectiveTrafficType,
       timeAgo: getTimeAgo(log.timestamp),
       exactTime: formatBeijingShortTime(log.timestamp),
     }
@@ -637,6 +669,7 @@ async function getAnalyticsData(range: DashboardRange) {
     .slice(0, 60)
 
   return {
+    trafficBreakdown,
     totalPV,
     prevPV,
     uniqueUV,
@@ -785,12 +818,18 @@ function RankedListCard({
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams?: { range?: string }
+  searchParams?: { range?: string; traffic?: string }
 }) {
   const range: DashboardRange =
     searchParams?.range === '1d' || searchParams?.range === '30d' ? searchParams.range : '7d'
+  const traffic: TrafficFilter = normalizeTrafficFilter(searchParams?.traffic)
   const meta = RANGE_META[range]
-  const data = await getAnalyticsData(range)
+  const data = await getAnalyticsData(range, traffic)
+
+  const botRatio =
+    data.trafficBreakdown.all > 0
+      ? Math.round((data.trafficBreakdown.bot / data.trafficBreakdown.all) * 100)
+      : 0
 
   const pvDelta = formatPeriodDelta(data.totalPV, data.prevPV, meta.prevLabel)
   const uvDelta = formatPeriodDelta(data.uniqueUV, data.prevUV, meta.prevLabel)
@@ -807,9 +846,22 @@ export default async function DashboardPage({
           <h1 className="text-3xl font-bold tracking-tight text-slate-900">数据看板</h1>
           <p className="mt-1 text-slate-500">
             基于{meta.label}行为日志与注册数据（北京时间 UTC+8）
+            {data.trafficBreakdown.all > 0 && (
+              <span className="ml-2 text-xs text-slate-400">
+                · 识别爬虫/疑似 {data.trafficBreakdown.bot.toLocaleString('zh-CN')} 条（{botRatio}%）
+              </span>
+            )}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <TrafficSelector
+            current={traffic}
+            counts={{
+              human: data.trafficBreakdown.human,
+              all: data.trafficBreakdown.all,
+              bot: data.trafficBreakdown.bot,
+            }}
+          />
           <RangeSelector current={range} />
           <RefreshButton />
         </div>
@@ -871,7 +923,12 @@ export default async function DashboardPage({
           </p>
         </CardHeader>
         <CardContent className="min-h-0 flex-1 overflow-hidden p-0">
-          <RecentActivity activities={data.recentActivity} totalCount={data.totalPV} range={range} />
+          <RecentActivity
+            activities={data.recentActivity}
+            totalCount={data.totalPV}
+            range={range}
+            traffic={traffic}
+          />
         </CardContent>
       </Card>
 

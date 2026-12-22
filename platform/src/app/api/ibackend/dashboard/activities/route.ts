@@ -5,6 +5,12 @@ import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { normalizeAnalyticsPath } from '@/lib/analytics-path'
 import { getAnalyticsActionLabel } from '@/lib/analytics-labels'
 import { formatAccountResourceName } from '@/lib/account-analytics'
+import {
+  type TrafficType,
+  matchesTrafficFilter,
+  normalizeTrafficFilter,
+  resolveEffectiveTrafficType,
+} from '@/lib/traffic-classifier'
 
 export const dynamic = 'force-dynamic'
 
@@ -92,6 +98,9 @@ interface RawLogRow {
   path: string
   ipHash: string | null
   userId: string | null
+  userAgent: string | null
+  trafficType: string
+  effectiveTrafficType?: TrafficType
   timestamp: Date
 }
 
@@ -202,6 +211,7 @@ async function hydrateLogs(rows: RawLogRow[]) {
       actorLabel,
       actorImage,
       isSignedIn,
+      trafficType: log.effectiveTrafficType ?? resolveEffectiveTrafficType(log),
       timeAgo: getTimeAgo(log.timestamp),
       exactTime: formatBeijingShortTime(log.timestamp),
     }
@@ -216,6 +226,7 @@ export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl
   const rangeParam = searchParams.get('range') || '7d'
   const days = RANGE_DAYS[rangeParam] ?? 7
+  const traffic = normalizeTrafficFilter(searchParams.get('traffic'))
   const identity = searchParams.get('identity') || 'all'
   const scope = searchParams.get('scope') || 'all'
   const query = (searchParams.get('q') || '').trim().toLowerCase()
@@ -228,68 +239,13 @@ export async function GET(request: NextRequest) {
   const since = new Date(Date.now() - days * 24 * 3600 * 1000)
   const baseWhere: Prisma.AnalyticsLogWhereInput = { timestamp: { gte: since } }
 
-  const pageViewCondition: Prisma.AnalyticsLogWhereInput = {
-    actionType: 'VIEW',
-    resourceType: 'PAGE',
-  }
-
-  const filterWhere: Prisma.AnalyticsLogWhereInput = {
-    ...baseWhere,
-    ...(identity === 'signed_in' ? { userId: { not: null } } : {}),
-    ...(identity === 'guest' ? { userId: null } : {}),
-    ...(scope === 'page_view' ? pageViewCondition : {}),
-    ...(scope === 'key' ? { NOT: pageViewCondition } : {}),
-  }
+  const isPageView = (row: { actionType: string; resourceType: string }) =>
+    row.actionType === 'VIEW' && row.resourceType === 'PAGE'
 
   try {
-    const [allCount, signedInCount, pageViewCount] = await Promise.all([
-      prisma.analyticsLog.count({ where: baseWhere }),
-      prisma.analyticsLog.count({ where: { ...baseWhere, userId: { not: null } } }),
-      prisma.analyticsLog.count({ where: { ...baseWhere, ...pageViewCondition } }),
-    ])
-
-    const counts = {
-      all: allCount,
-      signedIn: signedInCount,
-      guest: Math.max(0, allCount - signedInCount),
-      key: Math.max(0, allCount - pageViewCount),
-      pageView: pageViewCount,
-    }
-
-    if (!query) {
-      const total = await prisma.analyticsLog.count({ where: filterWhere })
-      const totalPages = Math.max(1, Math.ceil(total / pageSize))
-      const safePage = Math.min(page, totalPages)
-      const rows = await prisma.analyticsLog.findMany({
-        where: filterWhere,
-        orderBy: { timestamp: 'desc' },
-        skip: (safePage - 1) * pageSize,
-        take: pageSize,
-        select: {
-          id: true,
-          actionType: true,
-          resourceType: true,
-          resourceId: true,
-          path: true,
-          ipHash: true,
-          userId: true,
-          timestamp: true,
-        },
-      })
-      const items = await hydrateLogs(rows)
-      return NextResponse.json({
-        items,
-        total,
-        page: safePage,
-        pageSize,
-        totalPages,
-        counts,
-      })
-    }
-
-    // 有关键词搜索时：拉取最近上限内的记录并关联名称后做全字段模糊匹配
-    const scannedRows = await prisma.analyticsLog.findMany({
-      where: filterWhere,
+    // 统一在应用层按 resolveEffectiveTrafficType 过滤，确保历史未打标数据也能与看板保持完全一致口径
+    const allWindowRows = await prisma.analyticsLog.findMany({
+      where: baseWhere,
       orderBy: { timestamp: 'desc' },
       take: SEARCH_SCAN_LIMIT,
       select: {
@@ -300,10 +256,59 @@ export async function GET(request: NextRequest) {
         path: true,
         ipHash: true,
         userId: true,
+        userAgent: true,
+        trafficType: true,
         timestamp: true,
       },
     })
-    const hydrated = await hydrateLogs(scannedRows)
+
+    const trafficMatchedRows: RawLogRow[] = []
+    let signedInCount = 0
+    let pageViewCount = 0
+
+    for (const row of allWindowRows) {
+      const effectiveTrafficType = resolveEffectiveTrafficType(row)
+      if (!matchesTrafficFilter(effectiveTrafficType, traffic)) continue
+      trafficMatchedRows.push({ ...row, effectiveTrafficType })
+      if (row.userId) signedInCount++
+      if (isPageView(row)) pageViewCount++
+    }
+
+    const allCount = trafficMatchedRows.length
+    const counts = {
+      all: allCount,
+      signedIn: signedInCount,
+      guest: Math.max(0, allCount - signedInCount),
+      key: Math.max(0, allCount - pageViewCount),
+      pageView: pageViewCount,
+    }
+
+    const filteredRows = trafficMatchedRows.filter((row) => {
+      if (identity === 'signed_in' && !row.userId) return false
+      if (identity === 'guest' && row.userId) return false
+      if (scope === 'page_view' && !isPageView(row)) return false
+      if (scope === 'key' && isPageView(row)) return false
+      return true
+    })
+
+    if (!query) {
+      const total = filteredRows.length
+      const totalPages = Math.max(1, Math.ceil(total / pageSize))
+      const safePage = Math.min(page, totalPages)
+      const slice = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize)
+      const items = await hydrateLogs(slice)
+      return NextResponse.json({
+        items,
+        total,
+        page: safePage,
+        pageSize,
+        totalPages,
+        counts,
+      })
+    }
+
+    // 有关键词搜索时：关联资源名称后做全字段模糊匹配
+    const hydrated = await hydrateLogs(filteredRows)
     const matched = hydrated.filter((item) => {
       const actionLabel = getAnalyticsActionLabel(item.actionType, item.resourceType).toLowerCase()
       return (

@@ -312,8 +312,15 @@ function extractCauseNode(input: unknown): {
 function resolveAuthErrorStatus(type: string, message?: string): number {
   if (type === 'OAuthAccountNotLinked' || type === 'AccountNotLinked') return 409;
   if (type === 'AccessDenied') return 403;
-  if (type === 'InvalidProvider' || (message && /provider with id ["'][^"']+["'] not found/i.test(message))) {
+  if (
+    type === 'InvalidProvider'
+    || type === 'UnknownAction'
+    || (message && /provider with id ["'][^"']+["'] not found/i.test(message))
+  ) {
     return 404;
+  }
+  if (type === 'InvalidCheck' || type === 'MissingCSRF' || type === 'InvalidCallbackUrl') {
+    return 400;
   }
   return 500;
 }
@@ -418,7 +425,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const { type, status, provider, detail } = getSafeAuthErrorDetail(error);
       const isExpectedClientRejection = status >= 400 && status < 500;
       if (isExpectedClientRejection) {
-        // 预期内的安全拦截/客户端取消（如 OAuthAccountNotLinked / AccessDenied / 非法 provider）：
+        // 预期内的客户端异常/扫描探测（如 UnknownAction / InvalidCheck / MissingCSRF / AccessDenied / 非法 provider 等）：
         // 降级为 4xx 记录，不计入服务端 5xx 失败率统计。
         console.warn(`[auth][${status}]`, error.message);
       } else {
