@@ -225,10 +225,11 @@ export default async function PromptDetailPage({ params }: PageProps) {
           <div className="grid grid-cols-1 lg:grid-cols-[3fr,1fr] gap-8 items-start">
             {/* 左侧：图片（支持多图轮播） */}
             <div className="flex-1 min-w-0">
-              <ColorExtractedImage 
-                src={promptImages[0] || prompt.imageUrl || ''} 
+              <ColorExtractedImage
+                src={promptImages[0] || prompt.imageUrl || ''}
                 images={promptImages}
                 alt={promptTitle}
+                promptId={promptId}
                 unoptimized={(promptImages[0] || prompt.imageUrl)?.startsWith('http')}
               />
             </div>

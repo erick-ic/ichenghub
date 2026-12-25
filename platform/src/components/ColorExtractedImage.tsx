@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { normalizePromptImages } from '@/lib/prompt-images';
+import { reportBrokenImage, BROKEN_IMAGE_PLACEHOLDER } from '@/lib/broken-image-reporter';
 
 interface ColorExtractedImageProps {
   src?: string;
@@ -13,6 +14,7 @@ interface ColorExtractedImageProps {
   alt: string;
   className?: string;
   unoptimized?: boolean;
+  promptId?: string;
 }
 
 export default function ColorExtractedImage({
@@ -21,6 +23,7 @@ export default function ColorExtractedImage({
   alt,
   className = '',
   unoptimized = false,
+  promptId,
 }: ColorExtractedImageProps) {
   const slides = useMemo(() => normalizePromptImages(src, images), [src, images]);
   const count = slides.length;
@@ -39,6 +42,23 @@ export default function ColorExtractedImage({
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  // 破图兜底：记录失效 URL，切换为占位图并静默上报
+  const [brokenUrls, setBrokenUrls] = useState<Record<string, boolean>>({});
+  const handleImageError = useCallback(
+    (url: string) => {
+      if (!url) return;
+      setBrokenUrls((prev) => {
+        if (prev[url]) return prev;
+        reportBrokenImage(url, 'prompt', promptId);
+        return { ...prev, [url]: true };
+      });
+    },
+    [promptId]
+  );
+
+  const effectiveSrc = (url: string) =>
+    brokenUrls[url] ? BROKEN_IMAGE_PLACEHOLDER : url;
   const didSwipeRef = useRef(false);
 
   const safeIndex = hasMultiple
@@ -248,10 +268,11 @@ export default function ColorExtractedImage({
             {currentSrc && (
               <Image
                 key={currentSrc}
-                src={currentSrc}
+                src={effectiveSrc(currentSrc)}
                 alt=""
                 fill
                 priority
+                onError={() => handleImageError(currentSrc)}
                 className="object-cover cursor-pointer transition-opacity duration-500"
                 style={{
                   filter: 'blur(10px) brightness(0.85)',
@@ -278,10 +299,11 @@ export default function ColorExtractedImage({
               {loopSlides.map((url, idx) => (
                 <div key={`${url}-${idx}`} className="relative h-full w-full shrink-0">
                   <Image
-                    src={url}
+                    src={effectiveSrc(url)}
                     alt={hasMultiple ? `${alt} (${safeIndex + 1}/${slides.length})` : alt}
                     fill
                     priority={idx === (hasMultiple ? 1 : 0)}
+                    onError={() => handleImageError(url)}
                     className="object-contain cursor-pointer"
                     unoptimized={isUrlUnoptimized(url)}
                   />
@@ -344,9 +366,10 @@ export default function ColorExtractedImage({
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={url}
+                    src={effectiveSrc(url)}
                     alt={`${alt} ${idx + 1}`}
                     loading="lazy"
+                    onError={() => handleImageError(url)}
                     className="h-full w-full object-cover"
                   />
                 </button>
@@ -419,9 +442,10 @@ export default function ColorExtractedImage({
             {currentSrc && (
               <Image
                 key={currentSrc}
-                src={currentSrc}
+                src={effectiveSrc(currentSrc)}
                 alt={hasMultiple ? `${alt} (${safeIndex + 1}/${slides.length})` : alt}
                 fill
+                onError={() => handleImageError(currentSrc)}
                 className="object-contain"
                 unoptimized={isUrlUnoptimized(currentSrc)}
               />

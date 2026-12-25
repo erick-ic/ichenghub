@@ -16,7 +16,8 @@ import {
   BookOpen,
   Menu,
   X,
-  ExternalLink
+  ExternalLink,
+  ScanSearch
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
@@ -32,9 +33,11 @@ import { useEscapeKey } from '@/hooks/useEscapeKey'
 export default function AdminLayout({
   children,
   pendingSubmissionCount = 0,
+  pendingBrokenCount = 0,
 }: {
   children: React.ReactNode
   pendingSubmissionCount?: number
+  pendingBrokenCount?: number
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -87,14 +90,22 @@ export default function AdminLayout({
     return () => window.cancelAnimationFrame(rafId)
   }, [pathname])
 
-  const navItems = [
+  const navItems: {
+    title: string
+    href: string
+    icon: typeof LayoutDashboard
+    iconClassName: string
+    badge?: number
+    badgeTitle?: string
+  }[] = [
     { title: "控制面板", href: "/ibackend", icon: LayoutDashboard, iconClassName: "h-4 w-4" },
     { title: "数据看板", href: "/ibackend/dashboard", icon: BarChart3, iconClassName: "h-4 w-4" },
     { title: "工具管理", href: "/ibackend/tools", icon: Wrench, iconClassName: "h-[15.5px] w-[15.5px]" },
     { title: "导航管理", href: "/ibackend/links", icon: LinkIcon, iconClassName: "h-[15.5px] w-[15.5px]" },
     { title: "提示词管理", href: "/ibackend/prompts", icon: Lightbulb, iconClassName: "h-[16.5px] w-[16.5px]" },
     { title: "博客管理", href: "/ibackend/blogs", icon: BookOpen, iconClassName: "h-[15px] w-[15px]" },
-    { title: "提交管理", href: "/ibackend/submissions", icon: FileText, iconClassName: "h-4 w-4", badge: pendingSubmissionCount },
+    { title: "图片体检", href: "/ibackend/images", icon: ScanSearch, iconClassName: "h-[15px] w-[15px]", badge: pendingBrokenCount, badgeTitle: "条待处理失效图片" },
+    { title: "提交管理", href: "/ibackend/submissions", icon: FileText, iconClassName: "h-4 w-4", badge: pendingSubmissionCount, badgeTitle: "条待审核" },
     { title: "用户管理", href: "/ibackend/users", icon: Users, iconClassName: "h-[15px] w-[15px]" },
   ]
 
@@ -152,7 +163,7 @@ export default function AdminLayout({
                 {typeof item.badge === 'number' && item.badge > 0 && (
                   <span
                     className="inline-flex min-w-5 items-center justify-center rounded-full bg-[#e52129] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white tabular-nums"
-                    title={`${item.badge} 条待审核`}
+                    title={`${item.badge} ${item.badgeTitle ?? '条待审核'}`}
                   >
                     {item.badge > 99 ? '99+' : item.badge}
                   </span>

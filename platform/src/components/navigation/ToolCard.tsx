@@ -44,7 +44,7 @@ export function ToolCard({ tool, isEnglish }: ToolCardProps) {
         onClick={handleClick}
         className="flex items-center gap-4 p-4 rounded-xl apple-glass-card cursor-pointer"
       >
-        <ToolIcon url={tool.url} title={title} iconUrl={tool.iconUrl} />
+        <ToolIcon url={tool.url} title={title} iconUrl={tool.iconUrl} module="link" recordId={tool.id} />
 
         <div className="flex-1 min-w-0">
           <h3 className="text-sm font-semibold text-zinc-900 truncate group-hover:text-brand transition-colors">

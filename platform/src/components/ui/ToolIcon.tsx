@@ -2,11 +2,17 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import { reportBrokenImage } from '@/lib/broken-image-reporter';
+import type { ImageModuleKey } from '@/lib/image-health';
 
 interface ToolIconProps {
   url: string;
   title: string;
   iconUrl?: string;
+  /** 图片体检：失效上报时关联的模块 */
+  module?: ImageModuleKey;
+  /** 图片体检：失效上报时关联的记录 id */
+  recordId?: string;
 }
 
 const COLOR_PALETTES = [
@@ -37,7 +43,7 @@ const getDomain = (urlString: string): string => {
   }
 };
 
-export function ToolIcon({ url, title, iconUrl }: ToolIconProps) {
+export function ToolIcon({ url, title, iconUrl, module, recordId }: ToolIconProps) {
   const [currentProviderIndex, setCurrentProviderIndex] = useState(0);
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
@@ -62,6 +68,10 @@ export function ToolIcon({ url, title, iconUrl }: ToolIconProps) {
   const finalIconUrl = iconUrls[currentProviderIndex];
 
   const handleImageError = () => {
+    // 仅当存储的自定义图标（列表首位）加载失败时上报；favicon 兜底失败不算数据失效
+    if (currentProviderIndex === 0 && isValidIconUrl && module && recordId) {
+      reportBrokenImage(iconUrl as string, module, recordId);
+    }
     if (currentProviderIndex < iconUrls.length - 1) {
       // 尝试下一个图标服务
       setCurrentProviderIndex(prev => prev + 1);

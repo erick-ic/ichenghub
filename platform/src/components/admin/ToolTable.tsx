@@ -103,6 +103,20 @@ export function ToolTable({ tools }: ToolTableProps) {
     }
   }, [searchParams, pathname, router])
 
+  // 支持通过 ?edit=<id> 直接打开对应工具的编辑对话框（图片体检页跳转过来时使用）
+  useEffect(() => {
+    const editId = searchParams.get('edit')
+    if (!editId) return
+    const target = tools.find((t) => t.id === editId)
+    if (target) {
+      setEditingTool(target)
+      setIsEditDialogOpen(true)
+    }
+    const params = new URLSearchParams(searchParams)
+    params.delete('edit')
+    router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`)
+  }, [searchParams, pathname, router, tools])
+
   const categories = useMemo(
     () => Array.from(new Set(tools.map((t) => t.category).filter(Boolean))),
     [tools]

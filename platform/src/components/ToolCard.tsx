@@ -8,6 +8,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import { trackResourceAction } from '@/app/actions/statsActions';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
+import { reportBrokenImage, BROKEN_IMAGE_PLACEHOLDER } from '@/lib/broken-image-reporter';
 
 interface ToolCardProps {
   tool: {
@@ -30,12 +31,20 @@ export default function ToolCard({ tool, priority = false }: ToolCardProps) {
   const pathname = usePathname();
   const locale = useLocale();
   const [showModal, setShowModal] = useState(false);
+  const [logoBroken, setLogoBroken] = useState(false);
   useBodyScrollLock(showModal);
   useEscapeKey(showModal, () => setShowModal(false));
   const t = useTranslations('HomePage');
 
   const title = tool.displayName || tool.name;
   const description = tool.displayDesc || tool.desc;
+
+  // logo 破图兜底：上报并切换为占位图
+  const handleLogoError = () => {
+    if (logoBroken) return;
+    reportBrokenImage(tool.logoUrl, 'tool', tool.id);
+    setLogoBroken(true);
+  };
 
   const handleClick = () => {
     const fullPath = `/${locale}${pathname}`;
@@ -66,7 +75,7 @@ export default function ToolCard({ tool, priority = false }: ToolCardProps) {
       >
         <div className="relative aspect-[4/3] w-full overflow-hidden">
           <Image
-            src={tool.logoUrl}
+            src={logoBroken ? BROKEN_IMAGE_PLACEHOLDER : tool.logoUrl}
             alt={title}
             fill
             priority={priority}
@@ -77,6 +86,7 @@ export default function ToolCard({ tool, priority = false }: ToolCardProps) {
               objectPosition: 'top center'
             }}
             unoptimized={tool.logoUrl?.startsWith('http')}
+            onError={handleLogoError}
           />
           <div className="absolute inset-0 bg-black/5 transition-opacity duration-300 group-hover:opacity-0" />
         </div>

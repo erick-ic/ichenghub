@@ -7,6 +7,7 @@ import { useLocale } from 'next-intl';
 import { trackResourceAction } from '@/app/actions/statsActions';
 import { copyToClipboard } from '@/lib/copyUtils';
 import { normalizePromptImages } from '@/lib/prompt-images';
+import { reportBrokenImage, BROKEN_IMAGE_PLACEHOLDER } from '@/lib/broken-image-reporter';
 
 export interface PromptData {
   id: string;
@@ -52,6 +53,20 @@ export default function PromptCard({ data, onBeforeNavigate }: PromptCardProps) 
   const [isTransitionEnabled, setIsTransitionEnabled] = useState(true);
   const trackIndexRef = useRef(trackIndex);
   trackIndexRef.current = trackIndex;
+
+  // 破图兜底：记录失效 URL，切换为占位图并静默上报
+  const [brokenUrls, setBrokenUrls] = useState<Record<string, boolean>>({});
+  const handleImageError = useCallback(
+    (url: string) => {
+      if (!url) return;
+      setBrokenUrls((prev) => {
+        if (prev[url]) return prev;
+        reportBrokenImage(url, 'prompt', data.id);
+        return { ...prev, [url]: true };
+      });
+    },
+    [data.id]
+  );
 
   useEffect(() => {
     setIsTransitionEnabled(false);
@@ -261,18 +276,22 @@ export default function PromptCard({ data, onBeforeNavigate }: PromptCardProps) 
             }
           }}
         >
-          {loopImages.map((src, idx) => (
+          {loopImages.map((src, idx) => {
+            const isBroken = !!brokenUrls[src];
+            return (
             <div key={`${src}-${idx}`} className="relative h-full w-full shrink-0 overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={src}
+                src={isBroken ? BROKEN_IMAGE_PLACEHOLDER : src}
                 alt={hasMultiple ? `${data.title} (${safeIndex + 1}/${images.length})` : data.title}
                 loading="lazy"
                 decoding="async"
+                onError={() => handleImageError(src)}
                 className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover/card:scale-[1.04]"
               />
             </div>
-          ))}
+            );
+          })}
         </div>
 
         {hasMultiple && (

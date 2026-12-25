@@ -100,6 +100,20 @@ export function LinkTable({ links }: LinkTableProps) {
     }
   }, [searchParams, pathname, router])
 
+  // 支持通过 ?edit=<id> 直接打开对应导航的编辑对话框（图片体检页跳转过来时使用）
+  useEffect(() => {
+    const editId = searchParams.get('edit')
+    if (!editId) return
+    const target = links.find((l) => l.id === editId)
+    if (target) {
+      setEditingLink(target)
+      setIsEditDialogOpen(true)
+    }
+    const params = new URLSearchParams(searchParams)
+    params.delete('edit')
+    router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`)
+  }, [searchParams, pathname, router, links])
+
   const categories = useMemo(
     () => Array.from(new Set(links.map((l) => l.category).filter(Boolean))),
     [links]

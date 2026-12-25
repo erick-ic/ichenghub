@@ -4,3 +4,6 @@
 
 .DS_Store
 .wrangler/
+
+# TRAE IDE 本地工作目录（计划文档、会话记忆等中间产物）
+.trae/

@@ -65,6 +65,23 @@ model Prompt {
   favoritedBy UserPromptFavorite[]
 }
 
+// 失效图片聚合报告：按图片 URL 唯一聚合，集中发现与批量替换的数据源（覆盖提示词/工具/导航等模块）
+model BrokenImageReport {
+  id          String    @id @default(cuid())
+  imageUrl    String    @unique // 失效图片 URL，唯一键聚合（同图被多条记录引用只记一条）
+  refs        Json      // 引用该图的位置列表：[{ module: 'prompt'|'tool'|'link', recordId: string }]
+  source          String    @default("FRONTEND") // FRONTEND 前台上报 / SCAN 主动扫描
+  lastCheckStatus String? // 最近一次主动检测结论：broken / suspicious（前台上报时为空，待扫描确认）
+  status          String    @default("PENDING") // PENDING / FIXED / IGNORED
+  reportCount Int       @default(1)
+  firstSeenAt DateTime  @default(now()) @db.Timestamptz(0)
+  lastSeenAt  DateTime  @default(now()) @db.Timestamptz(0)
+  checkedAt   DateTime? @db.Timestamptz(0) // 最近一次主动校验时间
+  resolvedAt  DateTime? @db.Timestamptz(0) // 标记已修复/忽略的时间
+
+  @@index([status, lastSeenAt])
+}
+
 model ToolSubmission {
   id                String    @id @default(cuid())
   name              String

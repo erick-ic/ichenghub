@@ -25,17 +25,22 @@ export default async function IBackendLayout({
   }
 
   let pendingCount = 0;
+  let pendingBrokenCount = 0;
   try {
-    const [pendingTools, pendingDemands] = await Promise.all([
+    const [pendingTools, pendingDemands, brokenCount] = await Promise.all([
       prisma.toolSubmission.count({ where: { status: 'PENDING' } }),
       prisma.toolDemand.count({ where: { status: 'PENDING' } }),
+      prisma.brokenImageReport.count({ where: { status: 'PENDING' } }),
     ]);
     pendingCount = pendingTools + pendingDemands;
+    pendingBrokenCount = brokenCount;
   } catch (error) {
     console.error('[ibackend/layout] Failed to count pending submissions:', error);
   }
 
   return (
-    <AdminLayout pendingSubmissionCount={pendingCount}>{children}</AdminLayout>
+    <AdminLayout pendingSubmissionCount={pendingCount} pendingBrokenCount={pendingBrokenCount}>
+      {children}
+    </AdminLayout>
   );
 }

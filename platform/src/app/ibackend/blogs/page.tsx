@@ -189,6 +189,8 @@ function BlogsPageContent() {
     currentPage: 1,
     pageSize: 20,
   });
+  // 右上角列表状态统计（基于当前筛选条件，与工具管理保持一致）
+  const [stats, setStats] = useState({ total: 0, publishedCount: 0, draftCount: 0 });
 
   const currentPage = parseInt(searchParams.get('page') || '1');
 
@@ -240,6 +242,11 @@ function BlogsPageContent() {
         totalPages: result.totalPages || 1,
         currentPage: result.currentPage || 1,
         pageSize: result.pageSize || 20,
+      });
+      setStats({
+        total: result.total || 0,
+        publishedCount: result.publishedCount || 0,
+        draftCount: result.draftCount || 0,
       });
     }
     setLoading(false);
@@ -353,9 +360,22 @@ function BlogsPageContent() {
     <div className="space-y-6">
       <AdminToast toast={toast} onClose={() => setToast(null)} />
 
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">博客文章管理</h1>
-        <p className="text-slate-500 mt-1">管理所有博客文章</p>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">博客文章管理</h1>
+          <p className="text-slate-500 mt-1">管理所有博客文章</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium">
+            共 {stats.total} 篇
+          </span>
+          <span className="rounded-full bg-emerald-50 px-2.5 py-1 font-medium text-emerald-700">
+            已发布 {stats.publishedCount}
+          </span>
+          <span className="rounded-full bg-amber-50 px-2.5 py-1 font-medium text-amber-700">
+            草稿 {stats.draftCount}
+          </span>
+        </div>
       </div>
 
       <div className="admin-sticky-toolbar flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

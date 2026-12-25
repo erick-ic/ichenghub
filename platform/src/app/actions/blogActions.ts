@@ -246,7 +246,7 @@ export async function getBlogs(
 
     const where = conditions.length > 0 ? { AND: conditions } : {};
 
-    const [blogs, total, categoryRows] = await Promise.all([
+    const [blogs, total, categoryRows, publishedCount, draftCount] = await Promise.all([
       prisma.blog.findMany({
         where,
         orderBy: [
@@ -262,6 +262,8 @@ export async function getBlogs(
         select: { categoryZh: true },
         orderBy: { categoryZh: 'asc' },
       }),
+      prisma.blog.count({ where: { ...where, status: 1 } }),
+      prisma.blog.count({ where: { ...where, status: 0 } }),
     ]);
 
     const categories = categoryRows
@@ -270,7 +272,7 @@ export async function getBlogs(
 
     const totalPages = Math.max(1, Math.ceil(total / safePageSize));
 
-    return { success: true, blogs, total, totalPages, currentPage: safePage, pageSize: safePageSize, categories };
+    return { success: true, blogs, total, totalPages, currentPage: safePage, pageSize: safePageSize, categories, publishedCount, draftCount };
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : '获取文章列表失败';
     console.error('Failed to get blogs:', error);

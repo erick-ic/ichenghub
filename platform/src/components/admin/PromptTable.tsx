@@ -2,8 +2,9 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
+import Link from 'next/link'
 import Image from 'next/image'
-import { Plus, Pencil, Trash2, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, ArrowUpToLine, Eye, Heart, Star } from 'lucide-react'
+import { Plus, Pencil, Trash2, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, ArrowUpToLine, Eye, Heart, Star, ScanSearch } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog'
@@ -43,9 +44,15 @@ interface Prompt {
 
 interface PromptTableProps {
   prompts: Prompt[]
+  brokenPromptIds?: string[]
+  pendingBrokenCount?: number
 }
 
-export function PromptTable({ prompts }: PromptTableProps) {
+export function PromptTable({
+  prompts,
+  brokenPromptIds = [],
+  pendingBrokenCount = 0,
+}: PromptTableProps) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -74,6 +81,8 @@ export function PromptTable({ prompts }: PromptTableProps) {
     toastTimerRef.current = setTimeout(() => setToast(null), 3000)
   }
 
+  const brokenSet = useMemo(() => new Set(brokenPromptIds), [brokenPromptIds])
+
   const isFiltered = Boolean(searchParams.get('q')) || statusFilter !== 'ALL' || categoryFilter !== 'ALL'
 
   useEffect(() => {
@@ -86,6 +95,22 @@ export function PromptTable({ prompts }: PromptTableProps) {
       router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`)
     }
   }, [searchParams, pathname, router])
+
+  // 支持通过 ?edit=<id> 直接打开对应提示词的编辑对话框（图片体检页跳转过来时使用）
+  useEffect(() => {
+    const editId = searchParams.get('edit')
+    if (!editId) return
+    const target = prompts.find((p) => p.id === editId)
+    if (target) {
+      const normalized = normalizePromptImages(target.imageUrl, target.imageUrls)
+      setEditingPrompt(target)
+      setFormImages(normalized.length > 0 ? normalized : [''])
+      setIsFormOpen(true)
+    }
+    const params = new URLSearchParams(searchParams)
+    params.delete('edit')
+    router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`)
+  }, [searchParams, pathname, router, prompts])
 
   const categories = useMemo(
     () => Array.from(new Set(prompts.map((p) => p.category).filter(Boolean))),
@@ -255,6 +280,18 @@ export function PromptTable({ prompts }: PromptTableProps) {
         </div>
         <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
           <AdminJsonIoActions module="prompts" onNotify={showToastMessage} />
+          <Link
+            href="/ibackend/images"
+            className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:border-slate-300 hover:text-slate-900 sm:col-span-1"
+          >
+            <ScanSearch className="h-3.5 w-3.5" />
+            图片体检
+            {pendingBrokenCount > 0 && (
+              <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold leading-none text-white">
+                {pendingBrokenCount > 99 ? '99+' : pendingBrokenCount}
+              </span>
+            )}
+          </Link>
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
           <DialogTrigger asChild>
             <Button
@@ -424,8 +461,19 @@ export function PromptTable({ prompts }: PromptTableProps) {
                         )}
                       </button>
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-semibold text-slate-900" title={prompt.title}>
-                          {prompt.title}
+                        <div className="flex items-center gap-1.5">
+                          {brokenSet.has(prompt.id) && (
+                            <span
+                              className="relative flex h-2 w-2 shrink-0"
+                              title="该提示词存在失效图片"
+                            >
+                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-60" />
+                              <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
+                            </span>
+                          )}
+                          <div className="truncate text-sm font-semibold text-slate-900" title={prompt.title}>
+                            {prompt.title}
+                          </div>
                         </div>
                         {prompt.titleEn && (
                           <div className="mt-0.5 truncate text-xs text-slate-400" title={prompt.titleEn}>
