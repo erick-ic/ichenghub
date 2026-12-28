@@ -385,7 +385,7 @@ function ActivityDetailDialog({
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState<PageSizeOption>(DEFAULT_DIALOG_PAGE_SIZE)
 
-  const [items, setItems] = useState<ActivityItem[]>(initialActivities.slice(0, DEFAULT_DIALOG_PAGE_SIZE))
+  const [items, setItems] = useState<ActivityItem[]>([])
   const [total, setTotal] = useState<number>(initialTotalCount ?? initialActivities.length)
   const [totalPages, setTotalPages] = useState<number>(
     Math.max(1, Math.ceil((initialTotalCount ?? initialActivities.length) / DEFAULT_DIALOG_PAGE_SIZE))
@@ -411,24 +411,29 @@ function ActivityDetailDialog({
   const [error, setError] = useState<string | null>(null)
   const listScrollRef = useRef<HTMLDivElement | null>(null)
 
-  // 每次打开弹窗时，同步卡片当前的筛选条件
+  // 关闭弹窗时重置筛选状态与列表，确保下次打开直接以最新参数发一次干净请求、不闪烁旧数据
   useEffect(() => {
-    if (!open) return
+    if (open) return
     setIdentityFilter(initialIdentityFilter)
     setActionScope(initialActionScope)
     setQueryInput('')
     setDebouncedQuery('')
     setPage(1)
+    setItems([])
+    setError(null)
   }, [open, initialIdentityFilter, initialActionScope])
 
   // 搜索关键词防抖
   useEffect(() => {
+    if (!open) return
+    const trimmed = queryInput.trim()
+    if (trimmed === debouncedQuery) return
     const timer = setTimeout(() => {
-      setDebouncedQuery(queryInput.trim())
+      setDebouncedQuery(trimmed)
       setPage(1)
     }, 250)
     return () => clearTimeout(timer)
-  }, [queryInput])
+  }, [open, queryInput, debouncedQuery])
 
   // 按需服务端分页拉取全周期明细
   useEffect(() => {

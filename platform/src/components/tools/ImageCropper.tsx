@@ -428,6 +428,8 @@ export default function ImageCropper({ toolId = null }: ImageCropperProps) {
   const copyingRef = useRef(false);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cropInitForRef = useRef<string | null>(null);
+  const imgUrlRef = useRef<string | null>(null);
+  imgUrlRef.current = img?.url ?? null;
   const draftDragRef = useRef<number | null>(null);
   const dragRef = useRef<{
     mode: HandleId | 'move' | 'pan';
@@ -769,6 +771,10 @@ export default function ImageCropper({ toolId = null }: ImageCropperProps) {
   useEffect(
     () => () => {
       if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      if (imgUrlRef.current) {
+        URL.revokeObjectURL(imgUrlRef.current);
+        imgUrlRef.current = null;
+      }
     },
     [],
   );
@@ -1000,17 +1006,25 @@ export default function ImageCropper({ toolId = null }: ImageCropperProps) {
     // 角点等比缩放（正圆/六边形/超椭圆与固定比例矩形）
     if (drag.ratio) {
       const R = drag.ratio;
-      const anchorX = drag.mode.includes('w') ? start.x + start.w : start.x;
-      const anchorY = drag.mode.includes('n') ? start.y + start.h : start.y;
-      const movingX = drag.mode.includes('w') ? start.x + dx : start.x + start.w + dx;
-      const maxW = drag.mode.includes('w') ? anchorX : sw - anchorX;
-      const maxH = drag.mode.includes('n') ? anchorY : sh - anchorY;
-      let newW = Math.abs(movingX - anchorX);
-      newW = clamp(newW, MIN_CROP_SIZE, Math.min(maxW, maxH * R));
+      const isWest = drag.mode.includes('w');
+      const isNorth = drag.mode.includes('n');
+      const anchorX = isWest ? start.x + start.w : start.x;
+      const anchorY = isNorth ? start.y + start.h : start.y;
+      const deltaW = isWest ? -dx : dx;
+      const deltaH = isNorth ? -dy : dy;
+      const rawW =
+        Math.abs(deltaW) >= Math.abs(deltaH * R)
+          ? start.w + deltaW
+          : (start.h + deltaH) * R;
+      const maxW = isWest ? anchorX : sw - anchorX;
+      const maxH = isNorth ? anchorY : sh - anchorY;
+      const maxAllowedW = Math.min(maxW, maxH * R);
+      const minW = Math.min(Math.max(MIN_CROP_SIZE, MIN_CROP_SIZE * R), maxAllowedW);
+      const newW = clamp(rawW, minW, maxAllowedW);
       const newH = newW / R;
       setCrop({
-        x: drag.mode.includes('w') ? anchorX - newW : anchorX,
-        y: drag.mode.includes('n') ? anchorY - newH : anchorY,
+        x: isWest ? anchorX - newW : anchorX,
+        y: isNorth ? anchorY - newH : anchorY,
         w: newW,
         h: newH,
       });
@@ -1251,18 +1265,8 @@ export default function ImageCropper({ toolId = null }: ImageCropperProps) {
   }, [canFinishCustom, draftPoints]);
 
   const handleChangeImage = useCallback(() => {
-    setImg(prev => {
-      revokeImg(prev);
-      return null;
-    });
-    setError(null);
-    setCopied(false);
-    cropInitForRef.current = null;
-    setIsDrawingCustom(false);
-    setDraftPoints([]);
-    draftDragRef.current = null;
     fileInputRef.current?.click();
-  }, [revokeImg]);
+  }, []);
 
   // ===== 导出合成（仅导出/复制动作触发，绝不进入交互热路径）=====
   const exportBlob = useCallback(

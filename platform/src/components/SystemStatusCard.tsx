@@ -99,6 +99,7 @@ export function SystemStatusCard({
   const [errorCount, setErrorCount] = useState(rawErrorCount);
   const [recent24hCount, setRecent24hCount] = useState(recent24hErrorCount);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [refreshSpinning, setRefreshSpinning] = useState(false);
   const [hasLoaded, setHasLoaded] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -155,23 +156,26 @@ export function SystemStatusCard({
   async function openModal() {
     setModalOpen(true);
     setConfirmClear(false);
+    setErrorMsg(null);
     await fetchErrors();
   }
 
   async function fetchErrors(withSpinFeedback = false) {
     setLoading(true);
+    setErrorMsg(null);
     if (withSpinFeedback) setRefreshSpinning(true);
     const startedAt = Date.now();
     try {
       const res = await fetch('/api/system/errors', { cache: 'no-store' });
-      if (!res.ok) throw new Error(`Failed to load error logs: ${res.status}`);
+      if (!res.ok) throw new Error(`加载错误日志失败 (${res.status})`);
       const data = await res.json();
       const nextErrors = Array.isArray(data.errors) ? data.errors : [];
       setErrors(nextErrors);
       setErrorCount(nextErrors.length);
       setRecent24hCount(countRecent24hErrors(nextErrors));
-    } catch {
+    } catch (err) {
       setErrors([]);
+      setErrorMsg(err instanceof Error ? err.message : '加载错误日志失败，请稍后重试');
     } finally {
       setHasLoaded(true);
       setLoading(false);
@@ -184,13 +188,17 @@ export function SystemStatusCard({
 
   async function handleClear() {
     setLoading(true);
+    setErrorMsg(null);
     try {
       const res = await fetch('/api/system/errors', { method: 'DELETE' });
-      if (!res.ok) throw new Error(`Failed to clear error logs: ${res.status}`);
+      if (!res.ok) throw new Error(`清空错误日志失败 (${res.status})`);
       setErrors([]);
       setErrorCount(0);
       setRecent24hCount(0);
       setExpanded({});
+      setConfirmClear(false);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : '清空错误日志失败，请稍后重试');
       setConfirmClear(false);
     } finally {
       setLoading(false);
@@ -398,6 +406,24 @@ export function SystemStatusCard({
           </div>
         )}
 
+        {/* 错误提示条 */}
+        {errorMsg && (
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-red-100 bg-red-50 px-5 py-2.5 text-xs text-red-700 sm:px-6">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-[#e52129]" />
+              <span>{errorMsg}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => fetchErrors(true)}
+              disabled={loading}
+              className="shrink-0 rounded-md bg-white px-2 py-1 font-medium text-red-700 ring-1 ring-red-200 transition-colors hover:bg-red-100/60 disabled:opacity-50"
+            >
+              重试
+            </button>
+          </div>
+        )}
+
         {/* 独立滚动日志区 */}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-slate-50/50">
           {!hasLoaded && loading ? (
@@ -405,11 +431,19 @@ export function SystemStatusCard({
               加载中…
             </div>
           ) : errors.length === 0 ? (
-            <div className="flex min-h-[220px] flex-col items-center justify-center p-12 text-center text-slate-400">
-              <div className="mb-3 text-4xl">✨</div>
-              <div className="font-medium text-slate-700">近 7 天暂无错误日志明细</div>
-              <div className="mt-1 text-xs text-slate-400">错误明细保留近 7 天，状态计数每 24 小时重置</div>
-            </div>
+            errorMsg ? (
+              <div className="flex min-h-[220px] flex-col items-center justify-center p-12 text-center text-slate-400">
+                <AlertTriangle className="mb-3 h-8 w-8 text-[#e52129]" />
+                <div className="font-medium text-slate-700">错误日志加载失败</div>
+                <div className="mt-1 text-xs text-slate-400">请检查网络或点击上方「重试」按钮重新加载</div>
+              </div>
+            ) : (
+              <div className="flex min-h-[220px] flex-col items-center justify-center p-12 text-center text-slate-400">
+                <div className="mb-3 text-4xl">✨</div>
+                <div className="font-medium text-slate-700">近 7 天暂无错误日志明细</div>
+                <div className="mt-1 text-xs text-slate-400">错误明细保留近 7 天，状态计数每 24 小时重置</div>
+              </div>
+            )
           ) : filteredErrors.length === 0 ? (
             <div className="p-14 text-center text-sm text-slate-400">
               没有匹配当前筛选条件的日志记录

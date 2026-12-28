@@ -115,7 +115,7 @@ export default function VideoToGifPreviewPanel({
     const video = videoRef.current;
     if (!video) return;
     video.playbackRate = options.speed;
-  }, [options.speed, videoUrl]);
+  }, [options.speed, videoUrl, activeTab]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -124,7 +124,7 @@ export default function VideoToGifPreviewPanel({
       video.currentTime = options.startTime;
       setCurrentTime(options.startTime);
     }
-  }, [options.startTime, options.endTime, metadata]);
+  }, [options.startTime, options.endTime, metadata, activeTab]);
 
   const handleFileList = (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -340,12 +340,16 @@ export default function VideoToGifPreviewPanel({
           }}
           onDragOver={(e) => {
             e.preventDefault();
-            setIsDragging(true);
+            if (!isProbing) setIsDragging(true);
           }}
-          onDragLeave={() => setIsDragging(false)}
+          onDragLeave={(e) => {
+            if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+            setIsDragging(false);
+          }}
           onDrop={(e) => {
             e.preventDefault();
             setIsDragging(false);
+            if (isProbing) return;
             handleFileList(e.dataTransfer.files);
           }}
           className={`group relative flex-1 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-14 sm:py-20 text-center transition-all cursor-pointer ${
@@ -550,6 +554,17 @@ export default function VideoToGifPreviewPanel({
                   muted
                   playsInline
                   preload="auto"
+                  onLoadedMetadata={(e) => {
+                    const video = e.currentTarget;
+                    video.playbackRate = options.speed;
+                    if (
+                      video.currentTime < options.startTime - 0.05 ||
+                      video.currentTime > options.endTime + 0.05
+                    ) {
+                      video.currentTime = options.startTime;
+                      setCurrentTime(options.startTime);
+                    }
+                  }}
                   onPlay={() => setIsPlaying(true)}
                   onPause={() => setIsPlaying(false)}
                   onTimeUpdate={handleVideoTimeUpdate}

@@ -400,6 +400,7 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
 
   const handleDragLeave = useCallback((e: React.DragEvent) => {
     e.preventDefault();
+    if (e.currentTarget.contains(e.relatedTarget as Node)) return;
     setIsDragging(false);
   }, []);
 
@@ -422,18 +423,28 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
     if (files && files.length > 0) {
       handleFileSelect(files[0]);
     }
+    e.target.value = '';
   }, [handleFileSelect]);
 
-  const handlePaste = useCallback((e: React.ClipboardEvent<HTMLDivElement>) => {
-    const files = e.clipboardData?.files;
-    if (files && files.length > 0) {
-      const file = files[0];
-      if (file.type.startsWith('image/')) {
-        e.preventDefault();
-        handleFileSelect(file);
+  // Global Ctrl+V / Cmd+V paste support
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of Array.from(items)) {
+        if (item.kind === 'file' && item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            void handleFileSelectRef.current(file);
+            break;
+          }
+        }
       }
-    }
-  }, [handleFileSelect]);
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, []);
 
   const handleDownload = useCallback(async () => {
     if (!compressedImage) return;
@@ -481,7 +492,7 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
     : false;
 
   return (
-    <div onPaste={handlePaste}>
+    <div>
       <div className="max-w-2xl mx-auto">
       <input
         ref={fileInputRef}

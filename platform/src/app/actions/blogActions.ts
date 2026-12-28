@@ -246,16 +246,7 @@ export async function getBlogs(
 
     const where = conditions.length > 0 ? { AND: conditions } : {};
 
-    const [blogs, total, categoryRows, publishedCount, draftCount] = await Promise.all([
-      prisma.blog.findMany({
-        where,
-        orderBy: [
-          { sortOrder: 'asc' },
-          { createdAt: 'desc' },
-        ],
-        skip: (safePage - 1) * safePageSize,
-        take: safePageSize,
-      }),
+    const [total, categoryRows, publishedCount, draftCount] = await Promise.all([
       prisma.blog.count({ where }),
       prisma.blog.findMany({
         distinct: ['categoryZh'],
@@ -266,13 +257,24 @@ export async function getBlogs(
       prisma.blog.count({ where: { ...where, status: 0 } }),
     ]);
 
+    const totalPages = Math.max(1, Math.ceil(total / safePageSize));
+    const clampedPage = totalPages > 0 ? Math.max(1, Math.min(safePage, totalPages)) : 1;
+
+    const blogs = await prisma.blog.findMany({
+      where,
+      orderBy: [
+        { sortOrder: 'asc' },
+        { createdAt: 'desc' },
+      ],
+      skip: (clampedPage - 1) * safePageSize,
+      take: safePageSize,
+    });
+
     const categories = categoryRows
       .map((row) => row.categoryZh?.trim())
       .filter((c): c is string => Boolean(c));
 
-    const totalPages = Math.max(1, Math.ceil(total / safePageSize));
-
-    return { success: true, blogs, total, totalPages, currentPage: safePage, pageSize: safePageSize, categories, publishedCount, draftCount };
+    return { success: true, blogs, total, totalPages, currentPage: clampedPage, pageSize: safePageSize, categories, publishedCount, draftCount };
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : '获取文章列表失败';
     console.error('Failed to get blogs:', error);

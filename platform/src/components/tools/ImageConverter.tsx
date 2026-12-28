@@ -170,6 +170,7 @@ export default function ImageConverter({
   // Monotonically increasing run ID so stale in-flight conversions never overwrite newer runs
   const runVersionRef = useRef(0);
   const hasConvertedOnceRef = useRef(false);
+  const mountedRef = useRef(true);
 
   const previewItem = previewItemId ? items.find((i) => i.id === previewItemId) ?? null : null;
   useBodyScrollLock(previewItem !== null);
@@ -183,7 +184,9 @@ export default function ImageConverter({
 
   // Clean up Object URLs on unmount
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       itemsRef.current.forEach((item) => {
         if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
         if (item.result?.url) URL.revokeObjectURL(item.result.url);
@@ -411,9 +414,10 @@ export default function ImageConverter({
 
   const decodeHeicPreviews = useCallback(async (heicItems: Array<{ id: string; file: File }>) => {
     for (const entry of heicItems) {
-      // Skip if user already removed this item
-      if (!itemsRef.current.some((i) => i.id === entry.id)) continue;
+      // Skip if unmounted or user already removed this item
+      if (!mountedRef.current || !itemsRef.current.some((i) => i.id === entry.id)) continue;
       await yieldFrame();
+      if (!mountedRef.current || !itemsRef.current.some((i) => i.id === entry.id)) continue;
       try {
         let previewBlob: Blob;
         try {
@@ -441,22 +445,31 @@ export default function ImageConverter({
         } catch {
           // Non-fatal fallback
         }
-        // Check again in case removed while decoding
-        if (!itemsRef.current.some((i) => i.id === entry.id)) continue;
+        // Check again in case unmounted or removed while decoding
+        if (!mountedRef.current || !itemsRef.current.some((i) => i.id === entry.id)) continue;
         const decodedFile = new File(
           [previewBlob],
           entry.file.name.replace(/\.[^/.]+$/, '.jpg'),
           { type: 'image/jpeg' },
         );
         const url = URL.createObjectURL(previewBlob);
-        setItems((prev) =>
-          prev.map((item) =>
+        if (!mountedRef.current) {
+          URL.revokeObjectURL(url);
+          return;
+        }
+        setItems((prev) => {
+          if (!prev.some((i) => i.id === entry.id)) {
+            URL.revokeObjectURL(url);
+            return prev;
+          }
+          return prev.map((item) =>
             item.id === entry.id
               ? { ...item, previewUrl: url, decodedFile, previewLoading: false }
               : item,
-          ),
-        );
+          );
+        });
       } catch {
+        if (!mountedRef.current) return;
         setItems((prev) =>
           prev.map((item) =>
             item.id === entry.id ? { ...item, previewLoading: false } : item,
@@ -681,6 +694,7 @@ export default function ImageConverter({
     const doneItems = items.filter((item) => item.status === 'done' && item.result);
     if (doneItems.length === 0 || isZipping) return;
 
+    setGlobalError(null);
     setIsZipping(true);
     try {
       const zipBlob = await createZipBlob(
@@ -698,6 +712,13 @@ export default function ImageConverter({
       document.body.removeChild(a);
       window.setTimeout(() => URL.revokeObjectURL(url), 5000);
       trackResourceAction(null, 'TOOL', 'IMAGE_CONVERT_DOWNLOAD_ZIP', analyticsPath).catch(() => {});
+    } catch (err) {
+      console.error('ZIP export failed:', err);
+      setGlobalError(
+        isEn
+          ? 'Failed to create ZIP archive. Please try again or download files individually.'
+          : '打包 ZIP 失败，请稍后重试或逐张下载图片。',
+      );
     } finally {
       setIsZipping(false);
     }

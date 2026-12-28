@@ -129,26 +129,36 @@ export default function FavoriteButton({
 
   if (variant === 'compact') {
     return (
-      <button
-        type="button"
-        disabled={isAnimating}
-        onClick={handleFavorite}
-        aria-pressed={isFavorited}
-        aria-label={ariaLabel}
-        title={ariaLabel}
-        className={`inline-flex items-center ${resourceType === 'BLOG' ? 'gap-1.5' : 'gap-1'} text-xs font-normal tabular-nums transition-colors ${
-          isFavorited
-            ? 'text-amber-500'
-            : 'text-gray-400 dark:text-gray-500 hover:text-[#e52129]'
-        }`}
-      >
-        <Star
-          className={resourceType === 'BLOG' ? 'w-4 h-4 shrink-0' : 'w-3 h-3'}
-          fill={isFavorited ? 'currentColor' : 'none'}
-          strokeWidth={1.6}
-        />
-        <span>{favoritesCount}</span>
-      </button>
+      <span className="relative inline-flex items-center">
+        <button
+          type="button"
+          disabled={isAnimating}
+          onClick={handleFavorite}
+          aria-pressed={isFavorited}
+          aria-label={ariaLabel}
+          title={ariaLabel}
+          className={`inline-flex items-center ${resourceType === 'BLOG' ? 'gap-1.5' : 'gap-1'} text-xs font-normal tabular-nums transition-colors ${
+            isFavorited
+              ? 'text-amber-500'
+              : 'text-gray-400 dark:text-gray-500 hover:text-[#e52129]'
+          }`}
+        >
+          <Star
+            className={resourceType === 'BLOG' ? 'w-4 h-4 shrink-0' : 'w-3 h-3'}
+            fill={isFavorited ? 'currentColor' : 'none'}
+            strokeWidth={1.6}
+          />
+          <span>{favoritesCount}</span>
+        </button>
+        {errorMessage && (
+          <span
+            role="alert"
+            className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-red-600 px-2 py-0.5 text-[11px] font-medium text-white shadow-md"
+          >
+            {errorMessage}
+          </span>
+        )}
+      </span>
     );
   }
 

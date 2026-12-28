@@ -43,6 +43,7 @@ export default function AdminLayout({
   const pathname = usePathname()
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
+  const [logoutError, setLogoutError] = useState<string | null>(null)
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
   const isPopStateRef = useRef(false)
   useBodyScrollLock(isMobileNavOpen)
@@ -111,6 +112,7 @@ export default function AdminLayout({
 
   const handleLogout = async () => {
     setIsLoading(true)
+    setLogoutError(null)
     try {
       const response = await fetch('/api/logout', {
         method: 'POST',
@@ -122,10 +124,12 @@ export default function AdminLayout({
         router.replace('/')
       } else {
         console.error('Logout failed')
+        setLogoutError('退出登录失败，请稍后重试')
         setIsLoading(false)
       }
     } catch (error) {
       console.error('Logout failed:', error)
+      setLogoutError('网络异常，退出登录失败，请稍后重试')
       setIsLoading(false)
     }
   }
@@ -190,7 +194,10 @@ export default function AdminLayout({
         <Button
           variant="ghost"
           className="min-h-11 w-full justify-start gap-3 rounded-xl px-3 py-2 text-sm font-medium text-slate-400 hover:bg-white/[0.07] hover:text-slate-100"
-          onClick={() => setIsConfirmOpen(true)}
+          onClick={() => {
+            setLogoutError(null)
+            setIsConfirmOpen(true)
+          }}
         >
           <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center">
             <LogOut strokeWidth={1.85} className="h-4 w-4 shrink-0" />
@@ -252,7 +259,15 @@ export default function AdminLayout({
         </div>
       )}
 
-      <Dialog open={isConfirmOpen} onOpenChange={(next) => { if (!isLoading) setIsConfirmOpen(next) }}>
+      <Dialog
+        open={isConfirmOpen}
+        onOpenChange={(next) => {
+          if (!isLoading) {
+            setIsConfirmOpen(next)
+            if (!next) setLogoutError(null)
+          }
+        }}
+      >
         <DialogContent className="sm:max-w-[400px]">
           <div className="flex flex-col items-center px-2 pb-2 pt-2 text-center">
             <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-[#e52129] ring-4 ring-red-50/70">
@@ -264,6 +279,11 @@ export default function AdminLayout({
             <DialogDescription className="mt-2.5 max-w-[300px] text-sm leading-relaxed text-slate-500">
               退出后将结束当前管理员会话并返回网站首页，下次进入后台需重新验证。
             </DialogDescription>
+            {logoutError && (
+              <p className="mt-3 w-full rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
+                {logoutError}
+              </p>
+            )}
             <div className="mt-7 flex w-full items-center justify-center gap-3">
               <Button
                 type="button"

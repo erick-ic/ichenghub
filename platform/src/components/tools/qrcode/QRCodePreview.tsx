@@ -7,7 +7,9 @@ import type { QrErrorCode, QrResult } from '@/lib/qrcode/qr-service';
 interface QRCodePreviewProps {
   generatedResult: QrResult | null;
   generating: boolean;
+  downloading?: boolean;
   errorCode: QrErrorCode | null;
+  exportError?: string | null;
   onDownloadSvg: () => void;
   onDownloadPng: () => void;
 }
@@ -15,7 +17,9 @@ interface QRCodePreviewProps {
 export default function QRCodePreview({
   generatedResult,
   generating,
+  downloading = false,
   errorCode,
+  exportError,
   onDownloadSvg,
   onDownloadPng,
 }: QRCodePreviewProps) {
@@ -25,7 +29,7 @@ export default function QRCodePreview({
 
   // 友好错误文案（不暴露第三方库原始异常）
   const errorText =
-    errorCode === 'CONTENT_TOO_LONG' ? t('errors.contentTooLong') : null;
+    errorCode === 'CONTENT_TOO_LONG' ? t('errors.contentTooLong') : exportError ?? null;
 
   return (
     <div className="flex h-full flex-col gap-4">
@@ -66,7 +70,7 @@ export default function QRCodePreview({
         <button
           type="button"
           onClick={onDownloadPng}
-          disabled={!canDownload}
+          disabled={!canDownload || downloading}
           className="inline-flex flex-1 items-center justify-center gap-2 px-4 py-2.5 bg-[#e52129] text-white rounded-xl text-[13px] font-medium hover:bg-red-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <Download className="w-4 h-4" />

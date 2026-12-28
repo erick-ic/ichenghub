@@ -26,6 +26,7 @@ interface QRCodeGeneratorProps {
 
 export default function QRCodeGenerator({ toolId = null }: QRCodeGeneratorProps) {
   const locale = useLocale();
+  const isEn = locale === 'en';
   const analyticsPath = ensureLocaleAnalyticsPath(ANALYTICS_PATH, locale);
   // ===== 核心状态模型 =====
   // draft：textarea 当前正在编辑的原始内容
@@ -36,7 +37,9 @@ export default function QRCodeGenerator({ toolId = null }: QRCodeGeneratorProps)
   const [generatedResult, setGeneratedResult] = useState<QrResult | null>(null);
   const [mode, setMode] = useState<QrMode>('text');
   const [generating, setGenerating] = useState<boolean>(false);
+  const [downloading, setDownloading] = useState<boolean>(false);
   const [errorCode, setErrorCode] = useState<QrErrorCode | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   // 防止生成动作并发重入
   const generatingRef = useRef(false);
@@ -62,6 +65,7 @@ export default function QRCodeGenerator({ toolId = null }: QRCodeGeneratorProps)
     setDraft(value);
     // 编辑过程中清除上次错误展示（不影响已生成的二维码）
     setErrorCode(null);
+    setExportError(null);
   }, []);
 
   const handleGenerate = useCallback(() => {
@@ -71,6 +75,7 @@ export default function QRCodeGenerator({ toolId = null }: QRCodeGeneratorProps)
     generatingRef.current = true;
     setGenerating(true);
     setErrorCode(null);
+    setExportError(null);
 
     // 让 loading 态先绘制，再执行同步生成
     const run = () => {
@@ -108,14 +113,20 @@ export default function QRCodeGenerator({ toolId = null }: QRCodeGeneratorProps)
   }, [generatedResult, toolId, analyticsPath]);
 
   const handleDownloadPng = useCallback(async () => {
-    if (!generatedResult) return;
+    if (!generatedResult || downloading) return;
+    setDownloading(true);
+    setExportError(null);
     try {
       await downloadPng(generatedResult.svgString);
       trackResourceAction(toolId, 'TOOL', 'QR_DOWNLOAD_PNG', analyticsPath).catch(() => {});
     } catch {
-      // 导出失败不向用户暴露底层错误，静默处理
+      setExportError(
+        isEn ? 'Failed to export PNG. Please try again.' : '导出 PNG 失败，请重试。'
+      );
+    } finally {
+      setDownloading(false);
     }
-  }, [generatedResult, toolId, analyticsPath]);
+  }, [generatedResult, downloading, toolId, analyticsPath, isEn]);
 
   // generatedSnapshot 与 generatedResult 一一对应，形成「锁定快照」
   // 任何修改 draft 都不会影响已生成的结果，直至再次点击 Generate
@@ -143,7 +154,9 @@ export default function QRCodeGenerator({ toolId = null }: QRCodeGeneratorProps)
           <QRCodePreview
             generatedResult={generatedResult}
             generating={generating}
+            downloading={downloading}
             errorCode={errorCode}
+            exportError={exportError}
             onDownloadSvg={handleDownloadSvg}
             onDownloadPng={handleDownloadPng}
           />

@@ -22,7 +22,7 @@ export function RangeSelector({ current }: { current: DashboardRange }) {
     if (range === '7d') params.delete('range')
     else params.set('range', range)
     const qs = params.toString()
-    router.replace(qs ? `${pathname}?${qs}` : pathname)
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
   }
 
   return (
@@ -71,7 +71,7 @@ export function TrafficSelector({
     if (traffic === 'all') params.delete('traffic')
     else params.set('traffic', traffic)
     const qs = params.toString()
-    router.replace(qs ? `${pathname}?${qs}` : pathname)
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
   }
 
   return (

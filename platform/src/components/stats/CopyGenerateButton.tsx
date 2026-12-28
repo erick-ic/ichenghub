@@ -25,6 +25,8 @@ export default function CopyGenerateButton({
   const pathname = usePathname();
 
   const handleClick = async () => {
+    window.open(platformUrl, '_blank', 'noopener,noreferrer');
+
     const success = await copyToClipboard(promptText);
     if (success) {
       setIsCopied(true);
@@ -32,7 +34,6 @@ export default function CopyGenerateButton({
     }
 
     const fullPath = `/${locale}${pathname}`;
-    window.open(platformUrl, '_blank', 'noopener,noreferrer');
     trackResourceAction(promptId, 'PROMPT', 'COPY', fullPath).catch(() => {});
   };
 

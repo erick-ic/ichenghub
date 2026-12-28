@@ -353,6 +353,7 @@ export default function ImageSplitter({ toolId = null }: ImageSplitterProps) {
   const handleDragLeave = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (e.currentTarget.contains(e.relatedTarget as Node)) return;
     setIsDraggingFile(false);
   }, []);
 
@@ -693,8 +694,8 @@ export default function ImageSplitter({ toolId = null }: ImageSplitterProps) {
 
   // 仅在打开单块大图预览时按需渲染该单块高清图，关闭或切换时立即释放 ObjectURL
   useEffect(() => {
+    setPreviewTileUrl(null);
     if (!activePreviewTile || !img) {
-      setPreviewTileUrl(null);
       return;
     }
     let cancelled = false;

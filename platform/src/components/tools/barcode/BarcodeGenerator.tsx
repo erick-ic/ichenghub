@@ -28,11 +28,14 @@ interface BarcodeGeneratorProps {
 
 export default function BarcodeGenerator({ toolId = null }: BarcodeGeneratorProps) {
   const locale = useLocale();
+  const isEn = locale === 'en';
   const analyticsPath = ensureLocaleAnalyticsPath(ANALYTICS_PATH, locale);
   const [value, setValue] = useState<string>(INITIAL_VALUE);
   const [options, setOptions] = useState<BarcodeOptions>(DEFAULT_BARCODE_OPTIONS);
   const [result, setResult] = useState<BarcodeRenderResult | null>(null);
   const [isInvalid, setIsInvalid] = useState<boolean>(false);
+  const [downloading, setDownloading] = useState<boolean>(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
   const [copyError, setCopyError] = useState<boolean>(false);
 
@@ -76,12 +79,14 @@ export default function BarcodeGenerator({ toolId = null }: BarcodeGeneratorProp
   const handleOptionsChange = useCallback((patch: Partial<BarcodeOptions>) => {
     setOptions((prev) => ({ ...prev, ...patch }));
     setCopyError(false);
+    setExportError(null);
   }, []);
 
   const handleQuickExample = useCallback((format: BarcodeFormat, sample: string) => {
     setOptions((prev) => ({ ...prev, format }));
     setValue(sample);
     setCopyError(false);
+    setExportError(null);
   }, []);
 
   const handleReset = useCallback(() => {
@@ -90,18 +95,25 @@ export default function BarcodeGenerator({ toolId = null }: BarcodeGeneratorProp
       format: prev.format,
     }));
     setCopyError(false);
+    setExportError(null);
   }, []);
 
   // 仅在显式导出/复制动作时上报埋点，不在输入或滑块拖动时触发服务端请求
   const handleDownloadPng = useCallback(async () => {
-    if (!result) return;
+    if (!result || downloading) return;
+    setDownloading(true);
+    setExportError(null);
     try {
       await downloadBarcodePng(result, options.background, options.format);
       trackResourceAction(toolId, 'TOOL', 'BARCODE_DOWNLOAD_PNG', analyticsPath).catch(() => {});
     } catch {
-      // 导出异常静默处理
+      setExportError(
+        isEn ? 'Failed to export PNG. Please try again.' : '导出 PNG 失败，请重试。'
+      );
+    } finally {
+      setDownloading(false);
     }
-  }, [result, options.background, options.format, toolId, analyticsPath]);
+  }, [result, downloading, options.background, options.format, toolId, analyticsPath, isEn]);
 
   const handleDownloadSvg = useCallback(() => {
     if (!result) return;
@@ -140,6 +152,7 @@ export default function BarcodeGenerator({ toolId = null }: BarcodeGeneratorProp
             onValueChange={(next) => {
               setValue(next);
               setCopyError(false);
+              setExportError(null);
             }}
             onOptionsChange={handleOptionsChange}
             onQuickExample={handleQuickExample}
@@ -157,6 +170,8 @@ export default function BarcodeGenerator({ toolId = null }: BarcodeGeneratorProp
             isEmpty={value.trim() === ''}
             isInvalid={isInvalid}
             lowContrast={lowContrast}
+            downloading={downloading}
+            exportError={exportError}
             copied={copied}
             copyError={copyError}
             onDownloadPng={handleDownloadPng}

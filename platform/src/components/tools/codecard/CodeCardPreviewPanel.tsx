@@ -26,6 +26,7 @@ interface CodeCardPreviewPanelProps {
   isTransparentBg: boolean;
   isZeroPadding: boolean;
   exporting: boolean;
+  exportError?: string | null;
   copied: boolean;
   copyError: boolean;
   handoffBusy: boolean;
@@ -47,6 +48,7 @@ export default function CodeCardPreviewPanel({
   isTransparentBg,
   isZeroPadding,
   exporting,
+  exportError,
   copied,
   copyError,
   handoffBusy,
@@ -166,6 +168,14 @@ export default function CodeCardPreviewPanel({
           </div>
         )}
       </div>
+
+      {/* Export error feedback */}
+      {exportError && (
+        <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-xs text-red-600">
+          <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-red-500" />
+          <span>{exportError}</span>
+        </div>
+      )}
 
       {/* Clipboard fallback hint */}
       {copyError && (

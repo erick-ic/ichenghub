@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { asImageRefs, isImageModuleKey, mergeRefs, type ImageRef } from '@/lib/image-health'
+import {
+  asImageRefs,
+  isHandledReportStatus,
+  isImageModuleKey,
+  mergeRefs,
+  type ImageRef,
+} from '@/lib/image-health'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -50,7 +56,8 @@ export async function POST(request: Request) {
     if (existing) {
       const shouldCount = now.getTime() - existing.lastSeenAt.getTime() > COUNT_WINDOW_MS
       const merged = mergeRefs(asImageRefs(existing.refs), newRefs)
-      const wasResolved = existing.status !== 'PENDING'
+      const isHandled = isHandledReportStatus(existing.status)
+      const shouldReopen = !isHandled && existing.status !== 'PENDING'
 
       await prisma.brokenImageReport.update({
         where: { id: existing.id },
@@ -58,9 +65,9 @@ export async function POST(request: Request) {
           reportCount: shouldCount ? existing.reportCount + 1 : existing.reportCount,
           lastSeenAt: now,
           refs: merged,
-          // 此前已标记修复/忽略，但又被上报说明仍失效，重置回待处理
-          status: wasResolved ? 'PENDING' : existing.status,
-          resolvedAt: wasResolved ? null : undefined,
+          // 此前已标记已修复/已忽略，保持原状态不再回到待处理；此前为正常（OK）则重置回待处理
+          status: shouldReopen ? 'PENDING' : existing.status,
+          resolvedAt: shouldReopen ? null : undefined,
         },
       })
     } else {

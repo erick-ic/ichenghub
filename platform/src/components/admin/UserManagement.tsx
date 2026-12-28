@@ -100,10 +100,10 @@ export default function UserManagement({ tab, users, deletedUsers, stats, provid
   const updateParams = (updates: Record<string, string | null>) => {
     const params = new URLSearchParams(searchParams.toString())
     Object.entries(updates).forEach(([key, value]) => {
-      if (!value || value === 'all') params.delete(key)
+      if (!value || (key === 'provider' && value === 'all')) params.delete(key)
       else params.set(key, value)
     })
-    router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`)
+    router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`, { scroll: false })
   }
 
   const handleSearch = useDebouncedCallback((value: string) => {

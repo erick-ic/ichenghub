@@ -2,7 +2,7 @@
 
 import { useTranslations, useLocale } from 'next-intl';
 import { Minus, ChevronDown, AlertCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { localDateTime, type ExpiryIndicator } from './expiry-indicators';
 
 export default function ExpiryIndicatorFields({ items, onChange }: {
@@ -14,10 +14,20 @@ export default function ExpiryIndicatorFields({ items, onChange }: {
   const [showExpired, setShowExpired] = useState(false);
   const update = (id: string, patch: Partial<ExpiryIndicator>) => onChange(items.map((item) => item.id === id ? { ...item, ...patch } : item));
 
-  // 未过期与过期记录分组，过期记录默认收起，避免编辑时淹没有效指标
+  // 快照每条记录首次出现时是否已过期：避免编辑日期到过去时卡片立刻跳进折叠区，同时保留清空日期(!isFinite)的记录在活跃列表
+  const seenIdsRef = useRef<Set<string>>(new Set());
+  const initiallyExpiredIdsRef = useRef<Set<string>>(new Set());
   const now = Date.now();
-  const activeItems = items.filter((item) => item.expiresAt > now);
-  const expiredItems = items.filter((item) => item.expiresAt <= now);
+  for (const item of items) {
+    if (!seenIdsRef.current.has(item.id)) {
+      seenIdsRef.current.add(item.id);
+      if (Number.isFinite(item.expiresAt) && item.expiresAt <= now) {
+        initiallyExpiredIdsRef.current.add(item.id);
+      }
+    }
+  }
+  const activeItems = items.filter((item) => !initiallyExpiredIdsRef.current.has(item.id));
+  const expiredItems = items.filter((item) => initiallyExpiredIdsRef.current.has(item.id));
 
   const renderCard = (item: ExpiryIndicator, dimmed = false) => <div id={`expiry-${item.id}`} key={item.id}
     className={`mt-3 space-y-3 rounded-xl border p-3 transition-opacity ${dimmed

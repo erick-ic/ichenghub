@@ -4,11 +4,11 @@ import { useEffect, useRef } from 'react';
 import { collectClientTrafficSignals } from '@/lib/client-analytics';
 
 export default function ViewCounter({ id }: { id: string }) {
-  const sentRef = useRef(false);
+  const lastTrackedIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (sentRef.current) return;
-    sentRef.current = true;
+    if (lastTrackedIdRef.current === id) return;
+    lastTrackedIdRef.current = id;
 
     const signals = collectClientTrafficSignals();
     fetch('/api/blog/view', {

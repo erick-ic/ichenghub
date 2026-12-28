@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useMemo, useRef } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
+import { useLocale } from 'next-intl';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
@@ -253,13 +254,15 @@ const LANGUAGE_DISPLAY_NAMES: Record<string, string> = {
   text: 'Text',
 };
 
-function CodeBlock({ children, className, ...props }: { children: React.ReactNode; className?: string; [key: string]: any }) {
+function CodeBlock({ children, className, isEnglish = false, ...props }: { children: React.ReactNode; className?: string; isEnglish?: boolean; [key: string]: any }) {
   const codeElement = (children as React.ReactElement)?.props || {};
   const codeClassName = codeElement.className || '';
   const langMatch = codeClassName.match(/language-([^\s]+)/);
   const langKey = langMatch ? langMatch[1].toLowerCase() : '';
   const langDisplayName = LANGUAGE_DISPLAY_NAMES[langKey] || langKey || '';
   const shouldShowLangLabel = langDisplayName && langDisplayName !== 'Text';
+  const copyLabel = isEnglish ? 'Copy' : '复制';
+  const copiedLabel = isEnglish ? 'Copied' : '已复制';
 
   return (
     <div className="relative group my-6 min-w-0 max-w-full">
@@ -273,8 +276,10 @@ function CodeBlock({ children, className, ...props }: { children: React.ReactNod
       )}
       <button
         type="button"
-        className="copy-button absolute top-2 right-3 flex items-center gap-2 px-3 py-1.5 bg-white/10 hover:bg-white/20 text-gray-400 hover:text-white rounded-lg transition-all duration-200 backdrop-blur-sm z-10 opacity-0 group-hover:opacity-100"
-        aria-label="Copy code"
+        className="copy-button absolute top-2 right-3 flex items-center gap-2 px-3 py-1.5 bg-white/10 hover:bg-white/20 text-gray-400 hover:text-white rounded-lg transition-all duration-200 backdrop-blur-sm z-10 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
+        aria-label={isEnglish ? 'Copy code' : '复制代码'}
+        data-copy-label={copyLabel}
+        data-copied-label={copiedLabel}
       >
         <span className="copy-icon">
           <Copy className="h-[18px] w-[18px] shrink-0" />
@@ -282,8 +287,8 @@ function CodeBlock({ children, className, ...props }: { children: React.ReactNod
         <span className="copy-icon-hidden">
           <CheckIcon />
         </span>
-        <span className="copy-text text-xs">复制</span>
-        <span className="copy-text-hidden text-xs text-green-400">已复制</span>
+        <span className="copy-text text-xs">{copyLabel}</span>
+        <span className="copy-text-hidden text-xs text-green-400">{copiedLabel}</span>
       </button>
     </div>
   );
@@ -298,6 +303,8 @@ function CheckIcon() {
 }
 
 function BlogContentComponent({ content, headings: _headings }: BlogContentProps) {
+  const locale = useLocale();
+  const isEnglish = locale === 'en';
   const h2CounterRef = useRef(0);
   const h3CounterRef = useRef(0);
 
@@ -306,13 +313,13 @@ function BlogContentComponent({ content, headings: _headings }: BlogContentProps
 
   const [previewImage, setPreviewImage] = React.useState<{ src?: string; alt?: string } | null>(null);
 
-  const handleImageClick = (src?: string, alt?: string) => {
+  const handleImageClick = useCallback((src?: string, alt?: string) => {
     setPreviewImage({ src, alt });
-  };
+  }, []);
 
-  const closePreview = () => {
+  const closePreview = useCallback(() => {
     setPreviewImage(null);
-  };
+  }, []);
 
   const components = useMemo(() => ({
     code({ className, children, ...props }: any) {
@@ -323,7 +330,7 @@ function BlogContentComponent({ content, headings: _headings }: BlogContentProps
       return <InlineCode {...props}>{children}</InlineCode>;
     },
     pre({ children, className, ...props }: any) {
-      return <CodeBlock className={className} {...props}>{children}</CodeBlock>;
+      return <CodeBlock className={className} isEnglish={isEnglish} {...props}>{children}</CodeBlock>;
     },
     h1({ children }: any) {
       return <Heading1>{children}</Heading1>;
@@ -367,7 +374,7 @@ function BlogContentComponent({ content, headings: _headings }: BlogContentProps
     img({ src, alt, ...props }: any) {
       return <LazyImage src={src} alt={alt} onClick={() => handleImageClick(src, alt)} {...props} />;
     },
-  }), [handleImageClick]);
+  }), [handleImageClick, isEnglish]);
 
   return (
     <div className="min-w-0 max-w-full">

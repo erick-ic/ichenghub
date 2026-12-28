@@ -35,17 +35,25 @@ export default function NotificationBell({
   const [isMobile, setIsMobile] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const itemsRef = useRef<NotificationItem[]>(items);
+  itemsRef.current = items;
+  const markingIdsRef = useRef<Set<string>>(new Set());
+  const markingAllRef = useRef(false);
   const isEnglish = locale === 'en';
   useBodyScrollLock(open && isMobile);
   useEscapeKey(open, () => setOpen(false));
 
   const loadNotifications = useCallback(async () => {
     if (!isLoggedIn) return;
-    const response = await fetch('/api/notifications', { cache: 'no-store', credentials: 'same-origin' });
-    if (!response.ok) return;
-    const data = await response.json();
-    setItems(Array.isArray(data.notifications) ? data.notifications : []);
-    setUnreadCount(Number(data.unreadCount) || 0);
+    try {
+      const response = await fetch('/api/notifications', { cache: 'no-store', credentials: 'same-origin' });
+      if (!response.ok) return;
+      const data = await response.json();
+      setItems(Array.isArray(data.notifications) ? data.notifications : []);
+      setUnreadCount(Number(data.unreadCount) || 0);
+    } catch {
+      // 网络异常时静默忽略，下次聚焦自动同步
+    }
   }, [isLoggedIn]);
 
   useEffect(() => {
@@ -80,6 +88,14 @@ export default function NotificationBell({
   }, [open]);
 
   const markRead = async (id?: string) => {
+    if (id) {
+      if (markingIdsRef.current.has(id) || markingAllRef.current) return;
+      markingIdsRef.current.add(id);
+    } else {
+      if (markingAllRef.current) return;
+      markingAllRef.current = true;
+    }
+
     try {
       const response = await fetch('/api/notifications', {
         method: 'PATCH',
@@ -89,10 +105,26 @@ export default function NotificationBell({
         body: JSON.stringify(id ? { id } : {}),
       });
       if (!response.ok) return;
-      setItems((current) => current.map((item) => !id || item.id === id ? { ...item, readAt: item.readAt || new Date().toISOString() } : item));
-      setUnreadCount((current) => id ? Math.max(0, current - (items.find((item) => item.id === id)?.readAt ? 0 : 1)) : 0);
+      if (!id) {
+        const now = new Date().toISOString();
+        setItems((current) => current.map((item) => ({ ...item, readAt: item.readAt || now })));
+        setUnreadCount(0);
+        return;
+      }
+      const wasUnread = Boolean(itemsRef.current.find((item) => item.id === id && !item.readAt));
+      const now = new Date().toISOString();
+      setItems((current) => current.map((item) => (item.id === id ? { ...item, readAt: item.readAt || now } : item)));
+      if (wasUnread) {
+        setUnreadCount((current) => Math.max(0, current - 1));
+      }
     } catch {
       // 网络异常时保持原未读态，下次聚焦自动同步
+    } finally {
+      if (id) {
+        markingIdsRef.current.delete(id);
+      } else {
+        markingAllRef.current = false;
+      }
     }
   };
 

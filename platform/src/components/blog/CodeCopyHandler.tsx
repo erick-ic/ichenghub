@@ -27,6 +27,13 @@ export default function CodeCopyHandler({ blogId, locale }: CodeCopyHandlerProps
 
       copyToClipboard(codeText.trim()).then((success) => {
         if (success) {
+          const copyTextEl = button.querySelector('.copy-text');
+          const copiedTextEl = button.querySelector('.copy-text-hidden');
+          const copyLabel = button.getAttribute('data-copy-label');
+          const copiedLabel = button.getAttribute('data-copied-label');
+          if (copyTextEl && copyLabel) copyTextEl.textContent = copyLabel;
+          if (copiedTextEl && copiedLabel) copiedTextEl.textContent = copiedLabel;
+
           button.classList.add('copied');
 
           setTimeout(() => {
@@ -43,7 +50,7 @@ export default function CodeCopyHandler({ blogId, locale }: CodeCopyHandlerProps
       });
     };
 
-    document.addEventListener('click', handleCopyClick, { passive: true });
+    document.addEventListener('click', handleCopyClick);
     return () => document.removeEventListener('click', handleCopyClick);
   }, [blogId, locale]);
 

@@ -6,6 +6,10 @@ import { requireAdmin } from "@/lib/admin-auth"
 import {
   scanAllImages,
   replaceImageUrl,
+  asImageRefs,
+  mergeRefs,
+  collectAllImageUrls,
+  type ImageRef,
   type ScanResult,
 } from "@/lib/image-health"
 
@@ -36,23 +40,65 @@ export async function replaceImageUrlAction(
   return { affected }
 }
 
-/** 标记某失效记录为已修复 */
-export async function markImageFixedAction(imageUrl: string) {
-  await requireAdmin()
-  await prisma.brokenImageReport.update({
+async function upsertHandledStatus(
+  imageUrl: string,
+  status: "FIXED" | "IGNORED",
+  refs?: ImageRef[]
+) {
+  const now = new Date()
+  const existing = await prisma.brokenImageReport.findUnique({
     where: { imageUrl },
-    data: { status: "FIXED", resolvedAt: new Date() },
+    select: { id: true, refs: true },
   })
+
+  let incomingRefs = asImageRefs(refs ?? [])
+  if (!existing && incomingRefs.length === 0) {
+    const all = await collectAllImageUrls()
+    const matched = all.find((item) => item.url === imageUrl)
+    if (matched) incomingRefs = matched.refs
+  }
+
+  if (existing) {
+    const merged =
+      incomingRefs.length > 0
+        ? mergeRefs(asImageRefs(existing.refs), incomingRefs)
+        : asImageRefs(existing.refs)
+    await prisma.brokenImageReport.update({
+      where: { id: existing.id },
+      data: {
+        status,
+        resolvedAt: now,
+        refs: merged,
+      },
+    })
+  } else {
+    await prisma.brokenImageReport.create({
+      data: {
+        imageUrl,
+        refs: incomingRefs,
+        source: "SCAN",
+        lastCheckStatus: null,
+        status,
+        reportCount: 0,
+        firstSeenAt: now,
+        lastSeenAt: now,
+        resolvedAt: now,
+      },
+    })
+  }
+}
+
+/** 标记某图片为已修复（不存在体检记录时自动落库） */
+export async function markImageFixedAction(imageUrl: string, refs?: ImageRef[]) {
+  await requireAdmin()
+  await upsertHandledStatus(imageUrl, "FIXED", refs)
   revalidateHealthPaths()
 }
 
-/** 忽略某失效记录（误报） */
-export async function ignoreImageAction(imageUrl: string) {
+/** 忽略某图片（不存在体检记录时自动落库） */
+export async function ignoreImageAction(imageUrl: string, refs?: ImageRef[]) {
   await requireAdmin()
-  await prisma.brokenImageReport.update({
-    where: { imageUrl },
-    data: { status: "IGNORED", resolvedAt: new Date() },
-  })
+  await upsertHandledStatus(imageUrl, "IGNORED", refs)
   revalidateHealthPaths()
 }
 

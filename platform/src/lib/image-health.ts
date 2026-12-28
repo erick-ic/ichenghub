@@ -30,6 +30,7 @@ export interface ScanResult {
   ok: number
   broken: number
   suspicious: number
+  skipped: number
 }
 
 const EXTERNAL_RE = /^https?:\/\//i
@@ -209,7 +210,7 @@ const LINK_CONFIG: ImageModuleConfig = {
     for (const r of rows) map[r.id] = r.name
     return map
   },
-  editHref: (_id) => `/ibackend/links`,
+  editHref: (id) => `/ibackend/links?edit=${id}`,
   viewHref: (_id) => `/zh/links`,
 }
 
@@ -303,6 +304,13 @@ export async function checkImageUrl(url: string): Promise<ImageCheckStatus> {
   return 'broken'
 }
 
+/** 已人工处理的状态：再次全量扫描或前台上报时保留该状态，不重置回待处理或正常 */
+export const HANDLED_REPORT_STATUSES = ['FIXED', 'IGNORED'] as const
+
+export function isHandledReportStatus(status: string | null | undefined): boolean {
+  return status === 'FIXED' || status === 'IGNORED'
+}
+
 async function upsertBrokenReport(
   url: string,
   refs: ImageRef[],
@@ -321,14 +329,22 @@ async function upsertBrokenReport(
     lastCheckStatus,
   }
   if (existing) {
-    const wasResolved = existing.status !== 'PENDING'
+    // 此前已标记已修复/已忽略：保留人工处理状态与处理时间，不再重置回待处理
+    if (isHandledReportStatus(existing.status)) {
+      await prisma.brokenImageReport.update({
+        where: { id: existing.id },
+        data,
+      })
+      return
+    }
+    const wasOk = existing.status !== 'PENDING'
     await prisma.brokenImageReport.update({
       where: { id: existing.id },
       data: {
         ...data,
-        // 此前已标记修复/忽略，但又被上报/扫描命中说明仍失效，重置回待处理
-        status: wasResolved ? 'PENDING' : existing.status,
-        resolvedAt: wasResolved ? null : undefined,
+        // 此前为正常（OK）但再次扫描失效，重置回待处理
+        status: wasOk ? 'PENDING' : existing.status,
+        resolvedAt: wasOk ? null : undefined,
       },
     })
   } else {
@@ -354,15 +370,25 @@ export const REPORT_STATUS_OK = 'OK'
 /**
  * 写入「扫描确认正常」的记录，让全部图片视图能反映每张图的最新检测状态，
  * 而不是只有失效图片才有记录。若之前已上报失效（PENDING）但本次扫描正常，
- * 以服务端探测为准，直接重置为 OK。
+ * 以服务端探测为准，直接重置为 OK；若此前已人工标记为 FIXED / IGNORED，保留原处理状态。
  */
 async function upsertOkReport(url: string, refs: ImageRef[], now: Date) {
   const existing = await prisma.brokenImageReport.findUnique({
     where: { imageUrl: url },
-    select: { id: true, refs: true },
+    select: { id: true, status: true, refs: true },
   })
   const mergedRefs = existing ? mergeRefs(asImageRefs(existing.refs), refs) : refs
   if (existing) {
+    if (isHandledReportStatus(existing.status)) {
+      await prisma.brokenImageReport.update({
+        where: { id: existing.id },
+        data: {
+          refs: mergedRefs,
+          checkedAt: now,
+        },
+      })
+      return
+    }
     await prisma.brokenImageReport.update({
       where: { id: existing.id },
       data: {
@@ -392,21 +418,52 @@ async function upsertOkReport(url: string, refs: ImageRef[], now: Date) {
 }
 
 /**
- * 全量扫描所有模块的图片 URL：失效/疑似写入待处理记录，正常图片写入 OK 记录，
- * 保证扫描后每张图都有明确的检测状态（不再停留在「未检测」）。
+ * 全量扫描所有模块的图片 URL：
+ * - 已被人工标记为已修复（FIXED）或已忽略（IGNORED）的图片跳过扫描，保留原状态（仅同步最新引用），不会重新进入待处理；
+ * - 其余图片失效/疑似写入待处理记录，正常图片写入 OK 记录，保证扫描后每张图都有明确的检测状态。
  */
 export async function scanAllImages(): Promise<ScanResult> {
-  const refs = await collectAllImageUrls()
-  const result: ScanResult = { total: refs.length, ok: 0, broken: 0, suspicious: 0 }
+  const [refs, handledReports] = await Promise.all([
+    collectAllImageUrls(),
+    prisma.brokenImageReport.findMany({
+      where: { status: { in: [...HANDLED_REPORT_STATUSES] } },
+      select: { id: true, imageUrl: true, refs: true },
+    }),
+  ])
+
+  const handledMap = new Map(handledReports.map((r) => [r.imageUrl, r] as const))
+  const toScan: ImageUrlRef[] = []
+  const handledRefs: { id: string; existingRefs: ImageRef[]; currentRefs: ImageRef[] }[] = []
+
+  for (const ref of refs) {
+    const handled = handledMap.get(ref.url)
+    if (handled) {
+      handledRefs.push({
+        id: handled.id,
+        existingRefs: asImageRefs(handled.refs),
+        currentRefs: ref.refs,
+      })
+    } else {
+      toScan.push(ref)
+    }
+  }
+
+  const result: ScanResult = {
+    total: refs.length,
+    ok: 0,
+    broken: 0,
+    suspicious: 0,
+    skipped: handledRefs.length,
+  }
   const now = new Date()
   const okRefs: ImageUrlRef[] = []
   const findings: { ref: ImageUrlRef; checkStatus: 'broken' | 'suspicious' }[] = []
 
   let cursor = 0
   const worker = async () => {
-    while (cursor < refs.length) {
+    while (cursor < toScan.length) {
       const idx = cursor++
-      const ref = refs[idx]
+      const ref = toScan[idx]
       const status = await checkImageUrl(ref.url)
       if (status === 'ok') {
         result.ok++
@@ -420,9 +477,11 @@ export async function scanAllImages(): Promise<ScanResult> {
       }
     }
   }
-  await Promise.all(
-    Array.from({ length: Math.min(SCAN_CONCURRENCY, Math.max(refs.length, 1)) }, () => worker())
-  )
+  if (toScan.length > 0) {
+    await Promise.all(
+      Array.from({ length: Math.min(SCAN_CONCURRENCY, toScan.length) }, () => worker())
+    )
+  }
 
   for (const f of findings) {
     await upsertBrokenReport(f.ref.url, f.ref.refs, 'SCAN', now, f.checkStatus)
@@ -431,6 +490,17 @@ export async function scanAllImages(): Promise<ScanResult> {
   // 扫描确认正常的图片也落库为 OK，保证扫描后每张图都有明确状态
   for (const ref of okRefs) {
     await upsertOkReport(ref.url, ref.refs, now)
+  }
+
+  // 已处理记录仅同步最新引用位置，保持 FIXED / IGNORED 状态不变
+  for (const item of handledRefs) {
+    const merged = mergeRefs(item.existingRefs, item.currentRefs)
+    if (merged.length !== item.existingRefs.length) {
+      await prisma.brokenImageReport.update({
+        where: { id: item.id },
+        data: { refs: merged },
+      })
+    }
   }
 
   return result
@@ -485,6 +555,7 @@ export interface AllImageItem {
   url: string
   refs: ImageRef[]
   checkStatus: AllImageCheckStatus
+  reportId: string | null
   reportStatus: ReportStatus | null
   checkedAt: string | null
   reportCount: number
@@ -507,6 +578,7 @@ export async function listAllImagesWithStatus(): Promise<AllImageItem[]> {
     collectAllImageUrls(),
     prisma.brokenImageReport.findMany({
       select: {
+        id: true,
         imageUrl: true,
         status: true,
         lastCheckStatus: true,
@@ -523,10 +595,12 @@ export async function listAllImagesWithStatus(): Promise<AllImageItem[]> {
   const items: AllImageItem[] = all.map(({ url, refs }) => {
     const r = reportMap.get(url)
     let checkStatus: AllImageCheckStatus = 'unchecked'
+    let reportId: string | null = null
     let reportStatus: AllImageItem['reportStatus'] = null
     let checkedAt: string | null = null
     let reportCount = 0
     if (r) {
+      reportId = r.id
       reportStatus = r.status as ReportStatus
       checkedAt = r.checkedAt?.toISOString() ?? null
       reportCount = r.reportCount
@@ -539,7 +613,7 @@ export async function listAllImagesWithStatus(): Promise<AllImageItem[]> {
         checkStatus = 'ok'
       }
     }
-    return { url, refs, checkStatus, reportStatus, checkedAt, reportCount }
+    return { url, refs, checkStatus, reportId, reportStatus, checkedAt, reportCount }
   })
 
   // 失效/疑似优先，其次未检测，最后正常；同状态按引用数倒序

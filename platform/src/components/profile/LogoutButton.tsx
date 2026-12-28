@@ -43,7 +43,9 @@ export default function LogoutButton({ action }: LogoutButtonProps) {
   const overlay = (
     <div
       className="fixed inset-0 bg-black/30 backdrop-blur-sm z-[200] flex items-end sm:items-center justify-center sm:p-4"
-      onClick={() => setShowConfirm(false)}
+      onClick={() => {
+        if (!isPending) setShowConfirm(false);
+      }}
     >
       <div
         className="relative bg-white rounded-t-2xl sm:rounded-2xl shadow-xl w-full sm:max-w-sm p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-6"

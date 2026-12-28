@@ -44,12 +44,14 @@ export default function CodeCardGenerator({ toolId = null }: CodeCardGeneratorPr
   const [options, setOptions] = useState<CodeCardOptions>(DEFAULT_CODECARD_OPTIONS);
   const [dimensions, setDimensions] = useState<CodeCardDimensions | null>(null);
   const [exporting, setExporting] = useState<boolean>(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
   const [copyError, setCopyError] = useState<boolean>(false);
   const [handoffBusy, setHandoffBusy] = useState<boolean>(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const modeDraftsRef = useRef<Partial<Record<CardMode, string>>>({});
 
   // Consume optional draft handoff from Prompt Detail page (sessionStorage)
   useEffect(() => {
@@ -116,45 +118,64 @@ export default function CodeCardGenerator({ toolId = null }: CodeCardGeneratorPr
   const handleOptionsChange = useCallback((patch: Partial<CodeCardOptions>) => {
     setOptions((prev) => ({ ...prev, ...patch }));
     setCopyError(false);
+    setExportError(null);
   }, []);
 
   const handleModeChange = useCallback(
     (mode: CardMode) => {
+      if (options.mode === mode) return;
+
+      // Preserve current mode's draft before switching
+      modeDraftsRef.current[options.mode] = content;
+
       const defaultTpl = CARD_TEMPLATES.find((item) => item.mode === mode);
       const nextTitle = defaultTpl
         ? isEn && defaultTpl.titleEn
           ? defaultTpl.titleEn
           : defaultTpl.title
         : undefined;
-      const nextContent = defaultTpl
+      const defaultContent = defaultTpl
         ? isEn && defaultTpl.contentEn
           ? defaultTpl.contentEn
           : defaultTpl.content
         : undefined;
 
-      setOptions((prev) => {
-        if (prev.mode === mode) return prev;
-        return {
-          ...prev,
-          mode,
-          title: nextTitle ?? prev.title,
-          promptTag: defaultTpl?.promptTag ?? prev.promptTag,
-          language: defaultTpl?.language ?? prev.language,
-          showLineNumbers: mode === 'code',
-          highlightLines: defaultTpl?.highlightLines ?? '',
-        };
-      });
-      if (nextContent !== undefined) {
-        setContent(nextContent);
+      setOptions((prev) => ({
+        ...prev,
+        mode,
+        title: nextTitle ?? prev.title,
+        promptTag: defaultTpl?.promptTag ?? prev.promptTag,
+        language: defaultTpl?.language ?? prev.language,
+        showLineNumbers: mode === 'code',
+        highlightLines: defaultTpl?.highlightLines ?? '',
+      }));
+
+      const savedDraft = modeDraftsRef.current[mode];
+      if (savedDraft !== undefined) {
+        setContent(savedDraft);
+      } else {
+        const trimmed = content.trim();
+        const isDefaultOrEmpty =
+          trimmed === '' ||
+          content === INITIAL_CODECARD_CONTENT ||
+          CARD_TEMPLATES.some(
+            (tpl) => content === tpl.content || (tpl.contentEn !== undefined && content === tpl.contentEn)
+          );
+        if (isDefaultOrEmpty && defaultContent !== undefined) {
+          setContent(defaultContent);
+        }
       }
       setCopyError(false);
+      setExportError(null);
     },
-    [isEn]
+    [options.mode, content, isEn]
   );
 
   const handleApplyTemplate = useCallback(
     (template: CardTemplate) => {
-      setContent(isEn && template.contentEn ? template.contentEn : template.content);
+      const nextContent = isEn && template.contentEn ? template.contentEn : template.content;
+      modeDraftsRef.current[template.mode] = nextContent;
+      setContent(nextContent);
       setOptions((prev) => ({
         ...prev,
         mode: template.mode,
@@ -165,6 +186,7 @@ export default function CodeCardGenerator({ toolId = null }: CodeCardGeneratorPr
         highlightLines: template.highlightLines ?? '',
       }));
       setCopyError(false);
+      setExportError(null);
     },
     [isEn]
   );
@@ -179,33 +201,40 @@ export default function CodeCardGenerator({ toolId = null }: CodeCardGeneratorPr
       showLineNumbers: prev.mode === 'code',
     }));
     setCopyError(false);
+    setExportError(null);
   }, []);
 
   const handleDownloadPng = useCallback(async () => {
     if (!content.trim() || exporting) return;
+    setExportError(null);
     setExporting(true);
     try {
       await downloadCardPng(content, options);
       trackResourceAction(toolId, 'TOOL', 'CODECARD_DOWNLOAD_PNG', analyticsPath).catch(() => {});
     } catch {
-      // Silent export error
+      setExportError(
+        isEn ? 'Failed to export PNG. Please try again.' : '导出 PNG 失败，请重试。'
+      );
     } finally {
       setExporting(false);
     }
-  }, [content, options, exporting, toolId, analyticsPath]);
+  }, [content, options, exporting, toolId, analyticsPath, isEn]);
 
   const handleDownloadWebp = useCallback(async () => {
     if (!content.trim() || exporting) return;
+    setExportError(null);
     setExporting(true);
     try {
       await downloadCardWebp(content, options);
       trackResourceAction(toolId, 'TOOL', 'CODECARD_DOWNLOAD_WEBP', analyticsPath).catch(() => {});
     } catch {
-      // Silent export error
+      setExportError(
+        isEn ? 'Failed to export WebP. Please try again.' : '导出 WebP 失败，请重试。'
+      );
     } finally {
       setExporting(false);
     }
-  }, [content, options, exporting, toolId, analyticsPath]);
+  }, [content, options, exporting, toolId, analyticsPath, isEn]);
 
   const handleDownloadSvg = useCallback(() => {
     if (!content.trim()) return;
@@ -267,6 +296,7 @@ export default function CodeCardGenerator({ toolId = null }: CodeCardGeneratorPr
             onContentChange={(next) => {
               setContent(next);
               setCopyError(false);
+              setExportError(null);
             }}
             onOptionsChange={handleOptionsChange}
             onModeChange={handleModeChange}
@@ -287,6 +317,7 @@ export default function CodeCardGenerator({ toolId = null }: CodeCardGeneratorPr
             isTransparentBg={isTransparentBg}
             isZeroPadding={isZeroPadding}
             exporting={exporting}
+            exportError={exportError}
             copied={copied}
             copyError={copyError}
             handoffBusy={handoffBusy}

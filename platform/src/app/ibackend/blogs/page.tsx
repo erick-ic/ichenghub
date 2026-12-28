@@ -174,10 +174,19 @@ function BlogsPageContent() {
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<AdminToastState | null>(null);
   const [previewZh, setPreviewZh] = useState(false);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const requestIdRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const showToastMessage = (message: string, type: 'success' | 'error' = 'success', duration = 3000) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast({ message, type });
-    setTimeout(() => setToast(null), duration);
+    toastTimerRef.current = setTimeout(() => setToast(null), duration);
   };
   const [previewEn, setPreviewEn] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
@@ -202,17 +211,21 @@ function BlogsPageContent() {
       params.delete('q');
     }
     params.set('page', '1');
-    router.replace(`${pathname}?${params.toString()}`);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   }, 300);
 
   const handlePageChange = (page: number) => {
     const params = new URLSearchParams(searchParams);
     params.set('page', page.toString());
-    router.replace(`${pathname}?${params.toString()}`);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
   useEffect(() => {
-    loadBlogs(searchParams.get('q') || undefined, currentPage, categoryFilter, statusFilter);
+    setSearchQuery(searchParams.get('q') || '');
+  }, [searchParams]);
+
+  useEffect(() => {
+    loadBlogs(searchParams.get('q') || '', currentPage, categoryFilter, statusFilter);
   }, [searchParams, currentPage, categoryFilter, statusFilter]);
 
   useEffect(() => {
@@ -220,40 +233,54 @@ function BlogsPageContent() {
       handleCreate();
       const params = new URLSearchParams(searchParams);
       params.delete('create');
-      router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`);
+      router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`, { scroll: false });
     }
   }, [searchParams, pathname, router]);
 
   const loadBlogs = async (
-    query?: string,
+    query: string = '',
     page: number = 1,
     category: string = categoryFilter,
     status: 'ALL' | '1' | '0' = statusFilter
   ) => {
+    const requestId = ++requestIdRef.current;
     setLoading(true);
-    const result = await getBlogs(query ?? searchQuery, page, 20, category, status);
-    if (result.success) {
-      setBlogs(result.blogs);
-      if (result.categories) {
-        setCategories(result.categories);
+    try {
+      const result = await getBlogs(query, page, 20, category, status);
+      if (requestId !== requestIdRef.current) return;
+      if (result.success) {
+        setBlogs(result.blogs);
+        if (result.categories) {
+          setCategories(result.categories);
+        }
+        setPagination({
+          total: result.total || 0,
+          totalPages: result.totalPages || 1,
+          currentPage: result.currentPage || 1,
+          pageSize: result.pageSize || 20,
+        });
+        setStats({
+          total: result.total || 0,
+          publishedCount: result.publishedCount || 0,
+          draftCount: result.draftCount || 0,
+        });
+      } else {
+        showToastMessage(result.error || '加载文章列表失败', 'error');
       }
-      setPagination({
-        total: result.total || 0,
-        totalPages: result.totalPages || 1,
-        currentPage: result.currentPage || 1,
-        pageSize: result.pageSize || 20,
-      });
-      setStats({
-        total: result.total || 0,
-        publishedCount: result.publishedCount || 0,
-        draftCount: result.draftCount || 0,
-      });
+    } catch (error) {
+      if (requestId !== requestIdRef.current) return;
+      showToastMessage(error instanceof Error ? error.message : '加载文章列表失败', 'error');
+    } finally {
+      if (requestId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
-    setLoading(false);
   };
 
   const handleCreate = () => {
     setEditingBlog(null);
+    setPreviewZh(false);
+    setPreviewEn(false);
     setFormData({
       titleZh: '',
       titleEn: '',
@@ -271,6 +298,8 @@ function BlogsPageContent() {
 
   const handleEdit = (blog: BlogPost) => {
     setEditingBlog(blog);
+    setPreviewZh(false);
+    setPreviewEn(false);
     setFormData({
       titleZh: blog.titleZh,
       titleEn: blog.titleEn,
@@ -294,10 +323,16 @@ function BlogsPageContent() {
       if (result.success) {
         showToastMessage('删除成功', 'success');
         setDeletingBlog(null);
-        loadBlogs(searchParams.get('q') || undefined, currentPage);
+        if (blogs.length === 1 && currentPage > 1) {
+          handlePageChange(currentPage - 1);
+        } else {
+          loadBlogs(searchParams.get('q') || '', currentPage);
+        }
       } else {
         showToastMessage(result.error || '删除失败', 'error');
       }
+    } catch (error) {
+      showToastMessage(error instanceof Error ? error.message : '删除失败', 'error');
     } finally {
       setDeleting(false);
     }
@@ -305,33 +340,33 @@ function BlogsPageContent() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (saving) return;
     if (!formData.titleZh.trim() || !formData.titleEn.trim() || !formData.contentZh.trim() || !formData.contentEn.trim()) {
       showToastMessage('请填写完整的中英文标题与正文内容', 'error');
       return;
     }
     setSaving(true);
+    try {
+      const data = new FormData(e.currentTarget);
+      data.set('status', formData.status);
 
-    const data = new FormData(e.currentTarget);
-    data.set('status', formData.status);
-    
-    if (editingBlog) {
-      data.set('id', editingBlog.id);
-    }
+      if (editingBlog) {
+        data.set('id', editingBlog.id);
+      }
 
-    let result;
-    if (editingBlog) {
-      result = await updateBlog(data);
-    } else {
-      result = await createBlog(data);
-    }
+      const result = editingBlog ? await updateBlog(data) : await createBlog(data);
 
-    setSaving(false);
-    if (result.success) {
-      showToastMessage(editingBlog ? '更新成功' : '创建成功', 'success');
-      setIsDialogOpen(false);
-      loadBlogs(searchParams.get('q') || undefined, currentPage);
-    } else {
-      showToastMessage(result.error || '操作失败', 'error');
+      if (result.success) {
+        showToastMessage(editingBlog ? '更新成功' : '创建成功', 'success');
+        setIsDialogOpen(false);
+        loadBlogs(searchParams.get('q') || '', currentPage);
+      } else {
+        showToastMessage(result.error || '操作失败', 'error');
+      }
+    } catch (error) {
+      showToastMessage(error instanceof Error ? error.message : '操作失败，请重试', 'error');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -425,7 +460,7 @@ function BlogsPageContent() {
           <AdminJsonIoActions
             module="blogs"
             onNotify={showToastMessage}
-            onImported={() => loadBlogs(searchParams.get('q') || undefined, 1)}
+            onImported={() => loadBlogs(searchParams.get('q') || '', 1)}
           />
           <Button onClick={handleCreate} className="col-span-2 w-full sm:col-span-1 sm:w-auto">
             <Plus className="mr-2 h-4 w-4" />
@@ -483,7 +518,7 @@ function BlogsPageContent() {
                     res.success ? 'success' : 'error',
                     2000
                   );
-                  loadBlogs(searchParams.get('q') || undefined, currentPage);
+                  loadBlogs(searchParams.get('q') || '', currentPage);
                 }
                 setDraggedIndex(null);
                 setDragOverIndex(null);
@@ -574,6 +609,7 @@ function BlogsPageContent() {
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) handleFileImport(file);
+                  e.target.value = '';
                 }}
               />
               <p className="text-sm font-medium text-gray-700">

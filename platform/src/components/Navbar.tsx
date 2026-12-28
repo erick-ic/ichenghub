@@ -141,15 +141,26 @@ const Navbar: React.FC<NavbarProps> = ({ locale, isLoggedIn, userImage }) => {
 
       {/* 桌面端菜单 */}
       <div className="hidden md:flex space-x-1">
-        {navLinks.map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            className="text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted px-3 py-1.5 rounded-md transition-colors"
-          >
-            {link.label}
-          </Link>
-        ))}
+        {navLinks.map((link) => {
+          const isActive =
+            link.href === '/'
+              ? pathname === '/'
+              : pathname === link.href || pathname.startsWith(`${link.href}/`);
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              aria-current={isActive ? 'page' : undefined}
+              className={`text-sm px-3 py-1.5 rounded-md transition-colors ${
+                isActive
+                  ? 'bg-zinc-900/[0.06] text-[#e52129] font-semibold'
+                  : 'font-medium text-muted-foreground hover:text-foreground hover:bg-muted'
+              }`}
+            >
+              {link.label}
+            </Link>
+          );
+        })}
       </div>
 
       {/* 桌面端右侧区域 */}

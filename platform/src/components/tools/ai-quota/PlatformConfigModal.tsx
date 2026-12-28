@@ -169,7 +169,9 @@ export default function PlatformConfigModal({
     setIndicators((prev) =>
       prev.map((ind) => {
         if (ind.id !== id) return ind;
-        if (field === 'limit') return { ...ind, limit: Number(value) };
+        if (field === 'limit') {
+          return { ...ind, limit: value === '' ? NaN : Number(value) };
+        }
         if (field === 'remaining') {
           return { ...ind, remaining: value === '' ? NaN : Number(value) };
         }
@@ -195,7 +197,7 @@ export default function PlatformConfigModal({
 
   const updateCheckIn = (id: string, field: 'nameZh' | 'nameEn' | 'reward', value: string) => {
     setCheckIns((prev) => prev.map((item) => item.id === id
-      ? { ...item, [field]: field === 'reward' ? Number(value) : value } : item));
+      ? { ...item, [field]: field === 'reward' ? (value === '' ? NaN : Number(value)) : value } : item));
   };
 
   // ===== 保存：校验 + 组装 + 回调 =====
@@ -218,14 +220,15 @@ export default function PlatformConfigModal({
     const validIndicators = indicators.filter(
       (ind) => ind.nameZh.trim() || ind.nameEn.trim()
     );
-    if (validIndicators.length === 0 && expiryIndicators.length === 0 && !hasBalance && checkIns.length === 0) {
+    const activeCheckIns = hasBalance ? checkIns : [];
+    if (validIndicators.length === 0 && expiryIndicators.length === 0 && !hasBalance && activeCheckIns.length === 0) {
       setIndicatorError(true);
       (document.querySelector<HTMLInputElement>('[data-indicator-name]') ?? addIndicatorRef.current)?.focus();
       return;
     }
     setIndicatorError(false);
-    const invalidCheckInIndex = checkIns.length > 1
-      ? checkIns.findIndex((item) => !item.nameZh?.trim() && !item.nameEn?.trim()) : -1;
+    const invalidCheckInIndex = activeCheckIns.length > 1
+      ? activeCheckIns.findIndex((item) => !item.nameZh?.trim() && !item.nameEn?.trim()) : -1;
     if (invalidCheckInIndex !== -1) {
       setCheckInError(true);
       document.querySelectorAll<HTMLInputElement>('[data-checkin-name]')[invalidCheckInIndex]?.focus();
@@ -239,7 +242,7 @@ export default function PlatformConfigModal({
       document.getElementById(`expiry-${invalidExpiry.id}`)?.scrollIntoView({ block: 'center' });
       return;
     }
-    const invalidValidity = checkIns.find((item) => item.validityMinutes !== undefined && (!Number.isFinite(item.validityMinutes) || item.validityMinutes < 1 || !Number.isFinite(new Date(Date.now() + item.validityMinutes * 60000).getTime())));
+    const invalidValidity = activeCheckIns.find((item) => item.validityMinutes !== undefined && (!Number.isFinite(item.validityMinutes) || item.validityMinutes < 1 || !Number.isFinite(new Date(Date.now() + item.validityMinutes * 60000).getTime())));
     setValidityError(!!invalidValidity);
     if (invalidValidity) {
       document.getElementById(`validity-${invalidValidity.id}`)?.focus();
@@ -508,7 +511,7 @@ export default function PlatformConfigModal({
                     <input
                       type="number"
                       min={1}
-                      value={ind.limit}
+                      value={Number.isFinite(ind.limit) ? ind.limit : ''}
                       onChange={(e) => updateIndicator(ind.id, 'limit', e.target.value)}
                       placeholder={t('dailyLimit')}
                       className="w-16 shrink-0 px-2 py-2 rounded-lg border border-gray-200 bg-white text-base sm:text-sm text-gray-900 outline-none focus:border-[#e52129] transition-colors"
@@ -548,13 +551,13 @@ export default function PlatformConfigModal({
           </label>
           {hasBalance && <div className="grid grid-cols-2 gap-3">
             <label className="text-xs text-zinc-600">{t('balance')}
-              <input type="number" min="0" step="any" value={balanceCurrent}
-                onChange={(e) => setBalanceCurrent(Number(e.target.value))}
+              <input type="number" min="0" step="any" value={Number.isFinite(balanceCurrent) ? balanceCurrent : ''}
+                onChange={(e) => setBalanceCurrent(e.target.value === '' ? NaN : Number(e.target.value))}
                 className="mt-1 w-full rounded-lg border border-zinc-200 p-2 text-sm" />
             </label>
             <label className="text-xs text-zinc-600">{t('initialBalance')}
-              <input type="number" min="0" step="any" value={balanceInitial}
-                onChange={(e) => setBalanceInitial(Number(e.target.value))}
+              <input type="number" min="0" step="any" value={Number.isFinite(balanceInitial) ? balanceInitial : ''}
+                onChange={(e) => setBalanceInitial(e.target.value === '' ? NaN : Number(e.target.value))}
                 className="mt-1 w-full rounded-lg border border-zinc-200 p-2 text-sm" />
             </label>
             <label className="col-span-2 flex items-center gap-2 text-xs text-zinc-600">
@@ -579,7 +582,7 @@ export default function PlatformConfigModal({
             </div>
             <div className="flex items-end gap-2">
               <label className="block min-w-0 flex-1 text-xs text-zinc-600">{t('checkInReward')}
-                <input type="number" min="0" step="any" value={item.reward}
+                <input type="number" min="0" step="any" value={Number.isFinite(item.reward) ? item.reward : ''}
                   onChange={(e) => updateCheckIn(item.id, 'reward', e.target.value)}
                   className="mt-1 w-full rounded-lg border border-zinc-200 p-2 text-base sm:text-sm" />
               </label>

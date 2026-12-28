@@ -99,7 +99,7 @@ export function ToolTable({ tools }: ToolTableProps) {
       params.delete('name')
       params.delete('url')
       params.delete('desc')
-      router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`)
+      router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`, { scroll: false })
     }
   }, [searchParams, pathname, router])
 
@@ -114,7 +114,7 @@ export function ToolTable({ tools }: ToolTableProps) {
     }
     const params = new URLSearchParams(searchParams)
     params.delete('edit')
-    router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`)
+    router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`, { scroll: false })
   }, [searchParams, pathname, router, tools])
 
   const categories = useMemo(
@@ -143,7 +143,7 @@ export function ToolTable({ tools }: ToolTableProps) {
     } else {
       params.delete('q')
     }
-    router.replace(`${pathname}?${params.toString()}`)
+    router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`, { scroll: false })
   }, 300)
 
   const handleCreateTool = async (prevState: any, formData: FormData) => {
@@ -307,7 +307,7 @@ export function ToolTable({ tools }: ToolTableProps) {
                   handleSearch.cancel()
                   const params = new URLSearchParams(searchParams)
                   params.delete('q')
-                  router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`)
+                  router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`, { scroll: false })
                 }}
                 aria-label="清空搜索"
                 className="absolute right-2.5 top-1/2 z-10 -translate-y-1/2 text-slate-400 hover:text-slate-600"

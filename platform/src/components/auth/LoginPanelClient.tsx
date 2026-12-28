@@ -43,7 +43,13 @@ export default function LoginPanelClient({
 }: LoginPanelProps) {
   const EASE = 'var(--ease-out-expo)';
   const [availabilityError, setAvailabilityError] = useState(false);
+  const [errorVersion, setErrorVersion] = useState(0);
   const shouldShowError = showError || availabilityError;
+
+  const handleAvailabilityError = () => {
+    setAvailabilityError(true);
+    setErrorVersion((prev) => prev + 1);
+  };
 
   return (
     <div
@@ -84,9 +90,11 @@ export default function LoginPanelClient({
       {shouldShowError && (
         <div className="mt-4">
           <LoginErrorAlert
+            key={errorVersion}
             title={errorTitle}
             message={errorMessage}
             closeLabel={errorCloseLabel}
+            onClose={() => setAvailabilityError(false)}
           />
         </div>
       )}
@@ -108,7 +116,7 @@ export default function LoginPanelClient({
           icon={featuredProvider.icon}
           layout="featured"
           availabilityCheckUrl={featuredProvider.availabilityCheckUrl}
-          onAvailabilityError={() => setAvailabilityError(true)}
+          onAvailabilityError={handleAvailabilityError}
         />
 
         {secondaryProviders.length > 0 && (
@@ -129,7 +137,7 @@ export default function LoginPanelClient({
                   icon={provider.icon}
                   layout="compact"
                   availabilityCheckUrl={provider.availabilityCheckUrl}
-                  onAvailabilityError={() => setAvailabilityError(true)}
+                  onAvailabilityError={handleAvailabilityError}
                 />
               ))}
             </div>

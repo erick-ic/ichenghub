@@ -354,12 +354,12 @@ export default function AiQuotaTracker() {
   // ===== 确认删除 =====
   const handleConfirmDelete = () => {
     const id = deletingPlatformId;
+    const isBecomingEmpty =
+      platforms.length > 0 && platforms.every((p) => p.id === id);
     trackResourceAction(null, 'TOOL', 'AI_QUOTA_DELETE_PLATFORM', analyticsPath).catch(() => {});
-    let isBecomingEmpty = false;
     setPlatforms((prev) => {
       const next = prev.filter((p) => p.id !== id);
       persist(next, lastResetDate);
-      isBecomingEmpty = prev.length > 0 && next.length === 0;
       return next;
     });
     setIsDeleteOpen(false);

@@ -38,6 +38,7 @@ interface GlobalSearchProps {
 export function GlobalSearch({ items, isEnglish, onNavigate }: GlobalSearchProps) {
   const router = useRouter();
   const [query, setQuery] = useState('');
+  const [settledQuery, setSettledQuery] = useState('');
   const [results, setResults] = useState<SearchItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const mobileInputRef = useRef<HTMLInputElement>(null);
@@ -50,6 +51,7 @@ export function GlobalSearch({ items, isEnglish, onNavigate }: GlobalSearchProps
     const trimmed = searchQuery.trim().toLowerCase();
     if (!trimmed) {
       setResults([]);
+      setSettledQuery('');
       return;
     }
 
@@ -89,6 +91,7 @@ export function GlobalSearch({ items, isEnglish, onNavigate }: GlobalSearchProps
       .map((entry) => entry.item);
 
     setResults(scored);
+    setSettledQuery(searchQuery);
   }, 200);
 
   const isExternalUrl = (url: string) =>
@@ -112,8 +115,10 @@ export function GlobalSearch({ items, isEnglish, onNavigate }: GlobalSearchProps
       router.push(url);
     }
 
+    debouncedSearch.cancel();
     setIsOpen(false);
     setQuery('');
+    setSettledQuery('');
     setResults([]);
     onNavigate?.();
   };
@@ -123,6 +128,12 @@ export function GlobalSearch({ items, isEnglish, onNavigate }: GlobalSearchProps
     const value = e.target.value;
     setQuery(value);
     setIsOpen(true);
+    if (!value.trim()) {
+      debouncedSearch.cancel();
+      setResults([]);
+      setSettledQuery('');
+      return;
+    }
     debouncedSearch(value);
   }, [debouncedSearch]);
 
@@ -147,16 +158,26 @@ export function GlobalSearch({ items, isEnglish, onNavigate }: GlobalSearchProps
 
   // 清空搜索
   const handleClear = (target: 'mobile' | 'desktop') => {
+    debouncedSearch.cancel();
     setQuery('');
+    setSettledQuery('');
     setResults([]);
     const ref = target === 'mobile' ? mobileInputRef : desktopInputRef;
     ref.current?.focus();
   };
 
   // 处理键盘事件
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, target: 'mobile' | 'desktop') => {
     if (e.key === 'Escape') {
       e.preventDefault();
+      if (target === 'mobile' && query) {
+        e.nativeEvent.stopPropagation();
+        debouncedSearch.cancel();
+        setQuery('');
+        setSettledQuery('');
+        setResults([]);
+        return;
+      }
       setIsOpen(false);
       e.currentTarget.blur();
       return;
@@ -168,6 +189,8 @@ export function GlobalSearch({ items, isEnglish, onNavigate }: GlobalSearchProps
       }
     }
   };
+
+  const hasSettledQuery = Boolean(query.trim()) && settledQuery === query;
 
   // 按类型分组结果
   const groupedResults = results.reduce((acc, item) => {
@@ -190,7 +213,7 @@ export function GlobalSearch({ items, isEnglish, onNavigate }: GlobalSearchProps
             type="text"
             value={query}
             onChange={handleChange}
-            onKeyDown={handleKeyDown}
+            onKeyDown={(e) => handleKeyDown(e, 'mobile')}
             placeholder={isEnglish ? 'Search tools, guides, blogs...' : '搜索工具、指南、博客...'}
             className="flex-1 min-w-0 bg-transparent text-base text-zinc-900 outline-none placeholder:text-zinc-400"
           />
@@ -202,7 +225,7 @@ export function GlobalSearch({ items, isEnglish, onNavigate }: GlobalSearchProps
         </div>
 
         {/* 移动端搜索结果列表 */}
-        {query && (
+        {query.trim() && (results.length > 0 || hasSettledQuery) && (
           <div className="mt-2 bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden max-h-64 overflow-y-auto">
             {results.length > 0 ? (
               <div>
@@ -272,7 +295,7 @@ export function GlobalSearch({ items, isEnglish, onNavigate }: GlobalSearchProps
             value={query}
             onChange={handleChange}
             onFocus={() => setIsOpen(true)}
-            onKeyDown={handleKeyDown}
+            onKeyDown={(e) => handleKeyDown(e, 'desktop')}
             placeholder={isEnglish ? 'Search...' : '搜索...'}
             className="bg-transparent text-sm outline-none flex-1 placeholder:text-gray-400"
             onClick={(e) => {
@@ -359,13 +382,19 @@ export function GlobalSearch({ items, isEnglish, onNavigate }: GlobalSearchProps
             ) : (
               /* 无结果提示 */
               <div className="py-8 px-4">
-                {query ? (
+                {hasSettledQuery ? (
                   <div className="text-center">
                     <p className="text-sm text-gray-500">
                       {isEnglish ? 'No results found' : '未找到相关结果'}
                     </p>
                     <p className="text-xs text-gray-400 mt-1">
                       {isEnglish ? 'Try a different keyword' : '请尝试其他关键词'}
+                    </p>
+                  </div>
+                ) : query.trim() ? (
+                  <div className="text-center">
+                    <p className="text-sm text-gray-400">
+                      {isEnglish ? 'Searching...' : '搜索中...'}
                     </p>
                   </div>
                 ) : (

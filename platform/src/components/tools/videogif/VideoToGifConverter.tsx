@@ -61,6 +61,8 @@ export default function VideoToGifConverter() {
   const previewContainerRef = useRef<HTMLDivElement | null>(null);
   const videoUrlRef = useRef<string | null>(null);
   const resultUrlRef = useRef<string | null>(null);
+  const probeIdRef = useRef(0);
+  const mountedRef = useRef(true);
 
   useEffect(() => {
     videoUrlRef.current = videoUrl;
@@ -72,7 +74,10 @@ export default function VideoToGifConverter() {
 
   // Clean up object URLs & active tasks on unmount
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
+      probeIdRef.current += 1;
       convertAbortRef.current?.abort();
       thumbAbortRef.current?.abort();
       if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
@@ -110,6 +115,7 @@ export default function VideoToGifConverter() {
 
   const handleSelectFile = useCallback(
     async (file: File) => {
+      const probeId = ++probeIdRef.current;
       convertAbortRef.current?.abort();
       thumbAbortRef.current?.abort();
       setErrorMessage(null);
@@ -117,6 +123,11 @@ export default function VideoToGifConverter() {
 
       try {
         const { metadata: nextMeta, objectUrl } = await probeVideoFile(file);
+
+        if (!mountedRef.current || probeId !== probeIdRef.current) {
+          URL.revokeObjectURL(objectUrl);
+          return;
+        }
 
         // Revoke previous URLs only after new video probes successfully
         if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
@@ -147,26 +158,31 @@ export default function VideoToGifConverter() {
         thumbAbortRef.current = thumbController;
         extractFilmstripThumbnails(objectUrl, nextMeta.duration, 8, thumbController.signal)
           .then((thumbs) => {
-            if (!thumbController.signal.aborted) {
+            if (mountedRef.current && !thumbController.signal.aborted && probeId === probeIdRef.current) {
               setThumbnails(thumbs);
             }
           })
           .catch(() => {});
       } catch (err) {
+        if (!mountedRef.current || probeId !== probeIdRef.current) return;
         const msg = mapErrorToMessage(err);
         if (msg) setErrorMessage(msg);
       } finally {
-        setIsProbing(false);
+        if (mountedRef.current && probeId === probeIdRef.current) {
+          setIsProbing(false);
+        }
       }
     },
     [mapErrorToMessage]
   );
 
   const handleClearVideo = useCallback(() => {
+    probeIdRef.current += 1;
     convertAbortRef.current?.abort();
     thumbAbortRef.current?.abort();
     if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
     if (resultUrlRef.current) URL.revokeObjectURL(resultUrlRef.current);
+    setIsProbing(false);
     setVideoUrl(null);
     setMetadata(null);
     setThumbnails([]);
@@ -233,7 +249,9 @@ export default function VideoToGifConverter() {
         const msg = mapErrorToMessage(err);
         if (msg) setErrorMessage(msg);
       } finally {
-        setIsConverting(false);
+        if (convertAbortRef.current === controller) {
+          setIsConverting(false);
+        }
       }
     },
     [videoUrl, metadata, mapErrorToMessage, analyticsPath]

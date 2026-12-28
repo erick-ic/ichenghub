@@ -92,7 +92,7 @@ export function PromptTable({
       setIsFormOpen(true)
       const params = new URLSearchParams(searchParams)
       params.delete('create')
-      router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`)
+      router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`, { scroll: false })
     }
   }, [searchParams, pathname, router])
 
@@ -109,7 +109,7 @@ export function PromptTable({
     }
     const params = new URLSearchParams(searchParams)
     params.delete('edit')
-    router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`)
+    router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`, { scroll: false })
   }, [searchParams, pathname, router, prompts])
 
   const categories = useMemo(

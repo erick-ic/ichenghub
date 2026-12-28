@@ -21,6 +21,8 @@ interface BarcodePreviewPanelProps {
   isEmpty: boolean;
   isInvalid: boolean;
   lowContrast: boolean;
+  downloading?: boolean;
+  exportError?: string | null;
   copied: boolean;
   copyError: boolean;
   onDownloadPng: () => void;
@@ -34,6 +36,8 @@ export default function BarcodePreviewPanel({
   isEmpty,
   isInvalid,
   lowContrast,
+  downloading = false,
+  exportError,
   copied,
   copyError,
   onDownloadPng,
@@ -107,6 +111,14 @@ export default function BarcodePreviewPanel({
         </div>
       )}
 
+      {/* Export error feedback */}
+      {exportError && (
+        <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-xs text-red-600">
+          <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-red-500" />
+          <span>{exportError}</span>
+        </div>
+      )}
+
       {/* Clipboard fallback hint */}
       {copyError && (
         <div className="flex items-start gap-2 rounded-xl border border-amber-200/80 bg-amber-50/80 p-3 text-xs text-amber-800">
@@ -120,7 +132,7 @@ export default function BarcodePreviewPanel({
         <button
           type="button"
           onClick={onDownloadPng}
-          disabled={!canExport}
+          disabled={!canExport || downloading}
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#e52129] px-4 py-2.5 text-[13px] font-medium text-white hover:bg-red-700 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <Download className="w-4 h-4" />

@@ -121,9 +121,10 @@ html.has-session-avatar .profile-session-pending {
   }
 }
 
-/* 额外的平滑滚动优化 */
+/* 额外的平滑滚动优化 & 预留滚动条槽位，避免列表长度变化时整页横向闪跳 */
 html {
   scroll-behavior: smooth;
+  scrollbar-gutter: stable;
 }
 
 /* ======== 苹果毛玻璃（Apple Vibrancy / Frosted Glass）视觉体系 ======== */

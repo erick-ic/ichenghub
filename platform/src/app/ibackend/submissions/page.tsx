@@ -123,6 +123,7 @@ export default function AdminSubmissionsPage() {
       setDemands(Array.isArray(demandData) ? demandData : []);
     } catch (error) {
       console.error('Failed to load data:', error);
+      showOperationStatus({ success: false, message: '加载失败，请重试' });
     } finally {
       setIsLoading(false);
       if (manualRefresh) {
@@ -141,12 +142,23 @@ export default function AdminSubmissionsPage() {
     if (updatingId === id) return;
     setUpdatingId(id);
     try {
+      const noteToSubmit = selectedItem?.id === id ? reviewNote : undefined;
       if (mode === 'TOOL') {
-        await updateSubmissionStatus(id, status, selectedItem?.id === id ? reviewNote : undefined);
+        await updateSubmissionStatus(id, status, noteToSubmit);
       } else {
-        await updateDemandStatus(id, status, selectedItem?.id === id ? reviewNote : undefined);
+        await updateDemandStatus(id, status, noteToSubmit);
       }
-      setSelectedItem((current) => current?.id === id ? { ...current, status } : current);
+      const trimmedNote = noteToSubmit?.trim();
+      setSelectedItem((current) =>
+        current?.id === id
+          ? {
+              ...current,
+              status,
+              reviewedAt: new Date().toISOString(),
+              ...(trimmedNote ? { reviewNote: trimmedNote } : {}),
+            }
+          : current
+      );
       showOperationStatus({ success: true, message: '状态更新成功' });
       loadData(true);
       router.refresh();

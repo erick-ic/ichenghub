@@ -96,7 +96,7 @@ export function LinkTable({ links }: LinkTableProps) {
       params.delete('name')
       params.delete('url')
       params.delete('desc')
-      router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`)
+      router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`, { scroll: false })
     }
   }, [searchParams, pathname, router])
 
@@ -111,7 +111,7 @@ export function LinkTable({ links }: LinkTableProps) {
     }
     const params = new URLSearchParams(searchParams)
     params.delete('edit')
-    router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`)
+    router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`, { scroll: false })
   }, [searchParams, pathname, router, links])
 
   const categories = useMemo(
@@ -138,10 +138,11 @@ export function LinkTable({ links }: LinkTableProps) {
     } else {
       params.delete('q')
     }
-    router.replace(`${pathname}?${params.toString()}`)
+    router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`, { scroll: false })
   }, 300)
 
   const handleCreateLink = async (prevState: any, formData: FormData) => {
+    if (submitting) return
     setSubmitting(true)
     try {
       await createLink(prevState, formData)
@@ -160,6 +161,7 @@ export function LinkTable({ links }: LinkTableProps) {
   }
 
   const handleEditLink = async (prevState: any, formData: FormData) => {
+    if (submitting) return
     setSubmitting(true)
     try {
       await updateLink(prevState, formData)
@@ -284,7 +286,7 @@ export function LinkTable({ links }: LinkTableProps) {
                   handleSearch.cancel()
                   const params = new URLSearchParams(searchParams)
                   params.delete('q')
-                  router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`)
+                  router.replace(`${pathname}${params.size ? `?${params.toString()}` : ''}`, { scroll: false })
                 }}
                 aria-label="清空搜索"
                 className="absolute right-2.5 top-1/2 z-10 -translate-y-1/2 text-slate-400 hover:text-slate-600"
@@ -343,7 +345,6 @@ export function LinkTable({ links }: LinkTableProps) {
                 e.preventDefault()
                 const formData = new FormData(e.currentTarget)
                 await handleCreateLink(null, formData)
-                router.refresh()
               }}
               className="space-y-4"
             >

@@ -188,12 +188,17 @@ export default function SubmitView() {
     setFormLoadedAt(String(Date.now()));
   };
 
+  const resetTurnstile = () => {
+    (window as { turnstile?: { reset?: () => void } }).turnstile?.reset?.();
+  };
+
   useEffect(() => {
     if (!currentState.success && !currentState.error) return;
     if (handledStatesRef.current.has(currentState)) return;
     handledStatesRef.current.add(currentState);
 
     setError(null);
+    resetTurnstile();
 
     if (currentState.success) {
       setShowSuccess(true);
@@ -223,6 +228,7 @@ export default function SubmitView() {
 
   useEffect(() => {
     resetForm();
+    resetTurnstile();
     setShowSuccess(false);
     setLastSuccessBacklinkStatus(undefined);
     setError(null);

@@ -7,10 +7,11 @@ interface LoginErrorAlertProps {
   title: string;
   message: string;
   closeLabel: string;
+  onClose?: () => void;
 }
 
 // 登录错误提示：位于登录方式标题与按钮之间，可关闭，不暴露内部错误码
-export default function LoginErrorAlert({ title, message, closeLabel }: LoginErrorAlertProps) {
+export default function LoginErrorAlert({ title, message, closeLabel, onClose }: LoginErrorAlertProps) {
   const [visible, setVisible] = useState(true);
 
   // 防止 SSR 阶段访问 document
@@ -32,7 +33,10 @@ export default function LoginErrorAlert({ title, message, closeLabel }: LoginErr
       </div>
       <button
         type="button"
-        onClick={() => setVisible(false)}
+        onClick={() => {
+          setVisible(false);
+          onClose?.();
+        }}
         aria-label={closeLabel}
         className="-mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[#e52129]/70 transition-colors hover:bg-[#e52129]/15 hover:text-[#e52129]"
       >
