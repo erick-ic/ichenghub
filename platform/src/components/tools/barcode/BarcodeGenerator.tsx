@@ -40,6 +40,7 @@ export default function BarcodeGenerator({ toolId = null }: BarcodeGeneratorProp
   const [copyError, setCopyError] = useState<boolean>(false);
 
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyingRef = useRef(false);
 
   // 对文本和滑块输入做轻量防抖，保证拖动滑块流畅且避免多余重绘
   const [debouncedValue] = useDebounce(value, 80);
@@ -122,7 +123,8 @@ export default function BarcodeGenerator({ toolId = null }: BarcodeGeneratorProp
   }, [result, options.format, toolId, analyticsPath]);
 
   const handleCopyPng = useCallback(async () => {
-    if (!result) return;
+    if (!result || copyingRef.current) return;
+    copyingRef.current = true;
     setCopyError(false);
     try {
       const ok = await copyBarcodePngToClipboard(result, options.background);
@@ -138,6 +140,8 @@ export default function BarcodeGenerator({ toolId = null }: BarcodeGeneratorProp
       trackResourceAction(toolId, 'TOOL', 'BARCODE_COPY_PNG', analyticsPath).catch(() => {});
     } catch {
       setCopyError(true);
+    } finally {
+      copyingRef.current = false;
     }
   }, [result, options.background, toolId, analyticsPath]);
 

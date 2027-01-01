@@ -89,11 +89,15 @@ export default function ConfirmModal({
   return (
     <div
       className="fixed inset-0 bg-black/20 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center sm:p-4"
+      role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ai-quota-confirm-title"
         className="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl w-full sm:max-w-sm p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-6"
       >
         {/* 图标 */}
@@ -104,7 +108,7 @@ export default function ConfirmModal({
         </div>
 
         {/* 标题 */}
-        <h3 className="text-lg font-bold text-gray-900 text-center mb-2">{title}</h3>
+        <h3 id="ai-quota-confirm-title" className="text-lg font-bold text-gray-900 text-center mb-2">{title}</h3>
 
         {/* 描述 */}
         <p className={`text-sm text-gray-500 text-center ${resetProtection ? 'mb-3' : 'mb-6'}`}>{desc}</p>

@@ -31,6 +31,13 @@ export default function ClientLayout({ children, locale }: ClientLayoutProps) {
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
   const [sessionResolved, setSessionResolved] = useState(false);
   const isPopStateRef = useRef(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   // 根布局无法感知语言段，这里按当前 locale 修正 <html lang>，供搜索引擎与读屏软件识别页面语言。
   useEffect(() => {
@@ -157,7 +164,8 @@ export default function ClientLayout({ children, locale }: ClientLayoutProps) {
     const success = await copyToClipboard(EMAIL);
     if (success) {
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
     }
   };
 

@@ -85,6 +85,7 @@ export default function VideoToGifPreviewPanel({
     originStart: number;
     originEnd: number;
   } | null>(null);
+  const justDraggedUntilRef = useRef(0);
   const [isDragging, setIsDragging] = useState(false);
   const [activeHandle, setActiveHandle] = useState<'start' | 'end' | 'move' | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -250,10 +251,12 @@ export default function VideoToGifPreviewPanel({
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
     dragStateRef.current = null;
+    justDraggedUntilRef.current = Date.now() + 200;
     setActiveHandle(null);
   };
 
   const handleTrackClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (Date.now() < justDraggedUntilRef.current) return;
     if (isConverting || !metadata || !trackRef.current || metadata.duration <= 0) return;
     const rect = trackRef.current.getBoundingClientRect();
     if (rect.width <= 0) return;

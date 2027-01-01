@@ -54,6 +54,15 @@ export default function TableOfContents({ items, isEnglish }: TableOfContentsPro
 
         if (topVisibleId) {
           setActiveId(topVisibleId);
+        } else {
+          // 向上滚动经过长章节时，回退到视口上方最近的一个标题
+          let fallbackId = sortedHeadings[0]?.id || '';
+          for (const heading of sortedHeadings) {
+            if (heading.getBoundingClientRect().top <= 120) {
+              fallbackId = heading.id;
+            }
+          }
+          if (fallbackId) setActiveId(fallbackId);
         }
       },
       {
@@ -138,6 +147,7 @@ export default function TableOfContents({ items, isEnglish }: TableOfContentsPro
 
         {showBackToTop && (
           <button
+            type="button"
             onClick={handleBackToTop}
             className="flex shrink-0 items-center gap-2 px-4 py-2 bg-[#1e1e1e] text-white text-sm font-medium rounded-lg hover:bg-[#2a2a2a] transition-colors"
           >

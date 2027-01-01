@@ -1068,6 +1068,7 @@ export default function ImageConverter({
         }}
         onDragLeave={(e) => {
           e.preventDefault();
+          if (e.currentTarget.contains(e.relatedTarget as Node)) return;
           setIsDragging(false);
         }}
         onDrop={(e) => {

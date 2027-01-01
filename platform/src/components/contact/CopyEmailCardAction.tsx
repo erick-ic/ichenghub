@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Mail, Copy, Check } from 'lucide-react';
 import { copyToClipboard } from '@/lib/copyUtils';
 
@@ -12,12 +12,20 @@ interface CopyEmailCardActionProps {
 
 export default function CopyEmailCardAction({ isEn }: CopyEmailCardActionProps) {
   const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const handleCopy = async () => {
     const ok = await copyToClipboard(CONTACT_EMAIL);
     if (ok) {
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setCopied(false), 2000);
     }
   };
 

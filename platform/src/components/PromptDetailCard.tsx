@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Copy, Check, Image as ImageIcon } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { usePathname, useRouter } from '@/navigation';
@@ -32,9 +32,16 @@ interface PromptDetailCardProps {
 
 export default function PromptDetailCard({ data, isEnglish = false, isPortrait = false }: PromptDetailCardProps) {
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   // 进入或切换提示词详情页时始终从顶部开始浏览，与列表页滚动位置互不干扰
   useEffect(() => {
@@ -68,7 +75,8 @@ export default function PromptDetailCard({ data, isEnglish = false, isPortrait =
     const success = await copyToClipboard(displayedPromptText);
     if (success) {
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
     }
 
     const fullPath = `/${locale}${pathname}`;
@@ -90,12 +98,13 @@ export default function PromptDetailCard({ data, isEnglish = false, isPortrait =
                 className="group flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-white/10 transition-all"
                 title={isEnglish ? 'Create Share Card' : '生成提示词卡片'}
               >
-                <ImageIcon size={14} className="text-white/60 group-hover:text-white transition-colors" />
-                <span className="text-white/60 text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                <ImageIcon size={14} className="text-white/70 group-hover:text-white transition-colors" />
+                <span className="text-white/70 text-xs opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100 transition-opacity">
                   {isEnglish ? 'Card' : '制图'}
                 </span>
               </button>
               <button
+                type="button"
                 onClick={handleCopy}
                 className="group flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-white/10 transition-all"
                 title={isEnglish ? 'Copy Prompt' : '复制提示词'}
@@ -103,14 +112,14 @@ export default function PromptDetailCard({ data, isEnglish = false, isPortrait =
                 {copied ? (
                   <>
                     <Check size={14} className="text-green-400" />
-                    <span className="text-green-400 text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                    <span className="text-green-400 text-xs">
                       {isEnglish ? 'Copied!' : '已复制！'}
                     </span>
                   </>
                 ) : (
                   <>
-                    <Copy size={14} className="text-white/60" />
-                    <span className="text-white/60 text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Copy size={14} className="text-white/70 group-hover:text-white transition-colors" />
+                    <span className="text-white/70 text-xs opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100 transition-opacity">
                       {isEnglish ? 'Copy' : '复制'}
                     </span>
                   </>

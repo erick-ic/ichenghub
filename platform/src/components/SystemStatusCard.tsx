@@ -110,7 +110,7 @@ export function SystemStatusCard({
   const [searchQuery, setSearchQuery] = useState('');
 
   useBodyScrollLock(modalOpen);
-  useEscapeKey(modalOpen, () => setModalOpen(false));
+  useEscapeKey(modalOpen && !loading, () => setModalOpen(false));
 
   useEffect(() => {
     setMounted(true);
@@ -258,10 +258,16 @@ export function SystemStatusCard({
 
   const modalNode = modalOpen ? (
     <div
-      onClick={() => setModalOpen(false)}
+      role="presentation"
+      onClick={() => {
+        if (!loading) setModalOpen(false);
+      }}
       className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-md animate-in fade-in duration-200"
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="错误日志"
         className="relative flex max-h-[86vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/80 bg-white/90 shadow-[0_24px_64px_-16px_rgba(15,23,42,0.28),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl backdrop-saturate-150"
         onClick={(e) => e.stopPropagation()}
       >

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTransition } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { TrafficFilter } from '@/lib/traffic-classifier'
 
@@ -15,26 +16,30 @@ export function RangeSelector({ current }: { current: DashboardRange }) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const [isPending, startTransition] = useTransition()
 
   const handleSelect = (range: DashboardRange) => {
-    if (range === current) return
+    if (range === current || isPending) return
     const params = new URLSearchParams(searchParams.toString())
     if (range === '7d') params.delete('range')
     else params.set('range', range)
     const qs = params.toString()
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
+    startTransition(() => {
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
+    })
   }
 
   return (
-    <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 shadow-sm">
+    <div className={`inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 shadow-sm transition-opacity ${isPending ? 'opacity-65' : ''}`}>
       {OPTIONS.map((opt) => {
         const active = opt.value === current
         return (
           <button
             key={opt.value}
             type="button"
+            disabled={isPending}
             onClick={() => handleSelect(opt.value)}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-wait ${
               active
                 ? 'bg-slate-900 text-white shadow-sm'
                 : 'text-slate-600 hover:bg-slate-100'
@@ -58,6 +63,7 @@ export function TrafficSelector({
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const [isPending, startTransition] = useTransition()
 
   const options: { value: TrafficFilter; label: string; count: number }[] = [
     { value: 'all', label: '全部流量', count: counts.all },
@@ -66,24 +72,27 @@ export function TrafficSelector({
   ]
 
   const handleSelect = (traffic: TrafficFilter) => {
-    if (traffic === current) return
+    if (traffic === current || isPending) return
     const params = new URLSearchParams(searchParams.toString())
     if (traffic === 'all') params.delete('traffic')
     else params.set('traffic', traffic)
     const qs = params.toString()
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
+    startTransition(() => {
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
+    })
   }
 
   return (
-    <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 shadow-sm">
+    <div className={`inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 shadow-sm transition-opacity ${isPending ? 'opacity-65' : ''}`}>
       {options.map((opt) => {
         const active = opt.value === current
         return (
           <button
             key={opt.value}
             type="button"
+            disabled={isPending}
             onClick={() => handleSelect(opt.value)}
-            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors disabled:cursor-wait ${
               active
                 ? opt.value === 'bot'
                   ? 'bg-amber-600 text-white shadow-sm'

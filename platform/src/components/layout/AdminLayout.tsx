@@ -195,6 +195,7 @@ export default function AdminLayout({
           variant="ghost"
           className="min-h-11 w-full justify-start gap-3 rounded-xl px-3 py-2 text-sm font-medium text-slate-400 hover:bg-white/[0.07] hover:text-slate-100"
           onClick={() => {
+            setIsMobileNavOpen(false)
             setLogoutError(null)
             setIsConfirmOpen(true)
           }}

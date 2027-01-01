@@ -122,6 +122,15 @@ export function ToolTable({ tools }: ToolTableProps) {
     [tools]
   )
 
+  useEffect(() => {
+    if (categoryFilter !== 'ALL' && !categories.includes(categoryFilter)) {
+      setCategoryFilter('ALL')
+    }
+  }, [categories, categoryFilter])
+
+  const [submitting, setSubmitting] = useState(false)
+  const [logoPreviewError, setLogoPreviewError] = useState(false)
+
   const isFiltered = Boolean(searchParams.get('q')) || statusFilter !== 'ALL' || featuredFilter !== 'ALL' || categoryFilter !== 'ALL'
 
   const filteredTools = useMemo(
@@ -147,6 +156,8 @@ export function ToolTable({ tools }: ToolTableProps) {
   }, 300)
 
   const handleCreateTool = async (prevState: any, formData: FormData) => {
+    if (submitting) return { message: '正在提交中...', success: false }
+    setSubmitting(true)
     try {
       await createTool(prevState, formData)
       router.refresh()
@@ -158,10 +169,14 @@ export function ToolTable({ tools }: ToolTableProps) {
       const msg = error instanceof Error ? error.message : '添加失败，请重试'
       showToastMessage(msg, 'error')
       return { message: msg, success: false }
+    } finally {
+      setSubmitting(false)
     }
   }
 
   const handleEditTool = async (prevState: any, formData: FormData) => {
+    if (submitting) return { message: '正在提交中...', success: false }
+    setSubmitting(true)
     try {
       await updateTool(prevState, formData)
       router.refresh()
@@ -173,6 +188,8 @@ export function ToolTable({ tools }: ToolTableProps) {
       const msg = error instanceof Error ? error.message : '更新失败，请重试'
       showToastMessage(msg, 'error')
       return { message: msg, success: false }
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -353,6 +370,7 @@ export function ToolTable({ tools }: ToolTableProps) {
           <Dialog
             open={isDialogOpen}
             onOpenChange={(open) => {
+              if (!open && submitting) return
               setIsDialogOpen(open)
               if (!open) setPrefillCreate(undefined)
             }}
@@ -380,7 +398,14 @@ export function ToolTable({ tools }: ToolTableProps) {
         </div>
 
         {/* 编辑工具对话框 */}
-        <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <Dialog
+          open={isEditDialogOpen}
+          onOpenChange={(open) => {
+            if (!open && submitting) return
+            setIsEditDialogOpen(open)
+            if (!open) setEditingTool(null)
+          }}
+        >
           <DialogContent>
             <DialogHeader>
               <DialogTitle>编辑工具</DialogTitle>
@@ -422,15 +447,27 @@ export function ToolTable({ tools }: ToolTableProps) {
         />
 
         {/* Logo预览对话框 */}
-        <Dialog open={isLogoPreviewOpen} onOpenChange={setIsLogoPreviewOpen}>
-          <DialogContent className="sm:max-w-lg p-4">
-            <div className="flex justify-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img 
-                src={previewLogoUrl} 
-                alt="Logo预览" 
-                className="max-h-96 object-contain" 
-              />
+        <Dialog
+          open={isLogoPreviewOpen}
+          onOpenChange={(open) => {
+            setIsLogoPreviewOpen(open)
+            if (!open) setLogoPreviewError(false)
+          }}
+        >
+          <DialogContent className="sm:max-w-lg p-4" aria-describedby={undefined}>
+            <DialogTitle className="sr-only">Logo 预览</DialogTitle>
+            <div className="flex min-h-[120px] items-center justify-center">
+              {logoPreviewError || !previewLogoUrl ? (
+                <p className="text-sm text-slate-400">图片加载失败或地址无效</p>
+              ) : (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={previewLogoUrl}
+                  alt="Logo预览"
+                  onError={() => setLogoPreviewError(true)}
+                  className="max-h-96 object-contain"
+                />
+              )}
             </div>
           </DialogContent>
         </Dialog>

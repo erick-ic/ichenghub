@@ -156,6 +156,8 @@ export function SidebarNav({ categories, tools, isEnglish }: SidebarNavProps) {
       </h2>
       <nav className="space-y-1">
         <button
+          type="button"
+          aria-current={activeCategory === '' ? 'true' : undefined}
           onClick={() => handleCategoryClick('')}
           className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors font-medium ${
             activeCategory === '' ? 'bg-brand/[0.06] text-brand' : 'text-gray-600 hover:bg-gray-50'
@@ -166,6 +168,8 @@ export function SidebarNav({ categories, tools, isEnglish }: SidebarNavProps) {
         {categories.map((category) => (
           <button
             key={category}
+            type="button"
+            aria-current={activeCategory === category ? 'true' : undefined}
             onClick={() => handleCategoryClick(category)}
             className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
               activeCategory === category ? 'bg-brand/[0.06] text-brand font-medium' : 'text-gray-600 hover:bg-gray-50'

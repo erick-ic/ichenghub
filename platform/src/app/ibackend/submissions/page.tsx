@@ -494,8 +494,18 @@ export default function AdminSubmissionsPage() {
               placeholder={`搜索${mode === 'TOOL' ? '工具名称' : '需求标题'}...`}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
+              className="pl-10 pr-8"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="清空搜索"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <XCircle className="h-4 w-4" />
+              </button>
+            )}
           </div>
           <AdminSelect
             value={statusFilter}
@@ -548,8 +558,8 @@ export default function AdminSubmissionsPage() {
       </div>
 
       {/* 数据表格 */}
-      <div className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm">
-        <div>
+      <div className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm max-sm:overflow-visible max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none">
+        <div className="overflow-x-auto">
           <table className="admin-card-table admin-submissions-table w-full table-fixed md:min-w-[900px]">
             <colgroup>
               <col className="w-[18%]" />
@@ -717,7 +727,20 @@ export default function AdminSubmissionsPage() {
       </div>
 
       {/* 提交详情 */}
-      <Dialog open={!!selectedItem} onOpenChange={(open) => !open && setSelectedItem(null)}>
+      <Dialog
+        open={!!selectedItem}
+        onOpenChange={(open) => {
+          if (!open) {
+            if (
+              savingNote ||
+              (selectedItem && (updatingId === selectedItem.id || checkingBacklinkId === selectedItem.id))
+            ) {
+              return;
+            }
+            setSelectedItem(null);
+          }
+        }}
+      >
         <DialogContent
           className="sm:max-w-[700px]"
           onOpenAutoFocus={(event) => event.preventDefault()}

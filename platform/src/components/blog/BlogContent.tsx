@@ -171,6 +171,15 @@ function TableCell({ children, isHeader }: { children: React.ReactNode; isHeader
 function ImageLightbox({ src, alt, onClose }: { src?: string; alt?: string; onClose: () => void }) {
   useBodyScrollLock(true);
   useEscapeKey(true, onClose);
+  const closeBtnRef = React.useRef<HTMLButtonElement>(null);
+
+  React.useEffect(() => {
+    const prevActive = document.activeElement as HTMLElement | null;
+    closeBtnRef.current?.focus();
+    return () => {
+      prevActive?.focus?.();
+    };
+  }, []);
 
   return (
     <div
@@ -178,10 +187,12 @@ function ImageLightbox({ src, alt, onClose }: { src?: string; alt?: string; onCl
       onClick={onClose}
       role="dialog"
       aria-modal="true"
+      aria-label={alt || 'Image preview'}
     >
       <button
+        ref={closeBtnRef}
         type="button"
-        className="fixed top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-20 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white border border-white/15 backdrop-blur-md active:scale-95 hover:bg-black/80 transition-all touch-manipulation"
+        className="fixed top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-20 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white border border-white/15 backdrop-blur-md active:scale-95 hover:bg-black/80 transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
         onClick={(e) => {
           e.stopPropagation();
           onClose();
@@ -202,16 +213,34 @@ function ImageLightbox({ src, alt, onClose }: { src?: string; alt?: string; onCl
 }
 
 function LazyImage({ src, alt, onClick, ...props }: { src?: string; alt?: string; onClick?: () => void; [key: string]: any }) {
+  if (!onClick) {
+    return (
+      <img
+        src={src}
+        alt={alt || ''}
+        loading="lazy"
+        decoding="async"
+        className="max-w-full h-auto rounded-lg my-6"
+        {...props}
+      />
+    );
+  }
   return (
-    <img
-      src={src}
-      alt={alt || ''}
-      loading="lazy"
-      decoding="async"
-      className="max-w-full h-auto rounded-lg my-6 cursor-pointer hover:opacity-90 transition-opacity"
+    <button
+      type="button"
       onClick={onClick}
-      {...props}
-    />
+      aria-label={alt ? `${alt} (click to preview)` : 'Preview image'}
+      className="block my-6 rounded-lg overflow-hidden cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e52129]/60"
+    >
+      <img
+        src={src}
+        alt={alt || ''}
+        loading="lazy"
+        decoding="async"
+        className="max-w-full h-auto hover:opacity-90 transition-opacity"
+        {...props}
+      />
+    </button>
   );
 }
 

@@ -135,6 +135,14 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
   const pendingQualityRef = useRef<number | null>(null);
   const originalUrlRef = useRef<string | null>(null);
   const compressedUrlRef = useRef<string | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     originalUrlRef.current = originalImage?.url ?? null;
@@ -249,7 +257,9 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
           }
         }
 
-        abortControllerRef.current = null;
+        if (abortControllerRef.current === abortController) {
+          abortControllerRef.current = null;
+        }
         resolve();
       });
     });
@@ -336,6 +346,11 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
         isProcessing.current = false;
         return;
       }
+    }
+
+    if (!mountedRef.current) {
+      isProcessing.current = false;
+      return;
     }
 
     const originalUrl = URL.createObjectURL(fileToProcess);
@@ -483,8 +498,12 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
     }
   }, [originalImage, isCompressing, startCompression]);
 
-  const compressionRatio = originalImage && compressedImage
+  const compressionRatio = originalImage && compressedImage && originalImage.size > 0
     ? Math.max(0, Math.round((1 - compressedImage.size / originalImage.size) * 100))
+    : 0;
+
+  const increaseRatio = originalImage && compressedImage && originalImage.size > 0
+    ? Math.max(0, Math.round((compressedImage.size / originalImage.size - 1) * 100))
     : 0;
 
   const hasCompressionGain = originalImage && compressedImage
@@ -552,7 +571,6 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
               step={1}
               value={quality}
               recommendedValue={80}
-              disabled={isCompressing}
               onChange={handleQualityChange}
               className="w-full"
             />
@@ -618,10 +636,10 @@ export default function ImageCompressor({ toolId = null }: ImageCompressorProps)
                     <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
                       hasCompressionGain ? 'bg-[#e52129]' : 'bg-gray-200'
                     }`}>
-                      <span className={`text-white font-bold text-sm ${
-                        hasCompressionGain ? '' : 'text-gray-500'
+                      <span className={`font-bold text-sm ${
+                        hasCompressionGain ? 'text-white' : 'text-gray-600'
                       }`}>
-                        {hasCompressionGain ? `-${compressionRatio}%` : `+${Math.round((compressedImage.size / originalImage.size - 1) * 100)}%`}
+                        {hasCompressionGain ? `-${compressionRatio}%` : `+${increaseRatio}%`}
                       </span>
                     </div>
                     <div>

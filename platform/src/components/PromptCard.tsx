@@ -2,7 +2,7 @@
 
 import { Copy, Check, Eye, Heart, Star, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter, usePathname } from '@/navigation';
+import { Link, usePathname } from '@/navigation';
 import { useLocale } from 'next-intl';
 import { trackResourceAction } from '@/app/actions/statsActions';
 import { copyToClipboard } from '@/lib/copyUtils';
@@ -33,7 +33,15 @@ export default function PromptCard({ data, onBeforeNavigate }: PromptCardProps) 
   const [isPaused, setIsPaused] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const didSwipeRef = useRef(false);
-  const router = useRouter();
+  const swipeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (swipeTimerRef.current) clearTimeout(swipeTimerRef.current);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
   const pathname = usePathname();
   const locale = useLocale();
 
@@ -224,7 +232,8 @@ export default function PromptCard({ data, onBeforeNavigate }: PromptCardProps) 
       } else {
         stepPrev();
       }
-      window.setTimeout(() => {
+      if (swipeTimerRef.current) clearTimeout(swipeTimerRef.current);
+      swipeTimerRef.current = setTimeout(() => {
         didSwipeRef.current = false;
       }, 300);
     }
@@ -240,24 +249,32 @@ export default function PromptCard({ data, onBeforeNavigate }: PromptCardProps) 
     const success = await copyToClipboard(data.promptText);
     if (success) {
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
     }
 
     const fullPath = `/${locale}${pathname}`;
     trackResourceAction(data.id, 'PROMPT', 'COPY', fullPath).catch(() => {});
   };
 
-  const handleCardClick = () => {
-    if (didSwipeRef.current) return;
+  const handleCardLinkClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (didSwipeRef.current) {
+      e.preventDefault();
+      return;
+    }
     onBeforeNavigate?.();
-    router.push(`/prompts/${data.id}`);
   };
 
   return (
     <article
-      className="group/card flex h-full flex-col rounded-2xl apple-glass-card overflow-hidden cursor-pointer"
-      onClick={handleCardClick}
+      className="group/card relative flex h-full flex-col rounded-2xl apple-glass-card overflow-hidden cursor-pointer focus-within:ring-2 focus-within:ring-brand/40"
     >
+      <Link
+        href={`/prompts/${data.id}`}
+        onClick={handleCardLinkClick}
+        aria-label={data.title}
+        className="absolute inset-0 z-0 focus:outline-none"
+      />
       {/* 统一 3:4 竖版海报画幅，满铺无灰边、整行严格等高对齐；多图时支持轻量轮播 */}
       <div
         className="relative w-full aspect-[3/4] overflow-hidden bg-zinc-100/70 touch-pan-y"
@@ -366,7 +383,7 @@ export default function PromptCard({ data, onBeforeNavigate }: PromptCardProps) 
           <button
             type="button"
             onClick={handleCopy}
-            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${
+            className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${
               copied
                 ? 'bg-emerald-50 text-emerald-600'
                 : 'bg-zinc-100/80 text-zinc-500 hover:bg-zinc-200/80 hover:text-zinc-900'

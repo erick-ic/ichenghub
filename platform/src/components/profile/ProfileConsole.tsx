@@ -126,6 +126,7 @@ export default function ProfileConsole({ sidebar, data }: ProfileConsoleProps) {
   const [favorites, setFavorites] = useState<FavoriteItem[]>(data.favorites);
   const [favoritesCount, setFavoritesCount] = useState(data.stats.favoritesCount);
   const [removingKey, setRemovingKey] = useState<string | null>(null);
+  const [favoriteError, setFavoriteError] = useState<string | null>(null);
 
   const tabs: { key: TabKey; label: string }[] = [
     { key: 'overview', label: t('tabs.overview') },
@@ -152,11 +153,12 @@ export default function ProfileConsole({ sidebar, data }: ProfileConsoleProps) {
     target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [activeTab, requestedSubmission]);
 
-  // 取消收藏：调用统一收藏接口，成功后本地移除，失败提示且不移除
+  // 取消收藏：调用统一收藏接口，成功后本地移除，失败行内提示且不移除
   const handleRemoveFavorite = async (item: FavoriteItem) => {
     const key = `${item.kind}-${item.id}`;
     if (removingKey) return;
     setRemovingKey(key);
+    setFavoriteError(null);
     try {
       const response = await fetch('/api/favorite', {
         method: 'POST',
@@ -168,11 +170,11 @@ export default function ProfileConsole({ sidebar, data }: ProfileConsoleProps) {
         setFavorites((prev) => prev.filter((row) => !(row.kind === item.kind && row.id === item.id)));
         setFavoritesCount((prev) => Math.max(0, prev - 1));
       } else {
-        alert(result.message || t('favorites.removeFail'));
+        setFavoriteError(result.message || t('favorites.removeFail'));
       }
     } catch (error) {
       console.error('remove favorite failed:', error);
-      alert(t('favorites.removeFail'));
+      setFavoriteError(t('favorites.removeFail'));
     } finally {
       setRemovingKey(null);
     }
@@ -345,6 +347,23 @@ export default function ProfileConsole({ sidebar, data }: ProfileConsoleProps) {
                   })}
                 </div>
 
+                {favoriteError && (
+                  <div
+                    role="alert"
+                    className="mx-4 mt-2 flex items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 md:mx-6"
+                  >
+                    <span>{favoriteError}</span>
+                    <button
+                      type="button"
+                      onClick={() => setFavoriteError(null)}
+                      aria-label={locale === 'en' ? 'Dismiss error' : '关闭提示'}
+                      className="shrink-0 rounded px-1.5 py-0.5 text-red-500 hover:bg-red-100 hover:text-red-700"
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
+
                 {filteredFavorites.length > 0 ? (
                   <ul className="px-2 pb-3 pt-1 md:px-4">
                     {filteredFavorites.map((item, i: number) => {
@@ -356,7 +375,7 @@ export default function ProfileConsole({ sidebar, data }: ProfileConsoleProps) {
                           className="fade-slide-up flex items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-gray-50"
                           style={{ animationDelay: `${Math.min(i, 6) * 40}ms` }}
                         >
-                          <div className="min-w-0 flex-1">
+                          <Link href={href} className="group min-w-0 flex-1">
                             <div className="flex items-center gap-2">
                               <MetaBadge tone={item.kind === 'PROMPT' ? 'red' : 'gray'}>
                                 {item.kind === 'PROMPT' ? t('favorites.typePrompt') : t('favorites.typeBlog')}
@@ -365,13 +384,15 @@ export default function ProfileConsole({ sidebar, data }: ProfileConsoleProps) {
                                 {formatDate(item.createdAt, locale)}
                               </time>
                             </div>
-                            <p className="mt-1.5 truncate text-sm font-semibold text-gray-900">{item.title}</p>
+                            <p className="mt-1.5 truncate text-sm font-semibold text-gray-900 transition-colors group-hover:text-[#e52129]">
+                              {item.title}
+                            </p>
                             <p className="mt-0.5 truncate text-xs text-gray-400">
                               {item.kind === 'PROMPT'
                                 ? `${item.platform} · ${item.category}`
                                 : item.category}
                             </p>
-                          </div>
+                          </Link>
                           <Link
                             href={href}
                             aria-label={t('favorites.open')}

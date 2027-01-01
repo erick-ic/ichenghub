@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Plus, Edit, Trash2, Save, Search, RefreshCw, GripVertical, ArrowLeft, ArrowRight, FileOutput } from 'lucide-react';
+import { Plus, Edit, Trash2, Save, Search, RefreshCw, GripVertical, ArrowLeft, ArrowRight, FileOutput, X } from 'lucide-react';
 import { createBlog, updateBlog, deleteBlog, getBlogs, updateBlogsSortOrder } from '@/app/actions/blogActions';
 import BlogContent from '@/components/blog/BlogContent';
 import CodeCopyHandler from '@/components/blog/CodeCopyHandler';
@@ -201,7 +201,9 @@ function BlogsPageContent() {
   // 右上角列表状态统计（基于当前筛选条件，与工具管理保持一致）
   const [stats, setStats] = useState({ total: 0, publishedCount: 0, draftCount: 0 });
 
-  const currentPage = parseInt(searchParams.get('page') || '1');
+  const [reordering, setReordering] = useState(false);
+
+  const currentPage = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1);
 
   const handleSearch = useDebouncedCallback((term: string) => {
     const params = new URLSearchParams(searchParams);
@@ -425,8 +427,25 @@ function BlogsPageContent() {
                 setSearchQuery(e.target.value);
                 handleSearch(e.target.value);
               }}
-              className="pl-10"
+              className="pl-10 pr-8"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => {
+                  handleSearch.cancel();
+                  setSearchQuery('');
+                  const params = new URLSearchParams(searchParams);
+                  params.delete('q');
+                  params.set('page', '1');
+                  router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+                }}
+                aria-label="清空搜索"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
           </div>
           <AdminSelect
             value={categoryFilter}
@@ -460,7 +479,13 @@ function BlogsPageContent() {
           <AdminJsonIoActions
             module="blogs"
             onNotify={showToastMessage}
-            onImported={() => loadBlogs(searchParams.get('q') || '', 1)}
+            onImported={() => {
+              if (currentPage !== 1) {
+                handlePageChange(1);
+              } else {
+                loadBlogs(searchParams.get('q') || '', 1);
+              }
+            }}
           />
           <Button onClick={handleCreate} className="col-span-2 w-full sm:col-span-1 sm:w-auto">
             <Plus className="mr-2 h-4 w-4" />
@@ -487,6 +512,7 @@ function BlogsPageContent() {
         <div className="space-y-4">
           {blogs.map((blog, index) => {
             const canDrag =
+              !reordering &&
               !searchQuery.trim() &&
               !(searchParams.get('q') || '').trim() &&
               categoryFilter === 'ALL' &&
@@ -505,23 +531,38 @@ function BlogsPageContent() {
                 setDragOverIndex(index);
               }}
               onDragEnd={async () => {
-                if (canDrag && draggedIndex !== null && dragOverIndex !== null && draggedIndex !== dragOverIndex) {
-                  const newBlogs = [...blogs];
-                  const [movedItem] = newBlogs.splice(draggedIndex, 1);
-                  newBlogs.splice(dragOverIndex, 0, movedItem);
-                  setBlogs(newBlogs);
-
-                  const updates = newBlogs.map((b, i) => ({ id: b.id, sortOrder: pageOffset + i + 1 }));
-                  const res = await updateBlogsSortOrder(updates);
-                  showToastMessage(
-                    res.success ? '拖拽成功，排序已更新' : (res.error || '排序更新失败'),
-                    res.success ? 'success' : 'error',
-                    2000
-                  );
-                  loadBlogs(searchParams.get('q') || '', currentPage);
-                }
+                const fromIdx = draggedIndex;
+                const toIdx = dragOverIndex;
                 setDraggedIndex(null);
                 setDragOverIndex(null);
+
+                if (canDrag && fromIdx !== null && toIdx !== null && fromIdx !== toIdx) {
+                  const prevBlogs = blogs;
+                  const newBlogs = [...blogs];
+                  const [movedItem] = newBlogs.splice(fromIdx, 1);
+                  newBlogs.splice(toIdx, 0, movedItem);
+                  setBlogs(newBlogs);
+                  setReordering(true);
+
+                  try {
+                    const updates = newBlogs.map((b, i) => ({ id: b.id, sortOrder: pageOffset + i + 1 }));
+                    const res = await updateBlogsSortOrder(updates);
+                    if (!res.success) {
+                      setBlogs(prevBlogs);
+                    }
+                    showToastMessage(
+                      res.success ? '拖拽成功，排序已更新' : (res.error || '排序更新失败'),
+                      res.success ? 'success' : 'error',
+                      2000
+                    );
+                    loadBlogs(searchParams.get('q') || '', currentPage);
+                  } catch {
+                    setBlogs(prevBlogs);
+                    showToastMessage('排序更新失败，请重试', 'error', 2500);
+                  } finally {
+                    setReordering(false);
+                  }
+                }
               }}
               onEdit={() => handleEdit(blog)}
               onDelete={() => setDeletingBlog(blog)}
@@ -582,7 +623,13 @@ function BlogsPageContent() {
         </div>
       )}
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      <Dialog
+        open={isDialogOpen}
+        onOpenChange={(open) => {
+          if (!open && saving) return;
+          setIsDialogOpen(open);
+        }}
+      >
         <DialogContent className="max-w-4xl">
           <DialogHeader>
             <DialogTitle>{editingBlog ? '编辑文章' : '新建文章'}</DialogTitle>

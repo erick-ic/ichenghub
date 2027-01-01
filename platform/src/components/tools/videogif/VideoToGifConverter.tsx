@@ -236,6 +236,11 @@ export default function VideoToGifConverter() {
           signal: controller.signal,
         });
 
+        if (!mountedRef.current || controller.signal.aborted) {
+          URL.revokeObjectURL(nextResult.url);
+          return;
+        }
+
         if (resultUrlRef.current) URL.revokeObjectURL(resultUrlRef.current);
         setResult(nextResult);
         trackResourceAction('/videogif', 'TOOL', 'VIDEOGIF_GENERATE_SUCCESS', analyticsPath).catch(() => {});

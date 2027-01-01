@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useFormState, useFormStatus } from 'react-dom';
 import Script from 'next/script';
 import { useLocale, useTranslations } from 'next-intl';
 import { Loader2, CheckCircle, AlertCircle, Copy, Check, Sparkles, ChevronDown, ChevronUp, ShieldCheck } from 'lucide-react';
 import { submitRecommendation, submitDemand, type SubmitState } from '@/app/actions/submit-center';
+import { copyToClipboard } from '@/lib/copyUtils';
 
 const initialState: SubmitState = { success: false };
 const SITE_ORIGIN = 'https://ichenghub.cn';
@@ -53,19 +54,30 @@ interface ConfettiProps {
 }
 
 function Confetti({ show }: ConfettiProps) {
-  if (!show) return null;
+  const [reducedMotion, setReducedMotion] = useState(false);
 
-  const colors = ['#e52129', '#ff6b6b', '#ffd93d', '#6bcb77', '#4d96ff', '#ff9ff3', '#54a0ff'];
-  const confettiCount = 50;
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReducedMotion(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
-  const confetti = Array.from({ length: confettiCount }, (_, i) => ({
-    id: i,
-    left: Math.random() * 100,
-    delay: Math.random() * 0.5,
-    duration: 1.5 + Math.random() * 1,
-    color: colors[Math.floor(Math.random() * colors.length)],
-    size: 8 + Math.random() * 8,
-  }));
+  const confetti = useMemo(() => {
+    if (!show) return [];
+    const colors = ['#e52129', '#ff6b6b', '#ffd93d', '#6bcb77', '#4d96ff', '#ff9ff3', '#54a0ff'];
+    return Array.from({ length: 50 }, (_, i) => ({
+      id: i,
+      left: Math.random() * 100,
+      delay: Math.random() * 0.5,
+      duration: 1.5 + Math.random() * 1,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      size: 8 + Math.random() * 8,
+    }));
+  }, [show]);
+
+  if (!show || reducedMotion) return null;
 
   return (
     <div className="fixed inset-0 pointer-events-none overflow-hidden z-50">
@@ -163,13 +175,11 @@ export default function SubmitView() {
   };
 
   const handleCopySnippet = async () => {
-    try {
-      await navigator.clipboard.writeText(badgeSnippet);
+    const ok = await copyToClipboard(badgeSnippet);
+    if (ok) {
       setCopiedSnippet(true);
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       copyTimerRef.current = setTimeout(() => setCopiedSnippet(false), 2000);
-    } catch {
-      // Fallback ignored; user can manually select snippet
     }
   };
 
@@ -226,8 +236,9 @@ export default function SubmitView() {
     }
   }, [currentState]);
 
+  // 初始化表单加载时间戳，切换标签页时保留用户输入草稿，仅清空提示与重置人机验证
   useEffect(() => {
-    resetForm();
+    setFormLoadedAt((prev) => prev || String(Date.now()));
     resetTurnstile();
     setShowSuccess(false);
     setLastSuccessBacklinkStatus(undefined);
@@ -243,9 +254,11 @@ export default function SubmitView() {
       <div className="min-h-screen bg-[#f5f5f7] py-12 px-4">
         <div className="max-w-2xl mx-auto apple-glass-card rounded-2xl p-6 sm:p-10">
           {/* 顶部切换器 */}
-          <div className="bg-[#f5f5f7] p-1 rounded-lg flex mb-8">
+          <div role="tablist" aria-label={badgeLang === 'en' ? 'Submission type' : '提交类型'} className="bg-[#f5f5f7] p-1 rounded-lg flex mb-8">
             <button
               type="button"
+              role="tab"
+              aria-selected={mode === 'TOOL'}
               onClick={() => setMode('TOOL')}
               className={`flex-1 py-2.5 text-sm font-medium rounded-md transition-all ${
                 mode === 'TOOL'
@@ -257,6 +270,8 @@ export default function SubmitView() {
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={mode === 'DEMAND'}
               onClick={() => setMode('DEMAND')}
               className={`flex-1 py-2.5 text-sm font-medium rounded-md transition-all ${
                 mode === 'DEMAND'
@@ -296,10 +311,11 @@ export default function SubmitView() {
             {mode === 'TOOL' ? (
               <>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  <label htmlFor="submit-tool-name" className="block text-sm font-medium text-gray-700 mb-1.5">
                     {t('toolNameLabel')} <span className="text-[#e52129]">{t('required')}</span>
                   </label>
                   <input
+                    id="submit-tool-name"
                     type="text"
                     maxLength={80}
                     name="name"
@@ -312,10 +328,11 @@ export default function SubmitView() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  <label htmlFor="submit-tool-url" className="block text-sm font-medium text-gray-700 mb-1.5">
                     {t('urlLabel')} <span className="text-[#e52129]">{t('required')}</span>
                   </label>
                   <input
+                    id="submit-tool-url"
                     type="url"
                     name="url"
                     value={formData.url}
@@ -327,10 +344,11 @@ export default function SubmitView() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  <label htmlFor="submit-tool-desc" className="block text-sm font-medium text-gray-700 mb-1.5">
                     {t('descriptionLabel')} <span className="text-[#e52129]">{t('required')}</span>
                   </label>
                   <textarea
+                    id="submit-tool-desc"
                     name="description"
                     value={formData.description}
                     onChange={handleInputChange}
@@ -343,10 +361,11 @@ export default function SubmitView() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  <label htmlFor="submit-tool-contact" className="block text-sm font-medium text-gray-700 mb-1.5">
                     {t('contactLabel')} <span className="text-gray-400 font-normal">（{t('contactOptional')}）</span>
                   </label>
                   <input
+                    id="submit-tool-contact"
                     type="text"
                     maxLength={200}
                     name="contact"
@@ -361,6 +380,7 @@ export default function SubmitView() {
                 <div className="rounded-xl border border-gray-200/90 bg-gradient-to-b from-gray-50/90 to-white p-4 sm:p-5">
                   <button
                     type="button"
+                    aria-expanded={badgeOpen}
                     onClick={() => setBadgeOpen((prev) => !prev)}
                     className="flex w-full items-center justify-between gap-3 text-left"
                   >
@@ -503,10 +523,11 @@ export default function SubmitView() {
 
                         {formData.claimedBacklink && (
                           <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                            <label htmlFor="submit-backlink-url" className="block text-xs font-medium text-gray-600 mb-1">
                               {t('backlinkUrlLabel')} <span className="text-gray-400 font-normal">（{t('contactOptional')}）</span>
                             </label>
                             <input
+                              id="submit-backlink-url"
                               type="url"
                               name="backlinkUrl"
                               value={formData.backlinkUrl}
@@ -524,10 +545,11 @@ export default function SubmitView() {
             ) : (
               <>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  <label htmlFor="submit-demand-title" className="block text-sm font-medium text-gray-700 mb-1.5">
                     {t('titleLabel')} <span className="text-[#e52129]">{t('required')}</span>
                   </label>
                   <input
+                    id="submit-demand-title"
                     type="text"
                     maxLength={120}
                     name="title"
@@ -540,10 +562,11 @@ export default function SubmitView() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  <label htmlFor="submit-demand-detail" className="block text-sm font-medium text-gray-700 mb-1.5">
                     {t('detailLabel')} <span className="text-[#e52129]">{t('required')}</span>
                   </label>
                   <textarea
+                    id="submit-demand-detail"
                     name="detail"
                     value={formData.detail}
                     onChange={handleInputChange}
@@ -556,10 +579,11 @@ export default function SubmitView() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  <label htmlFor="submit-demand-ref" className="block text-sm font-medium text-gray-700 mb-1.5">
                     {t('referenceUrlLabel')} <span className="text-gray-400 font-normal">（{t('contactOptional')}）</span>
                   </label>
                   <input
+                    id="submit-demand-ref"
                     type="url"
                     name="referenceUrl"
                     value={formData.referenceUrl}
@@ -570,10 +594,11 @@ export default function SubmitView() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  <label htmlFor="submit-demand-contact" className="block text-sm font-medium text-gray-700 mb-1.5">
                     {t('contactLabel')} <span className="text-gray-400 font-normal">（{t('contactOptional')}）</span>
                   </label>
                   <input
+                    id="submit-demand-contact"
                     type="text"
                     maxLength={200}
                     name="contact"

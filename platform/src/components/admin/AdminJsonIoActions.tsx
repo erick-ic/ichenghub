@@ -72,6 +72,7 @@ export function AdminJsonIoActions({ module, onNotify, onImported }: AdminJsonIo
   }
 
   const handleOpenChange = (open: boolean) => {
+    if (!open && importing) return
     setDialogOpen(open)
     if (!open) {
       resetDialogState()
@@ -180,7 +181,8 @@ export function AdminJsonIoActions({ module, onNotify, onImported }: AdminJsonIo
       if (result.failed > 0) parts.push(`失败 ${result.failed}`)
       const summary = parts.length > 0 ? parts.join(' · ') : '无数据变更'
 
-      handleOpenChange(false)
+      setDialogOpen(false)
+      resetDialogState()
       onNotify?.(`${meta.label}导入完成：${summary}`, result.failed > 0 && result.created === 0 && result.updated === 0 ? 'error' : 'success')
       if (onImported) {
         onImported()

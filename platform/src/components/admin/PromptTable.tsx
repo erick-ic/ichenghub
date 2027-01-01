@@ -117,6 +117,31 @@ export function PromptTable({
     [prompts]
   )
 
+  useEffect(() => {
+    if (categoryFilter !== 'ALL' && !categories.includes(categoryFilter)) {
+      setCategoryFilter('ALL')
+    }
+  }, [categories, categoryFilter])
+
+  useEffect(() => {
+    if (!previewGallery || previewGallery.images.length <= 1) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault()
+        setPreviewGallery((prev) =>
+          prev ? { ...prev, index: (prev.index - 1 + prev.images.length) % prev.images.length } : null
+        )
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault()
+        setPreviewGallery((prev) =>
+          prev ? { ...prev, index: (prev.index + 1) % prev.images.length } : null
+        )
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [previewGallery])
+
   const filteredPrompts = useMemo(
     () =>
       prompts.filter((prompt) => {
@@ -292,7 +317,13 @@ export function PromptTable({
               </span>
             )}
           </Link>
-        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+        <Dialog
+          open={isFormOpen}
+          onOpenChange={(open) => {
+            if (!open && submitting) return
+            setIsFormOpen(open)
+          }}
+        >
           <DialogTrigger asChild>
             <Button
               className="col-span-2 w-full sm:col-span-1 sm:w-auto"

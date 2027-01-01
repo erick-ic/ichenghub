@@ -119,6 +119,12 @@ export function LinkTable({ links }: LinkTableProps) {
     [links]
   )
 
+  useEffect(() => {
+    if (categoryFilter !== 'ALL' && !categories.includes(categoryFilter)) {
+      setCategoryFilter('ALL')
+    }
+  }, [categories, categoryFilter])
+
   const isFiltered = Boolean(searchParams.get('q')) || statusFilter !== 'ALL' || categoryFilter !== 'ALL'
 
   const filteredLinks = useMemo(
@@ -322,6 +328,7 @@ export function LinkTable({ links }: LinkTableProps) {
           <Dialog
             open={isDialogOpen}
             onOpenChange={(open) => {
+              if (!open && submitting) return
               setIsDialogOpen(open)
               if (!open) setPrefillCreate(undefined)
             }}
@@ -394,7 +401,14 @@ export function LinkTable({ links }: LinkTableProps) {
         </Dialog>
         </div>
 
-        <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <Dialog
+          open={isEditDialogOpen}
+          onOpenChange={(open) => {
+            if (!open && submitting) return
+            setIsEditDialogOpen(open)
+            if (!open) setEditingLink(null)
+          }}
+        >
           <DialogContent>
             <DialogHeader>
               <DialogTitle>编辑链接</DialogTitle>

@@ -148,6 +148,8 @@ export default function CategorySidebar({ categories, totalCount, isEnglish }: C
       </h2>
       <nav className="space-y-1">
         <button
+          type="button"
+          aria-current={activeCategory === '' ? 'true' : undefined}
           onClick={() => handleCategoryClick('')}
           className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors font-medium ${
             activeCategory === '' ? 'bg-brand/[0.06] text-brand' : 'text-gray-600 hover:bg-gray-50'
@@ -158,6 +160,8 @@ export default function CategorySidebar({ categories, totalCount, isEnglish }: C
         {categories.map((category) => (
           <button
             key={category.categoryName}
+            type="button"
+            aria-current={activeCategory === category.categoryName ? 'true' : undefined}
             onClick={() => handleCategoryClick(category.categoryName)}
             className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
               activeCategory === category.categoryName ? 'bg-brand/[0.06] text-brand font-medium' : 'text-gray-600 hover:bg-gray-50'

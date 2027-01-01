@@ -16,17 +16,21 @@ export default function BackendLogin() {
   const handleSubmit = (formData: FormData) => {
     setError('')
     startTransition(async () => {
-      const result = await login({ success: false }, formData)
-      if (result.success) {
-        router.push('/ibackend')
-      } else if (result.error) {
-        setError(result.error)
+      try {
+        const result = await login({ success: false }, formData)
+        if (result.success) {
+          router.replace('/ibackend')
+        } else if (result.error) {
+          setError(result.error)
+        }
+      } catch {
+        setError('登录请求异常，请检查网络后重试')
       }
     })
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-zinc-950">
+    <div className="min-h-screen flex items-center justify-center bg-zinc-950 px-4">
       <Card className="w-full max-w-md bg-zinc-900 border-zinc-800">
         <CardHeader className="space-y-4 text-center pb-8">
           <div className="flex justify-center">

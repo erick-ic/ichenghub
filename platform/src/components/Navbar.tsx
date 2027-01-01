@@ -153,7 +153,7 @@ const Navbar: React.FC<NavbarProps> = ({ locale, isLoggedIn, userImage }) => {
               aria-current={isActive ? 'page' : undefined}
               className={`text-sm px-3 py-1.5 rounded-md transition-colors ${
                 isActive
-                  ? 'bg-zinc-900/[0.06] text-[#e52129] font-semibold'
+                  ? 'text-[#e52129] font-semibold hover:bg-muted'
                   : 'font-medium text-muted-foreground hover:text-foreground hover:bg-muted'
               }`}
             >
@@ -216,9 +216,15 @@ const Navbar: React.FC<NavbarProps> = ({ locale, isLoggedIn, userImage }) => {
 
       {/* 移动端菜单按钮 */}
       <button
+        type="button"
         className="md:hidden p-2 rounded-md hover:bg-muted transition-colors"
         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-        aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+        aria-expanded={mobileMenuOpen}
+        aria-label={
+          locale === 'en'
+            ? (mobileMenuOpen ? 'Close menu' : 'Open menu')
+            : (mobileMenuOpen ? '关闭菜单' : '打开菜单')
+        }
       >
         {mobileMenuOpen ? (
           <X className="h-6 w-6 text-foreground" />

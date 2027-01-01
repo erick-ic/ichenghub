@@ -182,8 +182,10 @@ export default function ImageSplitter({ toolId = null }: ImageSplitterProps) {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const sourceBoxRef = useRef<HTMLDivElement>(null);
-  const justDraggedRef = useRef(false);
+  const justDraggedUntilRef = useRef(0);
   const imgUrlRef = useRef<string | null>(null);
+  const loadIdRef = useRef(0);
+  const mountedRef = useRef(true);
   const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const isAnyPreviewOpen = previewTileIndex !== null || isSourcePreviewOpen;
@@ -206,7 +208,9 @@ export default function ImageSplitter({ toolId = null }: ImageSplitterProps) {
 
   // 组件卸载时释放 ObjectURL
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       if (imgUrlRef.current) URL.revokeObjectURL(imgUrlRef.current);
       if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
     };
@@ -234,6 +238,7 @@ export default function ImageSplitter({ toolId = null }: ImageSplitterProps) {
         return;
       }
 
+      const currentLoadId = ++loadIdRef.current;
       setIsProcessing(true);
       try {
         let workingBlob: Blob = file;
@@ -257,11 +262,15 @@ export default function ImageSplitter({ toolId = null }: ImageSplitterProps) {
               });
               workingBlob = Array.isArray(converted) ? converted[0] : converted;
             } catch {
-              setError(t('errorHeicConversionFailed'));
+              if (mountedRef.current && loadIdRef.current === currentLoadId) {
+                setError(t('errorHeicConversionFailed'));
+              }
               return;
             }
           }
         }
+
+        if (!mountedRef.current || loadIdRef.current !== currentLoadId) return;
 
         const tempUrl = URL.createObjectURL(workingBlob);
         let loadedImg: HTMLImageElement;
@@ -269,7 +278,14 @@ export default function ImageSplitter({ toolId = null }: ImageSplitterProps) {
           loadedImg = await loadHtmlImage(tempUrl);
         } catch {
           URL.revokeObjectURL(tempUrl);
-          setError(t('errorInvalidImage'));
+          if (mountedRef.current && loadIdRef.current === currentLoadId) {
+            setError(t('errorInvalidImage'));
+          }
+          return;
+        }
+
+        if (!mountedRef.current || loadIdRef.current !== currentLoadId) {
+          URL.revokeObjectURL(tempUrl);
           return;
         }
 
@@ -303,6 +319,11 @@ export default function ImageSplitter({ toolId = null }: ImageSplitterProps) {
           }
         }
 
+        if (!mountedRef.current || loadIdRef.current !== currentLoadId) {
+          URL.revokeObjectURL(finalUrl);
+          return;
+        }
+
         revokeCurrentImage();
         imgUrlRef.current = finalUrl;
         setImg({
@@ -316,9 +337,13 @@ export default function ImageSplitter({ toolId = null }: ImageSplitterProps) {
         });
       } catch (err) {
         console.error('Load image failed:', err);
-        setError(t('errorInvalidImage'));
+        if (mountedRef.current && loadIdRef.current === currentLoadId) {
+          setError(t('errorInvalidImage'));
+        }
       } finally {
-        setIsProcessing(false);
+        if (mountedRef.current && loadIdRef.current === currentLoadId) {
+          setIsProcessing(false);
+        }
       }
     },
     [revokeCurrentImage, t],
@@ -413,7 +438,7 @@ export default function ImageSplitter({ toolId = null }: ImageSplitterProps) {
       e.currentTarget.setPointerCapture(e.pointerId);
       setIsCustomMode(true);
       setDraggingLine({ axis, index });
-      justDraggedRef.current = true;
+      justDraggedUntilRef.current = Date.now() + 10000;
     },
     [],
   );
@@ -458,9 +483,7 @@ export default function ImageSplitter({ toolId = null }: ImageSplitterProps) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
     setDraggingLine(null);
-    setTimeout(() => {
-      justDraggedRef.current = false;
-    }, 0);
+    justDraggedUntilRef.current = Date.now() + 250;
   }, []);
 
   const isCustomSplit = useMemo(
@@ -1078,7 +1101,7 @@ export default function ImageSplitter({ toolId = null }: ImageSplitterProps) {
                     role="button"
                     tabIndex={0}
                     onClick={() => {
-                      if (justDraggedRef.current) return;
+                      if (Date.now() < justDraggedUntilRef.current) return;
                       setIsSourcePreviewOpen(true);
                     }}
                     onKeyDown={(e) => {

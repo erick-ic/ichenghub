@@ -428,8 +428,17 @@ export default function ImageCropper({ toolId = null }: ImageCropperProps) {
   const copyingRef = useRef(false);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cropInitForRef = useRef<string | null>(null);
+  const loadIdRef = useRef(0);
+  const mountedRef = useRef(true);
   const imgUrlRef = useRef<string | null>(null);
   imgUrlRef.current = img?.url ?? null;
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   const draftDragRef = useRef<number | null>(null);
   const dragRef = useRef<{
     mode: HandleId | 'move' | 'pan';
@@ -718,7 +727,7 @@ export default function ImageCropper({ toolId = null }: ImageCropperProps) {
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
-  });
+  }, [img, drawMain, drawPreview]);
 
   // ===== 舞台尺寸测量（舞台仅在图像加载后挂载）=====
   useEffect(() => {
@@ -817,6 +826,7 @@ export default function ImageCropper({ toolId = null }: ImageCropperProps) {
         return;
       }
 
+      const currentLoadId = ++loadIdRef.current;
       setIsProcessing(true);
       let fileToProcess = file;
 
@@ -834,15 +844,23 @@ export default function ImageCropper({ toolId = null }: ImageCropperProps) {
           });
         } catch (err) {
           console.error('HEIC conversion failed:', err);
-          setError(t('errorHeicConversionFailed'));
-          setIsProcessing(false);
+          if (mountedRef.current && loadIdRef.current === currentLoadId) {
+            setError(t('errorHeicConversionFailed'));
+            setIsProcessing(false);
+          }
           return;
         }
       }
 
+      if (!mountedRef.current || loadIdRef.current !== currentLoadId) return;
+
       const url = URL.createObjectURL(fileToProcess);
       try {
         const el = await loadImageElement(url);
+        if (!mountedRef.current || loadIdRef.current !== currentLoadId) {
+          URL.revokeObjectURL(url);
+          return;
+        }
         let source: CanvasImageSource = el;
         let width = el.naturalWidth;
         let height = el.naturalHeight;
@@ -880,9 +898,13 @@ export default function ImageCropper({ toolId = null }: ImageCropperProps) {
       } catch (err) {
         console.error('Image decode failed:', err);
         URL.revokeObjectURL(url);
-        setError(t('errorInvalidImage'));
+        if (mountedRef.current && loadIdRef.current === currentLoadId) {
+          setError(t('errorInvalidImage'));
+        }
       } finally {
-        setIsProcessing(false);
+        if (mountedRef.current && loadIdRef.current === currentLoadId) {
+          setIsProcessing(false);
+        }
       }
     },
     [t, revokeImg],

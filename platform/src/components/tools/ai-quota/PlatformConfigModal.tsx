@@ -317,12 +317,15 @@ export default function PlatformConfigModal({
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="platform-config-modal-title"
         className="flex max-h-[92dvh] sm:max-h-[88dvh] w-full sm:max-w-lg flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-zinc-50 shadow-xl"
       >
         {/* ===== 固定头部 ===== */}
         <div className="shrink-0 flex items-center justify-between gap-3 border-b border-zinc-200/80 bg-white/95 px-5 py-4 backdrop-blur-md sm:px-6">
           <div className="min-w-0">
-            <h2 className="truncate text-lg sm:text-xl font-bold tracking-tight text-zinc-900">
+            <h2 id="platform-config-modal-title" className="truncate text-lg sm:text-xl font-bold tracking-tight text-zinc-900">
               {isEdit ? t('editModalTitle') : t('modalTitle')}
             </h2>
           </div>

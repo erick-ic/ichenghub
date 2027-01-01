@@ -41,9 +41,11 @@ export function GlobalSearch({ items, isEnglish, onNavigate }: GlobalSearchProps
   const [settledQuery, setSettledQuery] = useState('');
   const [results, setResults] = useState<SearchItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const mobileInputRef = useRef<HTMLInputElement>(null);
   const desktopInputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const resultRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const locale = isEnglish ? 'en' : 'zh';
 
@@ -92,6 +94,7 @@ export function GlobalSearch({ items, isEnglish, onNavigate }: GlobalSearchProps
 
     setResults(scored);
     setSettledQuery(searchQuery);
+    setActiveIndex(-1);
   }, 200);
 
   const isExternalUrl = (url: string) =>
@@ -120,8 +123,25 @@ export function GlobalSearch({ items, isEnglish, onNavigate }: GlobalSearchProps
     setQuery('');
     setSettledQuery('');
     setResults([]);
+    setActiveIndex(-1);
     onNavigate?.();
   };
+
+  // Cmd+K / Ctrl+K 快捷聚焦桌面端搜索框
+  useEffect(() => {
+    const handleGlobalKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        const desktopInput = desktopInputRef.current;
+        if (!desktopInput || desktopInput.offsetParent === null) return;
+        event.preventDefault();
+        setIsOpen(true);
+        desktopInput.focus();
+        desktopInput.select();
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, []);
 
   // 监听输入变化
   const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -162,11 +182,12 @@ export function GlobalSearch({ items, isEnglish, onNavigate }: GlobalSearchProps
     setQuery('');
     setSettledQuery('');
     setResults([]);
+    setActiveIndex(-1);
     const ref = target === 'mobile' ? mobileInputRef : desktopInputRef;
     ref.current?.focus();
   };
 
-  // 处理键盘事件
+  // 处理键盘事件（支持上下方向键选择与回车跳转）
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, target: 'mobile' | 'desktop') => {
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -176,16 +197,46 @@ export function GlobalSearch({ items, isEnglish, onNavigate }: GlobalSearchProps
         setQuery('');
         setSettledQuery('');
         setResults([]);
+        setActiveIndex(-1);
         return;
       }
       setIsOpen(false);
+      setActiveIndex(-1);
       e.currentTarget.blur();
       return;
     }
+
+    const navigableList = target === 'mobile' ? results.slice(0, 8) : orderedDesktopResults;
+
+    if (e.key === 'ArrowDown' && navigableList.length > 0) {
+      e.preventDefault();
+      setIsOpen(true);
+      setActiveIndex((prev) => {
+        const next = prev < navigableList.length - 1 ? prev + 1 : 0;
+        resultRefs.current[next]?.scrollIntoView({ block: 'nearest' });
+        return next;
+      });
+      return;
+    }
+
+    if (e.key === 'ArrowUp' && navigableList.length > 0) {
+      e.preventDefault();
+      setIsOpen(true);
+      setActiveIndex((prev) => {
+        const next = prev > 0 ? prev - 1 : navigableList.length - 1;
+        resultRefs.current[next]?.scrollIntoView({ block: 'nearest' });
+        return next;
+      });
+      return;
+    }
+
     if (e.key === 'Enter') {
       e.preventDefault();
-      if (results.length > 0) {
-        handleResultClick(results[0]);
+      if (navigableList.length > 0) {
+        const selected = activeIndex >= 0 && activeIndex < navigableList.length
+          ? navigableList[activeIndex]
+          : navigableList[0];
+        handleResultClick(selected);
       }
     }
   };
@@ -200,6 +251,8 @@ export function GlobalSearch({ items, isEnglish, onNavigate }: GlobalSearchProps
     acc[item.type].push(item);
     return acc;
   }, {} as Record<string, SearchItem[]>);
+
+  const orderedDesktopResults = Object.values(groupedResults).flat();
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -229,15 +282,17 @@ export function GlobalSearch({ items, isEnglish, onNavigate }: GlobalSearchProps
           <div className="mt-2 bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden max-h-64 overflow-y-auto">
             {results.length > 0 ? (
               <div>
-                {results.slice(0, 8).map((item) => {
+                {results.slice(0, 8).map((item, idx) => {
                   const title = isEnglish ? (item.titleEn || item.title) : item.title;
                   const description = isEnglish ? (item.descriptionEn || item.description) : item.description;
+                  const isActive = idx === activeIndex;
                   
                   return (
                       <button
                         key={item.id}
+                        type="button"
                         onClick={() => handleResultClick(item)}
-                        className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors text-left"
+                        className={`w-full flex items-center gap-3 px-4 py-3 transition-colors text-left ${isActive ? 'bg-gray-100' : 'hover:bg-gray-50'}`}
                       >
                         {item.iconUrl ? (
                           <ToolIcon url={item.url} title={title} iconUrl={item.iconUrl} />
@@ -286,7 +341,10 @@ export function GlobalSearch({ items, isEnglish, onNavigate }: GlobalSearchProps
             transition-all duration-200 w-64 md:w-72
             ${isOpen ? 'bg-white shadow-lg ring-2 ring-primary/20' : 'bg-[#f5f5f7] hover:bg-gray-200'}
           `}
-          onClick={() => setIsOpen(!isOpen)}
+          onClick={() => {
+            setIsOpen(true);
+            desktopInputRef.current?.focus();
+          }}
         >
           <Search className="w-4 h-4 text-gray-400 flex-shrink-0" />
           <input
@@ -328,56 +386,64 @@ export function GlobalSearch({ items, isEnglish, onNavigate }: GlobalSearchProps
             {results.length > 0 ? (
               <div className="max-h-80 overflow-y-auto">
                 {/* 按类型分组显示 */}
-                {Object.entries(groupedResults).map(([type, items]) => (
-                  <div key={type} className="border-b border-gray-50 last:border-b-0">
-                    <div className="px-4 py-2 bg-gray-50/50">
-                      <span className={`text-xs font-medium ${TYPE_META[type as SearchItem['type']].color}`}>
-                        {isEnglish
-                          ? TYPE_META[type as SearchItem['type']].en
-                          : TYPE_META[type as SearchItem['type']].cn
-                        } ({items.length})
-                      </span>
+                {(() => {
+                  let flatIndex = 0;
+                  return Object.entries(groupedResults).map(([type, items]) => (
+                    <div key={type} className="border-b border-gray-50 last:border-b-0">
+                      <div className="px-4 py-2 bg-gray-50/50">
+                        <span className={`text-xs font-medium ${TYPE_META[type as SearchItem['type']].color}`}>
+                          {isEnglish
+                            ? TYPE_META[type as SearchItem['type']].en
+                            : TYPE_META[type as SearchItem['type']].cn
+                          } ({items.length})
+                        </span>
+                      </div>
+
+                      {items.map((item) => {
+                        const itemIndex = flatIndex++;
+                        const isActive = itemIndex === activeIndex;
+                        const title = isEnglish ? (item.titleEn || item.title) : item.title;
+                        const description = isEnglish ? (item.descriptionEn || item.description) : item.description;
+
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            ref={(el) => { resultRefs.current[itemIndex] = el; }}
+                            onMouseEnter={() => setActiveIndex(itemIndex)}
+                            onClick={() => handleResultClick(item)}
+                            className={`w-full flex items-center gap-3 px-4 py-3 transition-colors text-left ${isActive ? 'bg-gray-100/90' : 'hover:bg-gray-50'}`}
+                          >
+                            {item.iconUrl ? (
+                              <ToolIcon url={item.url} title={title} iconUrl={item.iconUrl} />
+                            ) : (
+                              <span className={`w-8 h-8 flex items-center justify-center rounded-lg text-sm font-semibold shrink-0 ${TYPE_META[item.type].colorDark}`}>
+                                {TYPE_META[item.type].initial}
+                              </span>
+                            )}
+                            
+                            {/* 文字内容 */}
+                            <div className="flex-1 min-w-0">
+                              <span className="font-medium text-gray-900 truncate block">
+                                {title}
+                              </span>
+                              <p className="text-sm text-gray-500 truncate mt-0.5">
+                                {description}
+                              </p>
+                            </div>
+                            
+                            {/* 站内箭头 / 外链图标 */}
+                            {isExternalUrl(item.url) ? (
+                              <ExternalLink className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                            ) : (
+                              <ArrowRight className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                            )}
+                          </button>
+                        );
+                      })}
                     </div>
-
-                    {items.map((item) => {
-                      const title = isEnglish ? (item.titleEn || item.title) : item.title;
-                      const description = isEnglish ? (item.descriptionEn || item.description) : item.description;
-
-                      return (
-                        <button
-                          key={item.id}
-                          onClick={() => handleResultClick(item)}
-                          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors text-left"
-                        >
-                          {item.iconUrl ? (
-                            <ToolIcon url={item.url} title={title} iconUrl={item.iconUrl} />
-                          ) : (
-                            <span className={`w-8 h-8 flex items-center justify-center rounded-lg text-sm font-semibold shrink-0 ${TYPE_META[item.type].colorDark}`}>
-                              {TYPE_META[item.type].initial}
-                            </span>
-                          )}
-                          
-                          {/* 文字内容 */}
-                          <div className="flex-1 min-w-0">
-                            <span className="font-medium text-gray-900 truncate block">
-                              {title}
-                            </span>
-                            <p className="text-sm text-gray-500 truncate mt-0.5">
-                              {description}
-                            </p>
-                          </div>
-                          
-                          {/* 站内箭头 / 外链图标 */}
-                          {isExternalUrl(item.url) ? (
-                            <ExternalLink className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                          ) : (
-                            <ArrowRight className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ))}
+                  ));
+                })()}
               </div>
             ) : (
               /* 无结果提示 */

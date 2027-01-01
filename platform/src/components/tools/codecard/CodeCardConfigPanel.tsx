@@ -453,9 +453,10 @@ export default function CodeCardConfigPanel({
         </button>
 
         <div
+          aria-hidden={!styleOpen}
           className={[
             'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
-            styleOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+            styleOpen ? 'grid-rows-[1fr] opacity-100 visible' : 'grid-rows-[0fr] opacity-0 invisible',
           ].join(' ')}
         >
           <div className="overflow-hidden">

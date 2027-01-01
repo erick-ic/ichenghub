@@ -11,6 +11,8 @@ interface CodeCopyHandlerProps {
 
 export default function CodeCopyHandler({ blogId, locale }: CodeCopyHandlerProps) {
   useEffect(() => {
+    const timers = new WeakMap<Element, ReturnType<typeof setTimeout>>();
+
     const handleCopyClick = (e: MouseEvent) => {
       const button = (e.target as HTMLElement).closest('.copy-button');
       if (!button) return;
@@ -36,12 +38,16 @@ export default function CodeCopyHandler({ blogId, locale }: CodeCopyHandlerProps
 
           button.classList.add('copied');
 
-          setTimeout(() => {
+          const existingTimer = timers.get(button);
+          if (existingTimer) clearTimeout(existingTimer);
+          const nextTimer = setTimeout(() => {
             button.classList.remove('copied');
+            timers.delete(button);
           }, 2000);
+          timers.set(button, nextTimer);
 
           if (blogId) {
-            let fullPath = locale ? `/${locale}/blog/${blogId}` : `/blog/${blogId}`;
+            const fullPath = locale ? `/${locale}/blog/${blogId}` : `/blog/${blogId}`;
             trackResourceAction(blogId, 'BLOG', 'COPY', fullPath).catch(() => {});
           }
         }

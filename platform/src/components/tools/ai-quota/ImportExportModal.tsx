@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Download, Copy, Check, Upload, ClipboardPaste, X, FileJson } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Indicator, Platform } from './AiQuotaTracker';
@@ -42,6 +42,13 @@ export default function ImportExportModal({
   const [importText, setImportText] = useState('');
   const [importError, setImportError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   // ===== 导出：构建 JSON 字符串 =====
   const exportData: ExportData = {
@@ -70,7 +77,8 @@ export default function ImportExportModal({
     try {
       await navigator.clipboard.writeText(exportJson);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
     } catch {
       // 降级：创建临时 textarea 执行 copy 命令
       const ta = document.createElement('textarea');
@@ -82,7 +90,8 @@ export default function ImportExportModal({
       document.execCommand('copy');
       document.body.removeChild(ta);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
     }
   };
 
@@ -171,17 +180,24 @@ export default function ImportExportModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/40 backdrop-blur-sm"
+      role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl w-full sm:max-w-2xl max-h-[92dvh] sm:max-h-[85dvh] flex flex-col overflow-hidden">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="import-export-modal-title"
+        className="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl w-full sm:max-w-2xl max-h-[92dvh] sm:max-h-[85dvh] flex flex-col overflow-hidden"
+      >
         {/* 头部 */}
         <div className="shrink-0 flex items-center justify-between px-4 sm:px-6 py-4 border-b border-gray-100">
-          <h3 className="text-lg font-bold text-gray-900">{t('backupRestore')}</h3>
+          <h3 id="import-export-modal-title" className="text-lg font-bold text-gray-900">{t('backupRestore')}</h3>
           <button
             type="button"
             onClick={onClose}
+            aria-label={t('cancel')}
             className="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
           >
             <X className="w-5 h-5" />
